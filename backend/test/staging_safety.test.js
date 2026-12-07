@@ -6,6 +6,7 @@ const {
   createMongoReadinessHandler,
   createMongoConnector,
   describeMongoConnectionFailure,
+  getMongoConnectionDiagnostics,
   readBackendConfig,
   runStartupDatabaseSetup,
   uploadGroupPhotoToGridFS,
@@ -112,21 +113,68 @@ test('startup database setup runs index setup and migrations only for exact true
   assert.deepEqual(calls, ['indexes', 'credentials', 'legacy-data']);
 });
 
-test('MongoDB connection failure resets cached connection state and permits retry', async () => {
+test('MongoDB transient failure uses a bounded cooldown before retrying', async () => {
   let attempts = 0;
   let failures = 0;
+  let time = 0;
   const connect = createMongoConnector({
     getUri: () => 'mongodb://localhost:27017',
     initialize: async () => {
       attempts += 1;
-      if (attempts === 1) throw Object.assign(new Error('authentication failed'), { code: 18 });
+      if (attempts < 3) {
+        throw Object.assign(new Error('temporary network failure'), {
+          name: 'MongoNetworkError',
+          code: 'ECONNRESET',
+        });
+      }
       return 'initialized';
     },
     onFailure: () => { failures += 1; },
+    now: () => time,
+    initialRetryDelayMs: 100,
+    maxRetryDelayMs: 200,
+  });
+
+  await assert.rejects(connect(), /temporary network failure/);
+  assert.equal(failures, 1);
+  await assert.rejects(connect(), /temporary network failure/);
+  assert.equal(attempts, 1);
+
+  time = 100;
+  await assert.rejects(connect(), /temporary network failure/);
+  assert.equal(failures, 2);
+  time = 299;
+  await assert.rejects(connect(), /temporary network failure/);
+  assert.equal(attempts, 2);
+
+  time = 300;
+  assert.equal(await connect(), 'initialized');
+  assert.equal(attempts, 3);
+});
+
+test('MongoDB permanent authentication failure does not retry until URI changes', async () => {
+  let uri = 'mongodb://localhost:27017';
+  let attempts = 0;
+  let time = 0;
+  const connect = createMongoConnector({
+    getUri: () => uri,
+    initialize: async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw Object.assign(new Error('authentication failed'), { code: 18 });
+      }
+      return 'initialized';
+    },
+    onFailure: () => {},
+    now: () => time,
   });
 
   await assert.rejects(connect(), /authentication failed/);
-  assert.equal(failures, 1);
+  time = 10000;
+  await assert.rejects(connect(), /authentication failed/);
+  assert.equal(attempts, 1);
+
+  uri = 'mongodb://updated.invalid:27017';
   assert.equal(await connect(), 'initialized');
   assert.equal(attempts, 2);
 });
@@ -159,6 +207,66 @@ test('MongoDB failures are categorized without exposing raw error details', () =
     assert.match(message, expected);
     assert.doesNotMatch(message, /secret-host|secret certificate detail/);
   }
+});
+
+test('MongoDB connection diagnostics report safe URI metadata and nested topology failures', () => {
+  const password = 'private-password-marker';
+  const uri = `mongodb+srv://user:${encodeURIComponent(password)}@schoolapp1.gwlwksp.mongodb.net/mmhs_staging`;
+  const networkError = Object.assign(
+    new Error(`connection failed for ${uri}`),
+    { name: 'MongoNetworkError', code: 'ECONNRESET' },
+  );
+  const error = Object.assign(new Error(`selection failed for ${uri}`), {
+    name: 'MongoServerSelectionError',
+    reason: {
+      servers: new Map([['private-host', { error: networkError }]]),
+    },
+  });
+
+  const diagnostics = getMongoConnectionDiagnostics(error, {
+    uri,
+    database: 'mmhs_staging',
+  });
+  const serialized = JSON.stringify(diagnostics);
+
+  assert.match(diagnostics.reason, /network connection failed/i);
+  assert.equal(diagnostics.mongoUriConfigured, true);
+  assert.equal(diagnostics.databaseName, 'mmhs_staging');
+  assert.equal(diagnostics.uriDatabaseName, 'mmhs_staging');
+  assert.equal(diagnostics.uriDatabaseNameEncodingValid, true);
+  assert.equal(diagnostics.uriDatabaseNameMatchesConfigured, true);
+  assert.equal(diagnostics.uriFormat, 'valid');
+  assert.equal(diagnostics.uriProtocol, 'mongodb+srv');
+  assert.equal(diagnostics.stagingClusterMatches, true);
+  assert.equal(diagnostics.credentialsPresent, true);
+  assert.equal(diagnostics.credentialsEncodingValid, true);
+  assert.equal(diagnostics.tlsEnabled, true);
+  assert.doesNotMatch(serialized, /private-password-marker|private-host|schoolapp1\.gwlwksp\.mongodb\.net|mongodb\+srv:\/\/|connection failed for|selection failed for/);
+});
+
+test('MongoDB diagnostics flag URI database and credential encoding mismatches', () => {
+  const diagnostics = getMongoConnectionDiagnostics(
+    new Error('connection failed'),
+    {
+      uri: 'mongodb+srv://user:unescaped@password@cluster.invalid/other_db',
+      database: 'mmhs_staging',
+    },
+  );
+
+  assert.equal(diagnostics.uriDatabaseNameMatchesConfigured, false);
+  assert.equal(diagnostics.credentialsEncodingValid, false);
+});
+
+test('MongoDB diagnostics flag missing URI configuration without exposing values', () => {
+  const diagnostics = getMongoConnectionDiagnostics(
+    new Error('MongoDB URI is not configured'),
+    { database: '' },
+  );
+
+  assert.equal(diagnostics.mongoUriConfigured, false);
+  assert.equal(diagnostics.databaseName, null);
+  assert.equal(diagnostics.uriFormat, 'missing');
+  assert.match(diagnostics.reason, /configuration is missing or invalid/i);
 });
 
 function createResponse() {

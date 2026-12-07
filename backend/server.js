@@ -22,7 +22,7 @@ const {
 const {
   createMongoReadinessHandler,
   createMongoConnector,
-  describeMongoConnectionFailure,
+  getMongoConnectionDiagnostics,
   readBackendConfig,
   runStartupDatabaseSetup,
   uploadGroupPhotoToGridFS,
@@ -1942,9 +1942,16 @@ async function ensureStudentAttendanceUniqueness() {
 const connectMongo = createMongoConnector({
   getUri: () => mongoUri,
   initialize: initializeMongo,
-  onFailure: () => {
+  onFailure: (error) => {
     client = null;
     mongoInitialized = false;
+    console.warn(
+      'MongoDB connection diagnostics:',
+      JSON.stringify(getMongoConnectionDiagnostics(error, {
+        uri: mongoUri,
+        database: mongoDatabase,
+      })),
+    );
   },
 });
 
@@ -8391,8 +8398,8 @@ async function startServer() {
   try {
     await connectMongo();
     console.log('Connected to MongoDB');
-  } catch (error) {
-    console.warn(describeMongoConnectionFailure(error));
+  } catch (_error) {
+    console.warn('Starting HTTP server without MongoDB; /ready remains unavailable until a retry succeeds.');
   }
 
   // If requested via environment, log the registered routes to help diagnose

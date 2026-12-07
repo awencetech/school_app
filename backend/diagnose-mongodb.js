@@ -1,6 +1,6 @@
 const { MongoClient } = require('mongodb');
 const {
-  describeMongoConnectionFailure,
+  getMongoConnectionDiagnostics,
   readBackendConfig,
   validateBackendConfig,
   validateStagingMongoTarget,
@@ -19,14 +19,23 @@ async function main() {
 
   try {
     await client.connect();
-    await client.db('mmhs_staging').command({ ping: 1 });
-    console.log('Read-only MongoDB ping succeeded for the configured staging target.');
+    const database = client.db('mmhs_staging');
+    await database.command({ ping: 1 });
+    await Promise.all([
+      database.collection('mainPageInfo').findOne({}, { projection: { _id: 1 } }),
+      database.collection('schoolnews').findOne({}, { projection: { _id: 1 } }),
+    ]);
+    console.log('Read-only MongoDB ping and main-page/news read checks succeeded for staging.');
   } finally {
     await client.close();
   }
 }
 
 main().catch((error) => {
-  console.error(describeMongoConnectionFailure(error));
+  const config = readBackendConfig(process.env);
+  console.error(JSON.stringify(getMongoConnectionDiagnostics(error, {
+    uri: config.mongoUri,
+    database: config.mongoDatabase,
+  })));
   process.exitCode = 1;
 });

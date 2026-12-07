@@ -73,25 +73,7 @@ async function runStartupDatabaseSetup(setting, { ensureIndexes, migrations }) {
   return true;
 }
 
-function createMongoConnector({ getUri, initialize, onFailure }) {
-  let connectionPromise;
-
-  return async function connectMongo() {
-    validateMongoUri(getUri());
-
-    if (connectionPromise) return connectionPromise;
-    connectionPromise = Promise.resolve()
-      .then(initialize)
-      .catch((error) => {
-        connectionPromise = null;
-        onFailure();
-        throw error;
-      });
-    return connectionPromise;
-  };
-}
-
-function describeMongoConnectionFailure(error) {
+function collectMongoFailureDetails(error) {
   const diagnostics = [];
   const pending = [error];
   const visited = new Set();
@@ -106,24 +88,142 @@ function describeMongoConnectionFailure(error) {
       name: current.name,
       message: String(current.message || ''),
     });
-    if (current.cause) pending.push(current.cause);
-    if (current.originalError) pending.push(current.originalError);
-    if (current.reason && typeof current.reason === 'object') {
-      pending.push(current.reason);
-      if (current.reason.servers instanceof Map) {
-        pending.push(...Array.from(current.reason.servers.values()));
-      }
+    for (const nested of [current.cause, current.originalError, current.error, current.reason]) {
+      if (nested && typeof nested === 'object') pending.push(nested);
+    }
+    if (current.servers instanceof Map) {
+      pending.push(...Array.from(current.servers.values()));
     }
   }
 
+  return diagnostics;
+}
+
+function isRetryableMongoConnectionFailure(error) {
+  const diagnostics = collectMongoFailureDetails(error);
   const hasCode = (...codes) => diagnostics.some((entry) => codes.includes(entry.code));
   const hasName = (...names) => diagnostics.some((entry) => names.includes(entry.name));
   const hasCodeName = (...names) => diagnostics.some((entry) => names.includes(entry.codeName));
   const hasMessage = (pattern) => diagnostics.some((entry) => pattern.test(entry.message));
 
+  if (
+    hasCode(13, 18) ||
+    hasCodeName('AuthenticationFailed', 'Unauthorized') ||
+    hasMessage(/authentication failed|bad auth|not authorized|unauthorized/i) ||
+    hasMessage(/MongoDB URI is not configured|MONGODB_URI is malformed|MongoDB URI must/i) ||
+    hasCode('CERT_HAS_EXPIRED', 'ERR_TLS_CERT_ALTNAME_INVALID', 'DEPTH_ZERO_SELF_SIGNED_CERT') ||
+    hasMessage(/TLS handshake|certificate verify|certificate has expired/i)
+  ) {
+    return false;
+  }
+
+  return hasCode(
+    'ETIMEDOUT',
+    'ESOCKETTIMEDOUT',
+    'ECONNREFUSED',
+    'ECONNRESET',
+    'ENETUNREACH',
+    'EHOSTUNREACH',
+    'EAI_AGAIN',
+  ) || hasName('MongoNetworkError', 'MongoServerSelectionError');
+}
+
+function createMongoConnector({
+  getUri,
+  initialize,
+  onFailure,
+  now = Date.now,
+  initialRetryDelayMs = 500,
+  maxRetryDelayMs = 30000,
+}) {
+  if (
+    typeof now !== 'function' ||
+    !Number.isFinite(initialRetryDelayMs) ||
+    initialRetryDelayMs < 0 ||
+    !Number.isFinite(maxRetryDelayMs) ||
+    maxRetryDelayMs < initialRetryDelayMs
+  ) {
+    throw new RangeError('MongoDB retry delay configuration is invalid.');
+  }
+
+  let connectionPromise;
+  let failedUri;
+  let lastError;
+  let retryAfter = 0;
+  let retryAttempt = 0;
+
+  return async function connectMongo() {
+    const uri = getUri();
+    if (connectionPromise) return connectionPromise;
+    if (failedUri !== undefined && uri !== failedUri) {
+      failedUri = undefined;
+      lastError = undefined;
+      retryAfter = 0;
+      retryAttempt = 0;
+    }
+    if (retryAfter === Number.POSITIVE_INFINITY || now() < retryAfter) {
+      throw lastError;
+    }
+
+    try {
+      validateMongoUri(uri);
+    } catch (error) {
+      failedUri = uri;
+      lastError = error;
+      retryAfter = Number.POSITIVE_INFINITY;
+      onFailure(error);
+      throw error;
+    }
+
+    connectionPromise = Promise.resolve()
+      .then(initialize)
+      .then((result) => {
+        failedUri = undefined;
+        lastError = undefined;
+        retryAfter = 0;
+        retryAttempt = 0;
+        return result;
+      })
+      .catch((error) => {
+        connectionPromise = null;
+        failedUri = uri;
+        lastError = error;
+        if (isRetryableMongoConnectionFailure(error)) {
+          retryAfter = now() + Math.min(
+            initialRetryDelayMs * (2 ** retryAttempt),
+            maxRetryDelayMs,
+          );
+          retryAttempt += 1;
+        } else {
+          retryAfter = Number.POSITIVE_INFINITY;
+        }
+        onFailure(error);
+        throw error;
+      });
+    return connectionPromise;
+  };
+}
+
+function describeMongoConnectionFailure(error) {
+  const diagnostics = collectMongoFailureDetails(error);
+  const hasCode = (...codes) => diagnostics.some((entry) => codes.includes(entry.code));
+  const hasName = (...names) => diagnostics.some((entry) => names.includes(entry.name));
+  const hasCodeName = (...names) => diagnostics.some((entry) => names.includes(entry.codeName));
+  const hasMessage = (pattern) => diagnostics.some((entry) => pattern.test(entry.message));
+
+  if (hasMessage(/MongoDB URI is not configured|MONGODB_URI is malformed|MongoDB URI must/i)) {
+    return 'MongoDB URI configuration is missing or invalid. Verify the Render MONGODB_URI value and MongoDB URI format. Credentials withheld.';
+  }
+  if (hasMessage(/unexpected cluster hostname/i)) {
+    return 'MongoDB URI points to an unexpected Atlas cluster for this staging service. URI and credentials withheld.';
+  }
   if (hasCode(18) || hasCodeName('AuthenticationFailed') ||
       hasMessage(/\bbad auth\b|authentication failed/i)) {
     return 'MongoDB authentication was rejected. Verify the Atlas database username, password, auth database, and URL-encoding of reserved password characters. URI and error details withheld.';
+  }
+  if (hasCode(13) || hasCodeName('Unauthorized') ||
+      hasMessage(/not authorized|unauthorized/i)) {
+    return 'MongoDB connected but the database user lacks permission for the requested operation. Verify its role on the staging database. URI and error details withheld.';
   }
   if (hasCode('ENOTFOUND', 'EAI_AGAIN') || hasMessage(/getaddrinfo|dns lookup/i)) {
     return 'MongoDB DNS resolution failed. Verify the Atlas hostname and DNS/network configuration. URI and error details withheld.';
@@ -141,7 +241,95 @@ function describeMongoConnectionFailure(error) {
     return 'MongoDB network connection failed. Verify Atlas network access and Render egress configuration. URI and error details withheld.';
   }
 
-  return 'MongoDB connection failed. Verify Render environment settings, Atlas network access, and MongoDB availability. URI and error details withheld.';
+  const errorTypes = [...new Set(diagnostics.map((entry) => entry.name)
+    .filter((name) => typeof name === 'string' && /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(name)))];
+  const errorCodes = [...new Set(diagnostics.map((entry) => entry.code)
+    .filter((code) => Number.isSafeInteger(code) ||
+      (typeof code === 'string' && /^[A-Za-z0-9_.-]{1,48}$/.test(code))))];
+  const summary = [
+    errorTypes.length > 0 ? `types=${errorTypes.join(',')}` : '',
+    errorCodes.length > 0 ? `codes=${errorCodes.join(',')}` : '',
+  ].filter(Boolean).join('; ');
+  return `MongoDB connection failed${summary ? ` (${summary})` : ''}. Verify Render environment settings, Atlas network access, and MongoDB availability. URI and error details withheld.`;
+}
+
+function getMongoConnectionDiagnostics(error, { uri, database } = {}) {
+  let uriFormat = 'missing';
+  let uriProtocol = null;
+  let stagingClusterMatches = false;
+  let credentialsPresent = false;
+  let credentialsEncodingValid = null;
+  let uriDatabaseName = null;
+  let uriDatabaseNameEncodingValid = null;
+  let tlsEnabled = null;
+
+  if (typeof uri === 'string' && uri.trim()) {
+    try {
+      const parsed = new URL(uri);
+      uriProtocol = parsed.protocol.replace(/:$/, '');
+      stagingClusterMatches = parsed.hostname.toLowerCase() === 'schoolapp1.gwlwksp.mongodb.net';
+      credentialsPresent = Boolean(parsed.username && parsed.password);
+      if (credentialsPresent) {
+        const schemeEnd = uri.indexOf('://') + 3;
+        const authority = uri.slice(schemeEnd).split(/[/?#]/, 1)[0];
+        const userInfo = authority.slice(0, authority.lastIndexOf('@'));
+        const separator = userInfo.indexOf(':');
+        const rawUsername = separator < 0 ? '' : userInfo.slice(0, separator);
+        const rawPassword = separator < 0 ? '' : userInfo.slice(separator + 1);
+        const hasValidEscapes = (value) => !/%(?![0-9a-f]{2})/i.test(value);
+        const hasNoUnescapedReservedCharacters = (value) => !/[/:?#\[\]@\s]/.test(value);
+        credentialsEncodingValid = separator >= 0 &&
+          hasValidEscapes(rawUsername) &&
+          hasValidEscapes(rawPassword) &&
+          hasNoUnescapedReservedCharacters(rawUsername) &&
+          hasNoUnescapedReservedCharacters(rawPassword);
+      }
+
+      const rawDatabaseName = parsed.pathname.replace(/^\/+/, '').split('/')[0];
+      if (rawDatabaseName) {
+        try {
+          uriDatabaseName = decodeURIComponent(rawDatabaseName);
+          uriDatabaseNameEncodingValid = true;
+        } catch (_error) {
+          uriDatabaseNameEncodingValid = false;
+        }
+      }
+
+      const tlsSetting = parsed.searchParams.get('tls') ?? parsed.searchParams.get('ssl');
+      tlsEnabled = tlsSetting === null
+        ? parsed.protocol === 'mongodb+srv:'
+        : !['false', '0'].includes(tlsSetting.toLowerCase());
+      if (!['mongodb:', 'mongodb+srv:'].includes(parsed.protocol)) {
+        uriFormat = 'unsupported_protocol';
+      } else if (!parsed.hostname) {
+        uriFormat = 'missing_hostname';
+      } else if (parsed.protocol === 'mongodb+srv:' && parsed.port) {
+        uriFormat = 'srv_uri_has_port';
+      } else {
+        uriFormat = 'valid';
+      }
+    } catch (_error) {
+      uriFormat = 'malformed';
+    }
+  }
+
+  return {
+    reason: describeMongoConnectionFailure(error),
+    mongoUriConfigured: typeof uri === 'string' && uri.trim().length > 0,
+    databaseName: typeof database === 'string' && database.length > 0 ? database : null,
+    uriDatabaseName,
+    uriDatabaseNameEncodingValid,
+    uriDatabaseNameMatchesConfigured: uriDatabaseName === null ||
+      typeof database !== 'string' || database.length === 0
+      ? null
+      : uriDatabaseName === database,
+    uriFormat,
+    uriProtocol,
+    stagingClusterMatches,
+    credentialsPresent,
+    credentialsEncodingValid,
+    tlsEnabled,
+  };
 }
 
 function createMongoReadinessHandler(getClient, databaseName) {
@@ -183,6 +371,8 @@ module.exports = {
   createMongoReadinessHandler,
   createMongoConnector,
   describeMongoConnectionFailure,
+  getMongoConnectionDiagnostics,
+  isRetryableMongoConnectionFailure,
   readBackendConfig,
   runStartupDatabaseSetup,
   uploadGroupPhotoToGridFS,

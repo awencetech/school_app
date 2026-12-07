@@ -130,6 +130,14 @@ void main() {
     expect(find.text('Grade X'), findsOneWidget);
     expect(find.text('Grade XII'), findsOneWidget);
     expect(find.text('Sports Achievements'), findsOneWidget);
+    expect(
+      find.text(
+        'Unable to load achievements. Check your connection and try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
+    expect(find.text('No Grade X toppers added yet.'), findsNothing);
   });
 
   testWidgets('GradeContentManagementScreen uses a two-column grid on mobile', (
@@ -798,7 +806,11 @@ void main() {
     expect(tester.getSize(description).height, greaterThan(60));
 
     final announcement = find.text(announcementDescription);
-    await tester.ensureVisible(announcement);
+    await tester.scrollUntilVisible(
+      announcement,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(tester.getSize(announcement).height, greaterThan(30));
 
     for (final finder in [heading, description, announcement]) {

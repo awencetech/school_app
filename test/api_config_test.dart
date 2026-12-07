@@ -6,7 +6,7 @@ void main() {
     test('selects staging only when explicitly requested', () {
       expect(
         ApiConfig.resolveReleaseBaseUrl('staging'),
-        'https://school-app-1uep.onrender.com',
+        'https://school-backend-staging.onrender.com',
       );
     });
 
@@ -17,11 +17,18 @@ void main() {
       );
     });
 
-    test('staging and production URLs are HTTPS origins without trailing slashes', () {
-      expect(ApiConfig.stagingBaseUrl, 'https://school-app-1uep.onrender.com');
-      expect(ApiConfig.stagingBaseUrl.endsWith('/'), isFalse);
-      expect(ApiConfig.productionBaseUrl.endsWith('/'), isFalse);
-    });
+    test(
+      'staging and production URLs are HTTPS origins without trailing slashes',
+      () {
+        expect(
+          ApiConfig.stagingBaseUrl,
+          'https://school-backend-staging.onrender.com',
+        );
+        expect(ApiConfig.stagingBaseUrl, isNot(ApiConfig.productionBaseUrl));
+        expect(ApiConfig.stagingBaseUrl.endsWith('/'), isFalse);
+        expect(ApiConfig.productionBaseUrl.endsWith('/'), isFalse);
+      },
+    );
 
     test('fails closed for missing or unknown release targets', () {
       expect(() => ApiConfig.resolveReleaseBaseUrl(''), throwsStateError);

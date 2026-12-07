@@ -146,12 +146,20 @@ class _UserDashboardContent extends StatefulWidget {
 }
 
 class _UserDashboardContentState extends State<_UserDashboardContent> {
-  late final Future<List<SchoolNews>> _schoolNewsFuture;
+  late Future<List<SchoolNews>> _schoolNewsFuture;
 
   @override
   void initState() {
     super.initState();
+    _loadSchoolNews();
+  }
+
+  void _loadSchoolNews() {
     _schoolNewsFuture = SchoolNewsService().getSchoolNews(onlyPublished: true);
+  }
+
+  void _retrySchoolNews() {
+    setState(_loadSchoolNews);
   }
 
   @override
@@ -214,13 +222,27 @@ class _UserDashboardContentState extends State<_UserDashboardContent> {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(6),
-                    child: snapshot.connectionState == ConnectionState.waiting
+                    child: snapshot.connectionState != ConnectionState.done
                         ? const Text(
                             'Loading school news...',
                             style: TextStyle(
                               fontSize: 8,
                               color: Color(0xff355c8a),
                             ),
+                          )
+                        : snapshot.hasError
+                        ? Column(
+                            children: [
+                              const _NewsDataCard(
+                                title: 'Unable to load school news',
+                                message:
+                                    'Please check your connection and try again.',
+                              ),
+                              TextButton(
+                                onPressed: _retrySchoolNews,
+                                child: const Text('Retry'),
+                              ),
+                            ],
                           )
                         : Column(children: newsCards),
                   ),

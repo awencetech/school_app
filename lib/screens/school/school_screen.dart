@@ -101,34 +101,38 @@ class SchoolScreen extends StatelessWidget {
             );
           }
 
-          return SingleChildScrollView(
+          return ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Padding(
+            itemCount: 1 + staff.length * 2,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     'Member Details',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                   ),
-                ),
-                for (var i = 0; i < staff.length; i++) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: StaffProfileCard(
-                      image: staff[i].image,
-                      name: staff[i].name,
-                      designation: staff[i].designation,
-                      heading: staff[i].heading,
-                      description: staff[i].description,
-                      imageOnLeft: i.isEven,
-                    ),
+                );
+              }
+
+              final staffIndex = (index - 1) ~/ 2;
+              if ((index - 1).isEven) {
+                final member = staff[staffIndex];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: StaffProfileCard(
+                    image: member.image,
+                    name: member.name,
+                    designation: member.designation,
+                    heading: member.heading,
+                    description: member.description,
+                    imageOnLeft: staffIndex.isEven,
                   ),
-                  const Divider(color: AppColors.divider, thickness: 1),
-                ],
-              ],
-            ),
+                );
+              }
+
+              return const Divider(color: AppColors.divider, thickness: 1);
+            },
           );
         },
       ),

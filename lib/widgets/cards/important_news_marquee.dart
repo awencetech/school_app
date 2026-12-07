@@ -13,11 +13,15 @@ class ImportantNewsMarquee extends StatefulWidget {
     required this.items,
     this.pixelsPerSecond = 48,
     this.height = 54,
+    this.isLoading = false,
+    this.hasError = false,
   });
 
   final List<NewsItem> items;
   final double pixelsPerSecond;
   final double height;
+  final bool isLoading;
+  final bool hasError;
 
   @override
   State<ImportantNewsMarquee> createState() => _ImportantNewsMarqueeState();
@@ -111,7 +115,11 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
           ),
         ),
         child: Text(
-          AppLocalizations.of(context).noNewsAvailable,
+          widget.isLoading
+              ? 'Loading news...'
+              : widget.hasError
+              ? 'Unable to load news.'
+              : AppLocalizations.of(context).noNewsAvailable,
           style: AppTextStyles.body,
           textAlign: TextAlign.center,
         ),

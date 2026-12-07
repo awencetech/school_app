@@ -77,7 +77,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get school => 'स्कूल';
 
   @override
-  String get dashboard => 'डैशबोर्ड';
+  String get dashboard => 'एक्सप्लोर';
 
   @override
   String get support => 'सहायता';

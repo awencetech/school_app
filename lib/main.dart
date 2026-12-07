@@ -7,8 +7,6 @@ import 'app.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-
   // Set up global error handling to prevent app crashes from unhandled exceptions
   FlutterError.onError = (FlutterErrorDetails details) {
     debugPrintStack(
@@ -17,10 +15,24 @@ Future<void> main() async {
     );
   };
 
+  runZonedGuarded(
+    () {
+      WidgetsFlutterBinding.ensureInitialized();
+      runApp(const SchoolApp());
+      unawaited(_initializeFirebase());
+    },
+    (Object error, StackTrace stackTrace) {
+      debugPrint('UNHANDLED ASYNC ERROR: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    },
+  );
+}
+
+Future<void> _initializeFirebase() async {
   try {
     final firebaseApp = await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
-    );
+    ).timeout(const Duration(seconds: 8));
     debugPrint(
       'Firebase initialized: projectId=${firebaseApp.options.projectId}, '
       'appId=${firebaseApp.options.appId}, authDomain=${firebaseApp.options.authDomain}',
@@ -29,14 +41,4 @@ Future<void> main() async {
     debugPrint('FIREBASE INITIALIZATION ERROR: ${error.runtimeType}: $error');
     debugPrintStack(stackTrace: stackTrace);
   }
-
-  runZonedGuarded(
-    () {
-      runApp(const SchoolApp());
-    },
-    (Object error, StackTrace stackTrace) {
-      debugPrint('UNHANDLED ASYNC ERROR: $error');
-      debugPrintStack(stackTrace: stackTrace);
-    },
-  );
 }

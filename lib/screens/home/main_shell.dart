@@ -22,9 +22,12 @@ class MainShell extends StatelessWidget {
         final showAppBar = state.bottomNavIndex != 4;
 
         final schoolConfig = context.watch<SchoolConfigService>();
+        final appBarTitle = state.bottomNavIndex == 2
+            ? 'Explore'
+            : schoolConfig.schoolName;
 
         return Scaffold(
-          appBar: showAppBar ? CustomAppBar(title: schoolConfig.schoolName) : null,
+          appBar: showAppBar ? CustomAppBar(title: appBarTitle) : null,
           body: SafeArea(
             child: Column(
               children: [
@@ -49,4 +52,3 @@ class MainShell extends StatelessWidget {
     );
   }
 }
-

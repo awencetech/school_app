@@ -85,3 +85,5 @@ yarn-error.log*
 /android/key/**
 *.jks
 *.keystore
+# Widget Preview related
+.widget_preview/

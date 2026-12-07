@@ -78,7 +78,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get school => 'பள்ளி';
 
   @override
-  String get dashboard => 'டாஷ்போர்டு';
+  String get dashboard => 'ஆராய்க';
 
   @override
   String get support => 'ஆதரவு';

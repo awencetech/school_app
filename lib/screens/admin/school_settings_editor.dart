@@ -1,5 +1,3 @@
-
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -7,6 +5,7 @@ import '../../theme/app_colors.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/school_config_service.dart';
+import '../../utils/safe_image_helper.dart';
 import '../../widgets/admin_bottom_nav.dart';
 import '../../routes/app_routes.dart';
 
@@ -127,34 +126,52 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(backgroundColor: AppColors.topBar, title: const Text('Edit School Settings')),
+      appBar: AppBar(
+        backgroundColor: AppColors.topBar,
+        title: const Text('Edit School Settings'),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('School Settings', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const Text(
+              'School Settings',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(labelText: 'School Name', border: OutlineInputBorder()),
+              decoration: const InputDecoration(
+                labelText: 'School Name',
+                border: OutlineInputBorder(),
+              ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _quoteController,
-              decoration: const InputDecoration(labelText: 'School Quote', border: OutlineInputBorder()),
+              decoration: const InputDecoration(
+                labelText: 'School Quote',
+                border: OutlineInputBorder(),
+              ),
               maxLines: 3,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _welcomeController,
-              decoration: const InputDecoration(labelText: 'Welcome Text', border: OutlineInputBorder()),
+              decoration: const InputDecoration(
+                labelText: 'Welcome Text',
+                border: OutlineInputBorder(),
+              ),
               maxLines: 2,
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _websiteController,
-              decoration: const InputDecoration(labelText: 'School Website', border: OutlineInputBorder()),
+              decoration: const InputDecoration(
+                labelText: 'School Website',
+                border: OutlineInputBorder(),
+              ),
               keyboardType: TextInputType.url,
               maxLines: 1,
             ),
@@ -190,26 +207,23 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
             ),
             const SizedBox(height: 12),
             if (_posterUrl != null && _posterUrl!.isNotEmpty)
-                AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: CachedNetworkImage(
-                    imageUrl: _posterUrl!,
-                    fit: BoxFit.contain,
-                    placeholder: (context, url) => Container(color: Colors.grey.shade200),
-                    errorWidget: (context, url, error) {
-                      debugPrint('School poster preview error: $error');
-                      return Container(
-                        color: Colors.grey.shade200,
-                        child: const Center(child: Text('Unable to load poster')),
-                      );
-                    },
+              AspectRatio(
+                aspectRatio: 16 / 9,
+                child: SafeImageHelper.buildImage(
+                  source: _posterUrl,
+                  fit: BoxFit.contain,
+                  placeholder: Container(color: Colors.grey.shade200),
+                  fallback: Container(
+                    color: Colors.grey.shade200,
+                    child: const Center(child: Text('Unable to load poster')),
                   ),
-                )
+                ),
+              )
             else
               AspectRatio(
                 aspectRatio: 16 / 9,
                 child: Container(
-                    color: Colors.grey.shade200,
+                  color: Colors.grey.shade200,
                   child: const Center(child: Text('No poster selected')),
                 ),
               ),
@@ -245,10 +259,9 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
               Navigator.of(context).pushNamed(AppRoutes.supportQuery);
               break;
             case 4:
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.main,
-                (route) => false,
-              );
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
               break;
           }
         },

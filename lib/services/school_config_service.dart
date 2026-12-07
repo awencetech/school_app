@@ -41,9 +41,6 @@ class SchoolConfigService extends ChangeNotifier {
   static const _managementMembersKey = 'management_members';
   static const _homeContentKey = 'home_content';
   static const _importantNewsKey = 'important_news';
-  static const _sportsAchievementsKey = 'sports_achievements';
-  static const _gradeXKey = 'grade_x_toppers';
-  static const _gradeXIIKey = 'grade_xii_toppers';
   static const _addressKey = 'school_address';
   static const _phoneKey = 'school_phone';
   static const _alternatePhoneKey = 'school_alternate_phone';
@@ -109,7 +106,8 @@ class SchoolConfigService extends ChangeNotifier {
     _load();
   }
 
-  String get welcome => _welcome.isNotEmpty ? _welcome : 'Welcome To $schoolName';
+  String get welcome =>
+      _welcome.isNotEmpty ? _welcome : 'Welcome To $schoolName';
 
   String? get posterDisplaySource => posterUrl ?? posterBase64;
 
@@ -143,9 +141,6 @@ class SchoolConfigService extends ChangeNotifier {
       _headmasterMessageKey,
       _managementMembersKey,
       _importantNewsKey,
-      _sportsAchievementsKey,
-      _gradeXKey,
-      _gradeXIIKey,
       _addressKey,
       _phoneKey,
       _alternatePhoneKey,
@@ -187,9 +182,6 @@ class SchoolConfigService extends ChangeNotifier {
     final managementMembersJson = cached[_managementMembersKey];
     final homeContentJson = cached[_homeContentKey];
     final importantNewsJson = cached[_importantNewsKey];
-    final sportsJson = cached[_sportsAchievementsKey];
-    final gradeXJson = cached[_gradeXKey];
-    final gradeXIIJson = cached[_gradeXIIKey];
     final addressValue = cached[_addressKey];
     final phoneValue = cached[_phoneKey];
     final alternatePhoneValue = cached[_alternatePhoneKey];
@@ -204,27 +196,49 @@ class SchoolConfigService extends ChangeNotifier {
     if (name != null && name.isNotEmpty) schoolName = name;
     if (quoteValue != null && quoteValue.isNotEmpty) quote = quoteValue;
     if (welcomeValue != null) _welcome = welcomeValue;
-    if (websiteValue != null && websiteValue.isNotEmpty) websiteUrl = websiteValue;
+    if (websiteValue != null && websiteValue.isNotEmpty)
+      websiteUrl = websiteValue;
     if (mottoValue != null && mottoValue.isNotEmpty) schoolMotto = mottoValue;
     if (sinceValue != null && sinceValue.isNotEmpty) sinceYear = sinceValue;
     if (logo != null && logo.isNotEmpty) logoBase64 = logo;
     if (banner != null && banner.isNotEmpty) bannerBase64 = banner;
-    if (gradePageBanner != null && gradePageBanner.isNotEmpty) gradePageBannerBase64 = gradePageBanner;
-    if (founderPhoto != null && founderPhoto.isNotEmpty) founderPhotoBase64 = founderPhoto;
-    if (founderNameValue != null && founderNameValue.isNotEmpty) founderName = founderNameValue;
-    if (founderDesignationValue != null && founderDesignationValue.isNotEmpty) founderDesignation = founderDesignationValue;
-    if (founderVisionTitleValue != null && founderVisionTitleValue.isNotEmpty) founderVisionTitle = founderVisionTitleValue;
-    if (founderVisionDescValue != null && founderVisionDescValue.isNotEmpty) founderVisionDescription = founderVisionDescValue;
-    if (secretaryPhoto != null && secretaryPhoto.isNotEmpty) secretaryPhotoBase64 = secretaryPhoto;
-    if (secretaryNameValue != null && secretaryNameValue.isNotEmpty) secretaryName = secretaryNameValue;
-    if (secretaryDesignationValue != null && secretaryDesignationValue.isNotEmpty) secretaryDesignation = secretaryDesignationValue;
-    if (secretaryWelcomeTitleValue != null && secretaryWelcomeTitleValue.isNotEmpty) secretaryWelcomeTitle = secretaryWelcomeTitleValue;
-    if (secretaryWelcomeMessageValue != null && secretaryWelcomeMessageValue.isNotEmpty) secretaryWelcomeMessage = secretaryWelcomeMessageValue;
-    if (headmasterPhoto != null && headmasterPhoto.isNotEmpty) headmasterPhotoBase64 = headmasterPhoto;
-    if (headmasterNameValue != null && headmasterNameValue.isNotEmpty) headmasterName = headmasterNameValue;
-    if (headmasterDesignationValue != null && headmasterDesignationValue.isNotEmpty) headmasterDesignation = headmasterDesignationValue;
-    if (headmasterMessageTitleValue != null && headmasterMessageTitleValue.isNotEmpty) headmasterMessageTitle = headmasterMessageTitleValue;
-    if (headmasterMessageValue != null && headmasterMessageValue.isNotEmpty) headmasterMessage = headmasterMessageValue;
+    if (gradePageBanner != null && gradePageBanner.isNotEmpty)
+      gradePageBannerBase64 = gradePageBanner;
+    if (founderPhoto != null && founderPhoto.isNotEmpty)
+      founderPhotoBase64 = founderPhoto;
+    if (founderNameValue != null && founderNameValue.isNotEmpty)
+      founderName = founderNameValue;
+    if (founderDesignationValue != null && founderDesignationValue.isNotEmpty)
+      founderDesignation = founderDesignationValue;
+    if (founderVisionTitleValue != null && founderVisionTitleValue.isNotEmpty)
+      founderVisionTitle = founderVisionTitleValue;
+    if (founderVisionDescValue != null && founderVisionDescValue.isNotEmpty)
+      founderVisionDescription = founderVisionDescValue;
+    if (secretaryPhoto != null && secretaryPhoto.isNotEmpty)
+      secretaryPhotoBase64 = secretaryPhoto;
+    if (secretaryNameValue != null && secretaryNameValue.isNotEmpty)
+      secretaryName = secretaryNameValue;
+    if (secretaryDesignationValue != null &&
+        secretaryDesignationValue.isNotEmpty)
+      secretaryDesignation = secretaryDesignationValue;
+    if (secretaryWelcomeTitleValue != null &&
+        secretaryWelcomeTitleValue.isNotEmpty)
+      secretaryWelcomeTitle = secretaryWelcomeTitleValue;
+    if (secretaryWelcomeMessageValue != null &&
+        secretaryWelcomeMessageValue.isNotEmpty)
+      secretaryWelcomeMessage = secretaryWelcomeMessageValue;
+    if (headmasterPhoto != null && headmasterPhoto.isNotEmpty)
+      headmasterPhotoBase64 = headmasterPhoto;
+    if (headmasterNameValue != null && headmasterNameValue.isNotEmpty)
+      headmasterName = headmasterNameValue;
+    if (headmasterDesignationValue != null &&
+        headmasterDesignationValue.isNotEmpty)
+      headmasterDesignation = headmasterDesignationValue;
+    if (headmasterMessageTitleValue != null &&
+        headmasterMessageTitleValue.isNotEmpty)
+      headmasterMessageTitle = headmasterMessageTitleValue;
+    if (headmasterMessageValue != null && headmasterMessageValue.isNotEmpty)
+      headmasterMessage = headmasterMessageValue;
     if (managementMembersJson != null && managementMembersJson.isNotEmpty) {
       managementMembers = _decodeMembers(managementMembersJson);
     }
@@ -234,25 +248,23 @@ class SchoolConfigService extends ChangeNotifier {
     if (importantNewsJson != null && importantNewsJson.isNotEmpty) {
       importantNews = _decodeNews(importantNewsJson);
     }
-    if (sportsJson != null && sportsJson.isNotEmpty) {
-      sportsAchievements = _decodeSports(sportsJson);
-    }
-    if (gradeXJson != null && gradeXJson.isNotEmpty) {
-      gradeXTopper = _decodeToppers(gradeXJson);
-    }
-    if (gradeXIIJson != null && gradeXIIJson.isNotEmpty) {
-      gradeXIITopper = _decodeToppers(gradeXIIJson);
-    }
     if (addressValue != null && addressValue.isNotEmpty) address = addressValue;
     if (phoneValue != null && phoneValue.isNotEmpty) phoneNumber = phoneValue;
-    if (alternatePhoneValue != null && alternatePhoneValue.isNotEmpty) alternatePhone = alternatePhoneValue;
+    if (alternatePhoneValue != null && alternatePhoneValue.isNotEmpty)
+      alternatePhone = alternatePhoneValue;
     if (emailValue != null && emailValue.isNotEmpty) contactEmail = emailValue;
-    if (googleMapValue != null && googleMapValue.isNotEmpty) googleMapLink = googleMapValue;
-    if (facebookValue != null && facebookValue.isNotEmpty) facebookUrl = facebookValue;
-    if (instagramValue != null && instagramValue.isNotEmpty) instagramUrl = instagramValue;
-    if (youtubeValue != null && youtubeValue.isNotEmpty) youtubeUrl = youtubeValue;
-    if (twitterValue != null && twitterValue.isNotEmpty) twitterUrl = twitterValue;
-    if (linkedInValue != null && linkedInValue.isNotEmpty) linkedInUrl = linkedInValue;
+    if (googleMapValue != null && googleMapValue.isNotEmpty)
+      googleMapLink = googleMapValue;
+    if (facebookValue != null && facebookValue.isNotEmpty)
+      facebookUrl = facebookValue;
+    if (instagramValue != null && instagramValue.isNotEmpty)
+      instagramUrl = instagramValue;
+    if (youtubeValue != null && youtubeValue.isNotEmpty)
+      youtubeUrl = youtubeValue;
+    if (twitterValue != null && twitterValue.isNotEmpty)
+      twitterUrl = twitterValue;
+    if (linkedInValue != null && linkedInValue.isNotEmpty)
+      linkedInUrl = linkedInValue;
     if (runningJson != null && runningJson.isNotEmpty) {
       try {
         final list = jsonDecode(runningJson) as List<dynamic>;
@@ -279,8 +291,13 @@ class SchoolConfigService extends ChangeNotifier {
       websiteUrl = saved.schoolSettings.schoolWebsite;
       await PreferencesService.setString(_websiteKey, websiteUrl);
 
-      runningItems = saved.schoolSettings.runningContent.map((e) => e.toString()).toList(growable: false);
-      await PreferencesService.setString(_runningItemsKey, jsonEncode(runningItems));
+      runningItems = saved.schoolSettings.runningContent
+          .map((e) => e.toString())
+          .toList(growable: false);
+      await PreferencesService.setString(
+        _runningItemsKey,
+        jsonEncode(runningItems),
+      );
 
       // Poster: accept empty string as authoritative too (clears cache)
       final remotePoster = saved.schoolSettings.schoolPoster;
@@ -300,43 +317,86 @@ class SchoolConfigService extends ChangeNotifier {
       founderDesignation = saved.schoolContent.founder.designation;
       founderVisionTitle = saved.schoolContent.founder.visionTitle;
       founderVisionDescription = saved.schoolContent.founder.visionDescription;
-      await PreferencesService.setString(_founderPhotoKey, founderPhotoBase64 ?? '');
+      await PreferencesService.setString(
+        _founderPhotoKey,
+        founderPhotoBase64 ?? '',
+      );
       await PreferencesService.setString(_founderNameKey, founderName);
-      await PreferencesService.setString(_founderDesignationKey, founderDesignation);
-      await PreferencesService.setString(_founderVisionTitleKey, founderVisionTitle);
-      await PreferencesService.setString(_founderVisionDescKey, founderVisionDescription);
+      await PreferencesService.setString(
+        _founderDesignationKey,
+        founderDesignation,
+      );
+      await PreferencesService.setString(
+        _founderVisionTitleKey,
+        founderVisionTitle,
+      );
+      await PreferencesService.setString(
+        _founderVisionDescKey,
+        founderVisionDescription,
+      );
 
       secretaryPhotoBase64 = saved.schoolContent.secretary.photo;
       secretaryName = saved.schoolContent.secretary.name;
       secretaryDesignation = saved.schoolContent.secretary.designation;
       secretaryWelcomeTitle = saved.schoolContent.secretary.welcomeTitle;
       secretaryWelcomeMessage = saved.schoolContent.secretary.welcomeMessage;
-      await PreferencesService.setString(_secretaryPhotoKey, secretaryPhotoBase64 ?? '');
+      await PreferencesService.setString(
+        _secretaryPhotoKey,
+        secretaryPhotoBase64 ?? '',
+      );
       await PreferencesService.setString(_secretaryNameKey, secretaryName);
-      await PreferencesService.setString(_secretaryDesignationKey, secretaryDesignation);
-      await PreferencesService.setString(_secretaryWelcomeTitleKey, secretaryWelcomeTitle);
-      await PreferencesService.setString(_secretaryWelcomeMessageKey, secretaryWelcomeMessage);
+      await PreferencesService.setString(
+        _secretaryDesignationKey,
+        secretaryDesignation,
+      );
+      await PreferencesService.setString(
+        _secretaryWelcomeTitleKey,
+        secretaryWelcomeTitle,
+      );
+      await PreferencesService.setString(
+        _secretaryWelcomeMessageKey,
+        secretaryWelcomeMessage,
+      );
 
       headmasterPhotoBase64 = saved.schoolContent.headmaster.photo;
       headmasterName = saved.schoolContent.headmaster.name;
       headmasterDesignation = saved.schoolContent.headmaster.designation;
       headmasterMessageTitle = saved.schoolContent.headmaster.messageTitle;
       headmasterMessage = saved.schoolContent.headmaster.message;
-      await PreferencesService.setString(_headmasterPhotoKey, headmasterPhotoBase64 ?? '');
+      await PreferencesService.setString(
+        _headmasterPhotoKey,
+        headmasterPhotoBase64 ?? '',
+      );
       await PreferencesService.setString(_headmasterNameKey, headmasterName);
-      await PreferencesService.setString(_headmasterDesignationKey, headmasterDesignation);
-      await PreferencesService.setString(_headmasterMessageTitleKey, headmasterMessageTitle);
-      await PreferencesService.setString(_headmasterMessageKey, headmasterMessage);
+      await PreferencesService.setString(
+        _headmasterDesignationKey,
+        headmasterDesignation,
+      );
+      await PreferencesService.setString(
+        _headmasterMessageTitleKey,
+        headmasterMessageTitle,
+      );
+      await PreferencesService.setString(
+        _headmasterMessageKey,
+        headmasterMessage,
+      );
 
-      managementMembers = saved.schoolContent.members.map((member) => ManagementMember(
-        id: member.id,
-        photoBase64: member.photo,
-        name: member.name,
-        designation: member.designation,
-        title: member.title,
-        description: member.description,
-          )).toList();
-      await PreferencesService.setString(_managementMembersKey, jsonEncode(managementMembers.map((e) => e.toJson()).toList()));
+      managementMembers = saved.schoolContent.members
+          .map(
+            (member) => ManagementMember(
+              id: member.id,
+              photoBase64: member.photo,
+              name: member.name,
+              designation: member.designation,
+              title: member.title,
+              description: member.description,
+            ),
+          )
+          .toList();
+      await PreferencesService.setString(
+        _managementMembersKey,
+        jsonEncode(managementMembers.map((e) => e.toJson()).toList()),
+      );
 
       // Home content (separate list). If backend provides homeContent, use it.
       homeContent = saved.homeContent.map((raw) {
@@ -363,40 +423,35 @@ class SchoolConfigService extends ChangeNotifier {
         }
         try {
           final s = item?.toString() ?? '';
-          return ManagementMember(id: '', photoBase64: '', name: s, designation: '', title: s, description: '');
+          return ManagementMember(
+            id: '',
+            photoBase64: '',
+            name: s,
+            designation: '',
+            title: s,
+            description: '',
+          );
         } catch (_) {
-          return ManagementMember(id: '', photoBase64: '', name: '', designation: '', title: '', description: '');
+          return ManagementMember(
+            id: '',
+            photoBase64: '',
+            name: '',
+            designation: '',
+            title: '',
+            description: '',
+          );
         }
       }).toList();
-      await PreferencesService.setString(_homeContentKey, jsonEncode(homeContent.map((e) => e.toJson()).toList()));
+      await PreferencesService.setString(
+        _homeContentKey,
+        jsonEncode(homeContent.map((e) => e.toJson()).toList()),
+      );
 
-      // Grades and sports
-      gradeXTopper = saved.gradePage.grade10.students.map((student) => TopperEntry(
-        photoBase64: student.photo,
-        studentName: student.studentName,
-        marks: student.marks,
-        imageFit: student.imageFit,
-            cropData: student.cropData,
-          )).toList();
-      await PreferencesService.setString(_gradeXKey, jsonEncode(gradeXTopper.map((e) => e.toJson()).toList()));
-
-      gradeXIITopper = saved.gradePage.grade12.students.map((student) => TopperEntry(
-        photoBase64: student.photo,
-        studentName: student.studentName,
-        marks: student.marks,
-        imageFit: student.imageFit,
-            cropData: student.cropData,
-          )).toList();
-      await PreferencesService.setString(_gradeXIIKey, jsonEncode(gradeXIITopper.map((e) => e.toJson()).toList()));
-
-      sportsAchievements = saved.gradePage.sportsAchievements.map((achievement) => SportsAchievementEntry(
-        imageBase64: achievement.image,
-        studentName: achievement.studentName,
-            achievementTitle: '',
-            description: achievement.achievementDescription,
-          )).toList();
-      await PreferencesService.setString(_sportsAchievementsKey, jsonEncode(sportsAchievements.map((e) => e.toJson()).toList()));
-
+      // Grade content is private; only apply it when the API includes the
+      // admin-only field, and do not persist it across user sessions.
+      if (saved.hasGradePage) {
+        _applyGradePage(saved.gradePage);
+      }
     } catch (_) {
       // Keep the locally cached value if the backend is temporarily unavailable.
     }
@@ -407,7 +462,9 @@ class SchoolConfigService extends ChangeNotifier {
   List<ManagementMember> _decodeMembers(String json) {
     try {
       final list = jsonDecode(json) as List<dynamic>;
-      return list.map((e) => ManagementMember.fromJson(e as Map<String, dynamic>)).toList();
+      return list
+          .map((e) => ManagementMember.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (_) {
       return [];
     }
@@ -416,29 +473,117 @@ class SchoolConfigService extends ChangeNotifier {
   List<NewsItem> _decodeNews(String json) {
     try {
       final list = jsonDecode(json) as List<dynamic>;
-      return list.map((e) => NewsItem.fromJson(e as Map<String, dynamic>)).toList();
-    } catch (_) {
-      return [];
-    }
-  }
-
-  List<SportsAchievementEntry> _decodeSports(String json) {
-    try {
-      final list = jsonDecode(json) as List<dynamic>;
       return list
-          .map((e) => SportsAchievementEntry.fromJson(e as Map<String, dynamic>))
+          .map((e) => NewsItem.fromJson(e as Map<String, dynamic>))
           .toList();
     } catch (_) {
       return [];
     }
   }
 
-  List<TopperEntry> _decodeToppers(String json) {
+  void _applyGradePage(GradePageModel gradePage) {
+    gradeXTopper = gradePage.grade10.students
+        .map(
+          (student) => TopperEntry(
+            photoBase64: student.photo,
+            studentName: student.studentName,
+            marks: student.marks,
+            imageFit: student.imageFit,
+            cropData: student.cropData,
+          ),
+        )
+        .toList();
+    gradeXIITopper = gradePage.grade12.students
+        .map(
+          (student) => TopperEntry(
+            photoBase64: student.photo,
+            studentName: student.studentName,
+            marks: student.marks,
+            imageFit: student.imageFit,
+            cropData: student.cropData,
+          ),
+        )
+        .toList();
+    sportsAchievements = gradePage.sportsAchievements
+        .map(
+          (achievement) => SportsAchievementEntry(
+            imageBase64: achievement.image,
+            studentName: achievement.studentName,
+            achievementTitle: '',
+            description: achievement.achievementDescription,
+          ),
+        )
+        .toList();
+  }
+
+  Future<void> refreshGradePage() async {
+    final saved = await _repository.getAdminMainPageInfo();
+    if (!saved.hasGradePage) {
+      throw StateError(
+        'Grade content is unavailable for this account. Verify administrator access.',
+      );
+    }
+
+    _applyGradePage(saved.gradePage);
+    notifyListeners();
+  }
+
+  Future<bool> saveGradePage({
+    required List<TopperEntry> gradeXTopper,
+    required List<TopperEntry> gradeXIITopper,
+    required List<SportsAchievementEntry> sportsAchievements,
+  }) async {
+    final gradePage = GradePageModel(
+      grade10: GradeStudentGroupModel(
+        students: gradeXTopper
+            .map(
+              (student) => StudentModel(
+                photo: student.photoBase64,
+                studentName: student.studentName,
+                marks: student.marks,
+                imageFit: student.imageFit,
+                cropData: student.cropData,
+              ),
+            )
+            .toList(),
+      ),
+      grade12: GradeStudentGroupModel(
+        students: gradeXIITopper
+            .map(
+              (student) => StudentModel(
+                photo: student.photoBase64,
+                studentName: student.studentName,
+                marks: student.marks,
+                imageFit: student.imageFit,
+                cropData: student.cropData,
+              ),
+            )
+            .toList(),
+      ),
+      sportsAchievements: sportsAchievements
+          .map(
+            (achievement) => SportsAchievementModel(
+              image: achievement.imageBase64,
+              studentName: achievement.studentName,
+              achievementDescription: achievement.description,
+            ),
+          )
+          .toList(),
+    );
+
     try {
-      final list = jsonDecode(json) as List<dynamic>;
-      return list.map((e) => TopperEntry.fromJson(e as Map<String, dynamic>)).toList();
-    } catch (_) {
-      return [];
+      final saved = await _repository.updateGradePage(gradePage.toJson());
+      if (!saved.hasGradePage) {
+        throw StateError('The grade update response omitted grade content.');
+      }
+      _applyGradePage(saved.gradePage);
+      notifyListeners();
+      return true;
+    } catch (error) {
+      debugPrint(
+        'SchoolConfigService.saveGradePage failed (${error.runtimeType}).',
+      );
+      return false;
     }
   }
 
@@ -539,7 +684,10 @@ class SchoolConfigService extends ChangeNotifier {
       await PreferencesService.setString(_gradePageBannerKey, '');
     } else if (gradePageBannerBase64 != null) {
       this.gradePageBannerBase64 = gradePageBannerBase64;
-      await PreferencesService.setString(_gradePageBannerKey, gradePageBannerBase64);
+      await PreferencesService.setString(
+        _gradePageBannerKey,
+        gradePageBannerBase64,
+      );
     }
     if (clearFounderPhoto) {
       founderPhotoBase64 = null;
@@ -555,15 +703,24 @@ class SchoolConfigService extends ChangeNotifier {
     }
     if (founderDesignation != null) {
       this.founderDesignation = founderDesignation;
-      await PreferencesService.setString(_founderDesignationKey, founderDesignation);
+      await PreferencesService.setString(
+        _founderDesignationKey,
+        founderDesignation,
+      );
     }
     if (founderVisionTitle != null) {
       this.founderVisionTitle = founderVisionTitle;
-      await PreferencesService.setString(_founderVisionTitleKey, founderVisionTitle);
+      await PreferencesService.setString(
+        _founderVisionTitleKey,
+        founderVisionTitle,
+      );
     }
     if (founderVisionDescription != null) {
       this.founderVisionDescription = founderVisionDescription;
-      await PreferencesService.setString(_founderVisionDescKey, founderVisionDescription);
+      await PreferencesService.setString(
+        _founderVisionDescKey,
+        founderVisionDescription,
+      );
     }
     if (clearSecretaryPhoto) {
       secretaryPhotoBase64 = null;
@@ -571,7 +728,10 @@ class SchoolConfigService extends ChangeNotifier {
       await PreferencesService.setString(_secretaryPhotoKey, '');
     } else if (secretaryPhotoBase64 != null) {
       this.secretaryPhotoBase64 = secretaryPhotoBase64;
-      await PreferencesService.setString(_secretaryPhotoKey, secretaryPhotoBase64);
+      await PreferencesService.setString(
+        _secretaryPhotoKey,
+        secretaryPhotoBase64,
+      );
     }
     if (secretaryName != null) {
       this.secretaryName = secretaryName;
@@ -579,15 +739,24 @@ class SchoolConfigService extends ChangeNotifier {
     }
     if (secretaryDesignation != null) {
       this.secretaryDesignation = secretaryDesignation;
-      await PreferencesService.setString(_secretaryDesignationKey, secretaryDesignation);
+      await PreferencesService.setString(
+        _secretaryDesignationKey,
+        secretaryDesignation,
+      );
     }
     if (secretaryWelcomeTitle != null) {
       this.secretaryWelcomeTitle = secretaryWelcomeTitle;
-      await PreferencesService.setString(_secretaryWelcomeTitleKey, secretaryWelcomeTitle);
+      await PreferencesService.setString(
+        _secretaryWelcomeTitleKey,
+        secretaryWelcomeTitle,
+      );
     }
     if (secretaryWelcomeMessage != null) {
       this.secretaryWelcomeMessage = secretaryWelcomeMessage;
-      await PreferencesService.setString(_secretaryWelcomeMessageKey, secretaryWelcomeMessage);
+      await PreferencesService.setString(
+        _secretaryWelcomeMessageKey,
+        secretaryWelcomeMessage,
+      );
     }
     if (clearHeadmasterPhoto) {
       headmasterPhotoBase64 = null;
@@ -595,7 +764,10 @@ class SchoolConfigService extends ChangeNotifier {
       await PreferencesService.setString(_headmasterPhotoKey, '');
     } else if (headmasterPhotoBase64 != null) {
       this.headmasterPhotoBase64 = headmasterPhotoBase64;
-      await PreferencesService.setString(_headmasterPhotoKey, headmasterPhotoBase64);
+      await PreferencesService.setString(
+        _headmasterPhotoKey,
+        headmasterPhotoBase64,
+      );
     }
     if (headmasterName != null) {
       this.headmasterName = headmasterName;
@@ -603,40 +775,53 @@ class SchoolConfigService extends ChangeNotifier {
     }
     if (headmasterDesignation != null) {
       this.headmasterDesignation = headmasterDesignation;
-      await PreferencesService.setString(_headmasterDesignationKey, headmasterDesignation);
+      await PreferencesService.setString(
+        _headmasterDesignationKey,
+        headmasterDesignation,
+      );
     }
     if (headmasterMessageTitle != null) {
       this.headmasterMessageTitle = headmasterMessageTitle;
-      await PreferencesService.setString(_headmasterMessageTitleKey, headmasterMessageTitle);
+      await PreferencesService.setString(
+        _headmasterMessageTitleKey,
+        headmasterMessageTitle,
+      );
     }
     if (headmasterMessage != null) {
       this.headmasterMessage = headmasterMessage;
-      await PreferencesService.setString(_headmasterMessageKey, headmasterMessage);
+      await PreferencesService.setString(
+        _headmasterMessageKey,
+        headmasterMessage,
+      );
     }
     if (managementMembers != null) {
       this.managementMembers = List<ManagementMember>.from(managementMembers);
-      await PreferencesService.setString(_managementMembersKey,
-          jsonEncode(managementMembers.map((e) => e.toJson()).toList()));
+      await PreferencesService.setString(
+        _managementMembersKey,
+        jsonEncode(managementMembers.map((e) => e.toJson()).toList()),
+      );
     }
     if (importantNews != null) {
       this.importantNews = List<NewsItem>.from(importantNews);
-      await PreferencesService.setString(_importantNewsKey,
-          jsonEncode(importantNews.map((e) => {'title': e.title, 'description': e.description}).toList()));
+      await PreferencesService.setString(
+        _importantNewsKey,
+        jsonEncode(
+          importantNews
+              .map((e) => {'title': e.title, 'description': e.description})
+              .toList(),
+        ),
+      );
     }
     if (sportsAchievements != null) {
-      this.sportsAchievements = List<SportsAchievementEntry>.from(sportsAchievements);
-      await PreferencesService.setString(_sportsAchievementsKey,
-          jsonEncode(sportsAchievements.map((e) => e.toJson()).toList()));
+      this.sportsAchievements = List<SportsAchievementEntry>.from(
+        sportsAchievements,
+      );
     }
     if (gradeXTopper != null) {
       this.gradeXTopper = List<TopperEntry>.from(gradeXTopper);
-      await PreferencesService.setString(_gradeXKey,
-          jsonEncode(gradeXTopper.map((e) => e.toJson()).toList()));
     }
     if (gradeXIITopper != null) {
       this.gradeXIITopper = List<TopperEntry>.from(gradeXIITopper);
-      await PreferencesService.setString(_gradeXIIKey,
-          jsonEncode(gradeXIITopper.map((e) => e.toJson()).toList()));
     }
     if (address != null) {
       this.address = address;
@@ -680,7 +865,10 @@ class SchoolConfigService extends ChangeNotifier {
     }
     if (runningItems != null) {
       this.runningItems = List<String>.from(runningItems);
-      await PreferencesService.setString(_runningItemsKey, jsonEncode(runningItems));
+      await PreferencesService.setString(
+        _runningItemsKey,
+        jsonEncode(runningItems),
+      );
     }
     if (clearPoster) {
       posterUrl = null;
@@ -734,46 +922,54 @@ class SchoolConfigService extends ChangeNotifier {
             message: this.headmasterMessage,
           ),
           members: this.managementMembers
-              .map((member) => ManagementMemberModel(
-                    id: member.name,
-                    photo: member.photoBase64,
-                    name: member.name,
-                    designation: member.designation,
-                    title: member.title,
-                    description: member.description,
-                    order: 0,
-                  ))
+              .map(
+                (member) => ManagementMemberModel(
+                  id: member.name,
+                  photo: member.photoBase64,
+                  name: member.name,
+                  designation: member.designation,
+                  title: member.title,
+                  description: member.description,
+                  order: 0,
+                ),
+              )
               .toList(),
         ),
         gradePage: GradePageModel(
           grade10: GradeStudentGroupModel(
             students: this.gradeXTopper
-                .map((student) => StudentModel(
-                      photo: student.photoBase64,
-                      studentName: student.studentName,
-                      marks: student.marks,
-                      imageFit: student.imageFit,
-                      cropData: student.cropData,
-                    ))
+                .map(
+                  (student) => StudentModel(
+                    photo: student.photoBase64,
+                    studentName: student.studentName,
+                    marks: student.marks,
+                    imageFit: student.imageFit,
+                    cropData: student.cropData,
+                  ),
+                )
                 .toList(),
           ),
           grade12: GradeStudentGroupModel(
             students: this.gradeXIITopper
-                .map((student) => StudentModel(
-                      photo: student.photoBase64,
-                      studentName: student.studentName,
-                      marks: student.marks,
-                      imageFit: student.imageFit,
-                      cropData: student.cropData,
-                    ))
+                .map(
+                  (student) => StudentModel(
+                    photo: student.photoBase64,
+                    studentName: student.studentName,
+                    marks: student.marks,
+                    imageFit: student.imageFit,
+                    cropData: student.cropData,
+                  ),
+                )
                 .toList(),
           ),
           sportsAchievements: this.sportsAchievements
-              .map((achievement) => SportsAchievementModel(
-                    image: achievement.imageBase64,
-                    studentName: achievement.studentName,
-                    achievementDescription: achievement.description,
-                  ))
+              .map(
+                (achievement) => SportsAchievementModel(
+                  image: achievement.imageBase64,
+                  studentName: achievement.studentName,
+                  achievementDescription: achievement.description,
+                ),
+              )
               .toList(),
         ),
       );
@@ -782,7 +978,10 @@ class SchoolConfigService extends ChangeNotifier {
       if (updated.schoolSettings.schoolPoster.isNotEmpty) {
         posterUrl = updated.schoolSettings.schoolPoster;
         posterBase64 = null;
-        await PreferencesService.setString(_posterKey, updated.schoolSettings.schoolPoster);
+        await PreferencesService.setString(
+          _posterKey,
+          updated.schoolSettings.schoolPoster,
+        );
       } else {
         posterUrl = null;
         posterBase64 = null;
@@ -797,7 +996,9 @@ class SchoolConfigService extends ChangeNotifier {
     }
   }
 
-  Future<bool> saveManagementMembers(List<ManagementMember> managementMembers) async {
+  Future<bool> saveManagementMembers(
+    List<ManagementMember> managementMembers,
+  ) async {
     this.managementMembers = List<ManagementMember>.from(managementMembers);
     await PreferencesService.setString(
       _managementMembersKey,
@@ -828,29 +1029,37 @@ class SchoolConfigService extends ChangeNotifier {
           message: headmasterMessage,
         ),
         members: this.managementMembers
-            .map((member) => ManagementMemberModel(
-                  id: member.id.isNotEmpty ? member.id : (member.name.isNotEmpty ? member.name : member.title),
-                  photo: member.photoBase64,
-                  name: member.name,
-                  designation: member.designation,
-                  title: member.title,
-                  description: member.description,
-                  order: 0,
-                ))
+            .map(
+              (member) => ManagementMemberModel(
+                id: member.id.isNotEmpty
+                    ? member.id
+                    : (member.name.isNotEmpty ? member.name : member.title),
+                photo: member.photoBase64,
+                name: member.name,
+                designation: member.designation,
+                title: member.title,
+                description: member.description,
+                order: 0,
+              ),
+            )
             .toList(),
       );
 
-      final updated = await _repository.updateSchoolContent(contentPayload.toJson());
+      final updated = await _repository.updateSchoolContent(
+        contentPayload.toJson(),
+      );
 
       managementMembers = updated.schoolContent.members
-          .map((member) => ManagementMember(
-            id: member.id,
-            photoBase64: member.photo,
-            name: member.name,
-            designation: member.designation,
-            title: member.title,
-            description: member.description,
-              ))
+          .map(
+            (member) => ManagementMember(
+              id: member.id,
+              photoBase64: member.photo,
+              name: member.name,
+              designation: member.designation,
+              title: member.title,
+              description: member.description,
+            ),
+          )
           .toList();
       await PreferencesService.setString(
         _managementMembersKey,
@@ -878,7 +1087,9 @@ class SchoolConfigService extends ChangeNotifier {
         if (m.id.isNotEmpty) return m.id;
         final title = m.title.trim();
         final description = m.description.trim();
-        return title.isNotEmpty || description.isNotEmpty ? '$title|$description' : DateTime.now().millisecondsSinceEpoch.toString();
+        return title.isNotEmpty || description.isNotEmpty
+            ? '$title|$description'
+            : DateTime.now().millisecondsSinceEpoch.toString();
       }
 
       ManagementMember ensureStableId(ManagementMember m) {
@@ -898,7 +1109,9 @@ class SchoolConfigService extends ChangeNotifier {
         if (id.isNotEmpty) return id;
         final title = (item['title'] ?? '').toString().trim();
         final description = (item['description'] ?? '').toString().trim();
-        return title.isNotEmpty || description.isNotEmpty ? '$title|$description' : '';
+        return title.isNotEmpty || description.isNotEmpty
+            ? '$title|$description'
+            : '';
       }
 
       homeContent = homeContent.map(ensureStableId).toList();
@@ -926,7 +1139,15 @@ class SchoolConfigService extends ChangeNotifier {
             'order': raw.order,
           };
         }
-        return {'id': raw.toString(), 'photo': '', 'name': raw.toString(), 'designation': '', 'title': raw.toString(), 'description': '', 'order': 0};
+        return {
+          'id': raw.toString(),
+          'photo': '',
+          'name': raw.toString(),
+          'designation': '',
+          'title': raw.toString(),
+          'description': '',
+          'order': 0,
+        };
       }
 
       final serverItems = serverHomeRaw.map(normalizeServerItem).toList();
@@ -939,9 +1160,12 @@ class SchoolConfigService extends ChangeNotifier {
       // Add local items first (sanitizing photo values)
       for (final member in homeContent) {
         String photoValue = member.photoBase64.trim();
-        final shouldStrip = photoValue.startsWith('data:') || photoValue.length > 100000;
+        final shouldStrip =
+            photoValue.startsWith('data:') || photoValue.length > 100000;
         if (shouldStrip) {
-          debugPrint('saveHomeContent: stripping large/photo data before send (len=${photoValue.length})');
+          debugPrint(
+            'saveHomeContent: stripping large/photo data before send (len=${photoValue.length})',
+          );
           photoValue = '';
         }
         merged.add({
@@ -966,7 +1190,9 @@ class SchoolConfigService extends ChangeNotifier {
 
       final payload = {'homeContent': merged};
 
-      debugPrint('saveHomeContent: sending payload with ${merged.length} items');
+      debugPrint(
+        'saveHomeContent: sending payload with ${merged.length} items',
+      );
       try {
         // Full per-item debug logging (compact) — avoid printing huge base64
         for (var i = 0; i < merged.length; i++) {
@@ -978,14 +1204,17 @@ class SchoolConfigService extends ChangeNotifier {
           String photoInfo;
           if (photo.isEmpty) {
             photoInfo = 'empty';
-          } else if (photo.startsWith('http://') || photo.startsWith('https://')) {
+          } else if (photo.startsWith('http://') ||
+              photo.startsWith('https://')) {
             photoInfo = 'url (${photo.length} chars)';
           } else if (photo.startsWith('data:')) {
             photoInfo = 'dataUri (${photo.length} chars)';
           } else {
             photoInfo = 'base64 (${photo.length} chars)';
           }
-          debugPrint('-> item[$i] id="$id" title="$title" descLen=${desc.length} photo=$photoInfo');
+          debugPrint(
+            '-> item[$i] id="$id" title="$title" descLen=${desc.length} photo=$photoInfo',
+          );
         }
       } catch (_) {}
       final updated = await _repository.updateSchoolContent(payload);
@@ -997,11 +1226,17 @@ class SchoolConfigService extends ChangeNotifier {
       try {
         final returnedCount = updated.homeContent.length;
         final expectedCount = merged.length;
-        debugPrint('saveHomeContent: PUT returned homeContent count = $returnedCount, expected = $expectedCount');
+        debugPrint(
+          'saveHomeContent: PUT returned homeContent count = $returnedCount, expected = $expectedCount',
+        );
         if (returnedCount != expectedCount) {
-          debugPrint('saveHomeContent: PUT response count mismatch; performing GET fallback');
+          debugPrint(
+            'saveHomeContent: PUT response count mismatch; performing GET fallback',
+          );
           authoritative = await _repository.getMainPageInfo();
-          debugPrint('saveHomeContent: GET returned homeContent count = ${authoritative.homeContent.length}');
+          debugPrint(
+            'saveHomeContent: GET returned homeContent count = ${authoritative.homeContent.length}',
+          );
         }
       } catch (e) {
         debugPrint('saveHomeContent: error inspecting PUT response: $e');
@@ -1032,15 +1267,34 @@ class SchoolConfigService extends ChangeNotifier {
         }
         try {
           final s = item?.toString() ?? '';
-          return ManagementMember(id: '', photoBase64: '', name: s, designation: '', title: s, description: '');
+          return ManagementMember(
+            id: '',
+            photoBase64: '',
+            name: s,
+            designation: '',
+            title: s,
+            description: '',
+          );
         } catch (_) {
-          return ManagementMember(id: '', photoBase64: '', name: '', designation: '', title: '', description: '');
+          return ManagementMember(
+            id: '',
+            photoBase64: '',
+            name: '',
+            designation: '',
+            title: '',
+            description: '',
+          );
         }
       }).toList();
 
       // Persist authoritative server-backed homeContent to preferences
-      debugPrint('saveHomeContent: persisting ${homeContent.length} items to cache');
-      await PreferencesService.setString(_homeContentKey, jsonEncode(homeContent.map((e) => e.toJson()).toList()));
+      debugPrint(
+        'saveHomeContent: persisting ${homeContent.length} items to cache',
+      );
+      await PreferencesService.setString(
+        _homeContentKey,
+        jsonEncode(homeContent.map((e) => e.toJson()).toList()),
+      );
       notifyListeners();
       return true;
     } catch (e) {

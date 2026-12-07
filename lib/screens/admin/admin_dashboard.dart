@@ -44,17 +44,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
         !const ['http', 'https'].contains(uri.scheme.toLowerCase()) ||
         uri.host.isEmpty) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(unavailableMessage)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(unavailableMessage)));
       }
       return;
     }
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to open the link.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Unable to open the link.')));
     }
   }
 
@@ -69,9 +69,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
       await _openUrl(context, url, unavailableMessage);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(unavailableMessage)),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(unavailableMessage)));
       }
     }
   }
@@ -167,6 +167,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                   fit: BoxFit.cover,
                                   width: double.infinity,
                                   height: double.infinity,
+                                  placeholder: Container(
+                                    color: const Color(0xFF1AA596),
+                                  ),
                                   fallback: Container(
                                     width: double.infinity,
                                     height: double.infinity,
@@ -248,9 +251,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     icon: Icons.message,
                                     label: l10n.messages,
                                     color: Color(0xFFFF7043),
-                                    onTap: () => Navigator.of(context).pushNamed(
-                                      AppRoutes.adminQuickMessages,
-                                    ),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.adminQuickMessages),
                                   ),
                                   _QuickAction(
                                     icon: Icons.calendar_month,
@@ -273,29 +276,35 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     icon: Icons.edit,
                                     label: l10n.writeMessage,
                                     color: Color(0xFFBF360C),
-                                    onTap: () => Navigator.of(context).pushNamed(
-                                      AppRoutes.adminQuickWriteMessage,
-                                    ),
+                                    onTap: () =>
+                                        Navigator.of(context).pushNamed(
+                                          AppRoutes.adminQuickWriteMessage,
+                                        ),
                                   ),
                                   _QuickAction(
                                     icon: Icons.assignment_turned_in,
                                     label: l10n.pta,
                                     color: Color(0xFF5E7D1F),
-                                    onTap: () => Navigator.of(context).pushNamed(
-                                      AppRoutes.adminQuickPtm,
-                                    ),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.adminQuickPtm),
                                   ),
                                 ],
-                                onGroupClassBusTap: () => Navigator.of(context)
-                                    .pushNamed(AppRoutes.adminQuickGroupsClassBus),
-                                onCheckApproveTap: () => Navigator.of(context)
-                                    .pushNamed(AppRoutes.adminQuickCheckApproval),
-                                onUniRouteZ2Tap: () => Navigator.of(context)
-                                    .pushNamed(AppRoutes.adminQuickTrackUniRoute),
-                                onSp7Tap: () => Navigator.of(context)
-                                    .pushNamed(AppRoutes.adminQuickTrackSp),
-                                onTrackTap: () => Navigator.of(context)
-                                    .pushNamed(AppRoutes.adminQuickTrack),
+                                onGroupClassBusTap: () => Navigator.of(
+                                  context,
+                                ).pushNamed(AppRoutes.adminQuickGroupsClassBus),
+                                onCheckApproveTap: () => Navigator.of(
+                                  context,
+                                ).pushNamed(AppRoutes.adminQuickCheckApproval),
+                                onUniRouteZ2Tap: () => Navigator.of(
+                                  context,
+                                ).pushNamed(AppRoutes.adminQuickTrackUniRoute),
+                                onSp7Tap: () => Navigator.of(
+                                  context,
+                                ).pushNamed(AppRoutes.adminQuickTrackSp),
+                                onTrackTap: () => Navigator.of(
+                                  context,
+                                ).pushNamed(AppRoutes.adminQuickTrack),
                               ),
                             ),
                             const Padding(
@@ -329,7 +338,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     color: Color(0xFF4CAF50),
                                     onTap: () => _openUrl(
                                       context,
-                                      context.read<SchoolConfigService>().websiteUrl,
+                                      context
+                                          .read<SchoolConfigService>()
+                                          .websiteUrl,
                                       'School website link is not available.',
                                     ),
                                   ),
@@ -362,9 +373,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     icon: Icons.newspaper,
                                     label: l10n.newsletter,
                                     color: Color(0xFF5C84C3),
-                                    onTap: () => Navigator.of(context).pushNamed(
-                                      AppRoutes.adminDashboardNewsletter,
-                                    ),
+                                    onTap: () =>
+                                        Navigator.of(context).pushNamed(
+                                          AppRoutes.adminDashboardNewsletter,
+                                        ),
                                   ),
                                   _SchoolLinkChip(
                                     icon: Icons.announcement,
@@ -378,9 +390,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     icon: Icons.people,
                                     label: l10n.demography,
                                     color: Color(0xFF388E3C),
-                                    onTap: () => Navigator.of(context).pushNamed(
-                                      AppRoutes.adminDashboardDemography,
-                                    ),
+                                    onTap: () =>
+                                        Navigator.of(context).pushNamed(
+                                          AppRoutes.adminDashboardDemography,
+                                        ),
                                   ),
                                   _SchoolLinkChip(
                                     icon: Icons.facebook,
@@ -424,7 +437,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     color: Color(0xFF795548),
                                     onTap: () =>
                                         Navigator.of(context).pushNamed(
-                                          AppRoutes.adminKnowYourSchoolLibraryEdit,
+                                          AppRoutes
+                                              .adminKnowYourSchoolLibraryEdit,
                                         ),
                                   ),
                                 ],

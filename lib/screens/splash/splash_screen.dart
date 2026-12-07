@@ -7,8 +7,7 @@ import '../../services/app_state.dart';
 import '../../services/dummy_data_service.dart';
 import '../../services/splash_config_service.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/app_text_styles.dart';
-import '../../widgets/founder_splash_image.dart';
+import '../../widgets/splash_branding_content.dart';
 
 /// Splash screen with founder image and school branding.
 class SplashScreen extends StatefulWidget {
@@ -80,109 +79,65 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-
     return Scaffold(
       backgroundColor: AppColors.primary,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: SizedBox(
-                width: double.infinity,
-                child: FutureBuilder<SchoolInfo>(
-                  future: DummyDataService.getSchoolInfo(),
-                  builder: (context, snapshot) {
-                    final info = snapshot.data;
-                    final splashConfig = context.watch<SplashConfigService>();
+      body: DecoratedBox(
+        decoration: const BoxDecoration(color: AppColors.primary),
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isCompact = constraints.maxWidth < 420;
+              final horizontalPadding = isCompact ? 20.0 : 32.0;
+              final verticalInset = isCompact ? 48.0 : 80.0;
 
-                    final titleText = splashConfig.title.isNotEmpty
-                        ? splashConfig.title
-                        : (info?.name.isNotEmpty == true ? info!.name : 'MMHS');
-                    final subtitleText = splashConfig.subtitle.isNotEmpty
-                        ? splashConfig.subtitle
-                        : (info?.motto ?? '');
-                    final since = splashConfig.since.trim();
-
-                    return Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: screenWidth),
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: screenWidth * 0.08,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8.0),
-                                child: Center(
-                                  child: FounderSplashImage(
-                                    imageBase64: splashConfig.imageBase64,
-                                  ),
-                                ),
-                              ),
-                              if (since.isNotEmpty) ...[
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Since $since',
-                                  textAlign: TextAlign.center,
-                                  style: AppTextStyles.subtitle.copyWith(
-                                    fontSize: 11,
-                                    color: AppColors.white.withValues(
-                                      alpha: 0.9,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 10),
-                              Text(
-                                titleText,
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.appTitle.copyWith(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              if (subtitleText.trim().isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  subtitleText,
-                                  textAlign: TextAlign.center,
-                                  style: AppTextStyles.body.copyWith(
-                                    fontSize: 12,
-                                    color: AppColors.white.withValues(
-                                      alpha: 0.85,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              if (splashConfig.quote.trim().isNotEmpty) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  '"${splashConfig.quote}"',
-                                  textAlign: TextAlign.center,
-                                  style: AppTextStyles.body.copyWith(
-                                    fontSize: 12,
-                                    color: AppColors.white.withValues(
-                                      alpha: 0.95,
-                                    ),
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: horizontalPadding,
+                  vertical: isCompact ? 24 : 40,
                 ),
-              ),
-            ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - verticalInset)
+                        .clamp(0.0, double.infinity)
+                        .toDouble(),
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: FutureBuilder<SchoolInfo>(
+                        future: DummyDataService.getSchoolInfo(),
+                        builder: (context, snapshot) {
+                          final info = snapshot.data;
+                          final splashConfig = context
+                              .watch<SplashConfigService>();
+
+                          final titleText = splashConfig.title.isNotEmpty
+                              ? splashConfig.title
+                              : (info?.name.isNotEmpty == true
+                                    ? info!.name
+                                    : 'MMHS');
+                          final subtitleText = splashConfig.subtitle.isNotEmpty
+                              ? splashConfig.subtitle
+                              : (info?.motto ?? '');
+                          final since = splashConfig.since.trim();
+
+                          return SplashBrandingContent(
+                            title: titleText,
+                            subtitle: subtitleText,
+                            since: since,
+                            quote: splashConfig.quote,
+                            image: splashConfig.imageBase64,
+                            imageScale: splashConfig.imageScale,
+                            imageOffsetX: splashConfig.imageOffsetX,
+                            imageOffsetY: splashConfig.imageOffsetY,
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),

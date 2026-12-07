@@ -6,6 +6,7 @@ class MainPageInfo {
     this.homeContent = const [],
     this.schoolContent = const SchoolContentModel(),
     this.gradePage = const GradePageModel(),
+    this.hasGradePage = true,
     this.updatedAt,
   });
 
@@ -15,19 +16,34 @@ class MainPageInfo {
   final List<ManagementMemberModel> homeContent;
   final SchoolContentModel schoolContent;
   final GradePageModel gradePage;
+  final bool hasGradePage;
   final DateTime? updatedAt;
 
   factory MainPageInfo.fromJson(Map<String, dynamic> json) {
     return MainPageInfo(
       id: (json['_id'] ?? '').toString(),
-      splashScreen: SplashScreenModel.fromJson(Map<String, dynamic>.from(json['splashScreen'] ?? {})),
-      schoolSettings: SchoolSettingsModel.fromJson(Map<String, dynamic>.from(json['schoolSettings'] ?? {})),
+      splashScreen: SplashScreenModel.fromJson(
+        Map<String, dynamic>.from(json['splashScreen'] ?? {}),
+      ),
+      schoolSettings: SchoolSettingsModel.fromJson(
+        Map<String, dynamic>.from(json['schoolSettings'] ?? {}),
+      ),
       homeContent: (json['homeContent'] as List<dynamic>? ?? [])
-          .map((item) => ManagementMemberModel.fromJson(Map<String, dynamic>.from(item)))
+          .map(
+            (item) =>
+                ManagementMemberModel.fromJson(Map<String, dynamic>.from(item)),
+          )
           .toList(),
-      schoolContent: SchoolContentModel.fromJson(Map<String, dynamic>.from(json['schoolContent'] ?? {})),
-      gradePage: GradePageModel.fromJson(Map<String, dynamic>.from(json['gradePage'] ?? {})),
-      updatedAt: json['updatedAt'] != null ? DateTime.tryParse(json['updatedAt'].toString()) : null,
+      schoolContent: SchoolContentModel.fromJson(
+        Map<String, dynamic>.from(json['schoolContent'] ?? {}),
+      ),
+      gradePage: GradePageModel.fromJson(
+        Map<String, dynamic>.from(json['gradePage'] ?? {}),
+      ),
+      hasGradePage: json.containsKey('gradePage'),
+      updatedAt: json['updatedAt'] != null
+          ? DateTime.tryParse(json['updatedAt'].toString())
+          : null,
     );
   }
 
@@ -75,23 +91,25 @@ class SplashScreenModel {
       image: json['image']?.toString() ?? '',
       sinceYear: json['sinceYear']?.toString() ?? '',
       imageScale: double.tryParse(json['imageScale']?.toString() ?? '') ?? 1.0,
-      imageOffsetX: double.tryParse(json['imageOffsetX']?.toString() ?? '') ?? 0.0,
-      imageOffsetY: double.tryParse(json['imageOffsetY']?.toString() ?? '') ?? 0.0,
+      imageOffsetX:
+          double.tryParse(json['imageOffsetX']?.toString() ?? '') ?? 0.0,
+      imageOffsetY:
+          double.tryParse(json['imageOffsetY']?.toString() ?? '') ?? 0.0,
       enabled: json['enabled'] is bool ? json['enabled'] as bool : true,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'subtitle': subtitle,
-        'quote': quote,
-        'image': image,
-        'sinceYear': sinceYear,
-        'imageScale': imageScale,
-        'imageOffsetX': imageOffsetX,
-        'imageOffsetY': imageOffsetY,
-        'enabled': enabled,
-      };
+    'title': title,
+    'subtitle': subtitle,
+    'quote': quote,
+    'image': image,
+    'sinceYear': sinceYear,
+    'imageScale': imageScale,
+    'imageOffsetX': imageOffsetX,
+    'imageOffsetY': imageOffsetY,
+    'enabled': enabled,
+  };
 }
 
 class SchoolSettingsModel {
@@ -127,21 +145,25 @@ class SchoolSettingsModel {
       schoolQuote: json['schoolQuote']?.toString() ?? '',
       welcomeText: json['welcomeText']?.toString() ?? '',
       schoolWebsite: json['schoolWebsite']?.toString() ?? '',
-      runningContent: (json['runningContent'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
+      runningContent:
+          (json['runningContent'] as List<dynamic>?)
+              ?.map((e) => e.toString())
+              .toList() ??
+          [],
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'schoolName': schoolName,
-        'schoolLogo': schoolLogo,
-        'schoolPoster': schoolPoster,
-        'selectedLanguage': selectedLanguage,
-        'themeColor': themeColor,
-        'schoolQuote': schoolQuote,
-        'welcomeText': welcomeText,
-        'schoolWebsite': schoolWebsite,
-        'runningContent': runningContent,
-      };
+    'schoolName': schoolName,
+    'schoolLogo': schoolLogo,
+    'schoolPoster': schoolPoster,
+    'selectedLanguage': selectedLanguage,
+    'themeColor': themeColor,
+    'schoolQuote': schoolQuote,
+    'welcomeText': welcomeText,
+    'schoolWebsite': schoolWebsite,
+    'runningContent': runningContent,
+  };
 }
 
 class SchoolContentModel {
@@ -159,21 +181,30 @@ class SchoolContentModel {
 
   factory SchoolContentModel.fromJson(Map<String, dynamic> json) {
     return SchoolContentModel(
-      founder: FounderModel.fromJson(Map<String, dynamic>.from(json['founder'] ?? {})),
-      secretary: SecretaryModel.fromJson(Map<String, dynamic>.from(json['secretary'] ?? {})),
-      headmaster: HeadmasterModel.fromJson(Map<String, dynamic>.from(json['headmaster'] ?? {})),
+      founder: FounderModel.fromJson(
+        Map<String, dynamic>.from(json['founder'] ?? {}),
+      ),
+      secretary: SecretaryModel.fromJson(
+        Map<String, dynamic>.from(json['secretary'] ?? {}),
+      ),
+      headmaster: HeadmasterModel.fromJson(
+        Map<String, dynamic>.from(json['headmaster'] ?? {}),
+      ),
       members: (json['members'] as List<dynamic>? ?? [])
-          .map((item) => ManagementMemberModel.fromJson(Map<String, dynamic>.from(item)))
+          .map(
+            (item) =>
+                ManagementMemberModel.fromJson(Map<String, dynamic>.from(item)),
+          )
           .toList(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'founder': founder.toJson(),
-        'secretary': secretary.toJson(),
-        'headmaster': headmaster.toJson(),
-        'members': members.map((member) => member.toJson()).toList(),
-      };
+    'founder': founder.toJson(),
+    'secretary': secretary.toJson(),
+    'headmaster': headmaster.toJson(),
+    'members': members.map((member) => member.toJson()).toList(),
+  };
 }
 
 class FounderModel {
@@ -202,12 +233,12 @@ class FounderModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'photo': photo,
-        'name': name,
-        'designation': designation,
-        'visionTitle': visionTitle,
-        'visionDescription': visionDescription,
-      };
+    'photo': photo,
+    'name': name,
+    'designation': designation,
+    'visionTitle': visionTitle,
+    'visionDescription': visionDescription,
+  };
 }
 
 class SecretaryModel {
@@ -236,12 +267,12 @@ class SecretaryModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'photo': photo,
-        'name': name,
-        'designation': designation,
-        'welcomeTitle': welcomeTitle,
-        'welcomeMessage': welcomeMessage,
-      };
+    'photo': photo,
+    'name': name,
+    'designation': designation,
+    'welcomeTitle': welcomeTitle,
+    'welcomeMessage': welcomeMessage,
+  };
 }
 
 class HeadmasterModel {
@@ -270,12 +301,12 @@ class HeadmasterModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'photo': photo,
-        'name': name,
-        'designation': designation,
-        'messageTitle': messageTitle,
-        'message': message,
-      };
+    'photo': photo,
+    'name': name,
+    'designation': designation,
+    'messageTitle': messageTitle,
+    'message': message,
+  };
 }
 
 class ManagementMemberModel {
@@ -305,19 +336,21 @@ class ManagementMemberModel {
       designation: json['designation']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
       description: json['description']?.toString() ?? '',
-      order: json['order'] is int ? json['order'] as int : int.tryParse(json['order']?.toString() ?? '') ?? 0,
+      order: json['order'] is int
+          ? json['order'] as int
+          : int.tryParse(json['order']?.toString() ?? '') ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'photo': photo,
-        'name': name,
-        'designation': designation,
-        'title': title,
-        'description': description,
-        'order': order,
-      };
+    'id': id,
+    'photo': photo,
+    'name': name,
+    'designation': designation,
+    'title': title,
+    'description': description,
+    'order': order,
+  };
 }
 
 class GradePageModel {
@@ -333,19 +366,29 @@ class GradePageModel {
 
   factory GradePageModel.fromJson(Map<String, dynamic> json) {
     return GradePageModel(
-      grade10: GradeStudentGroupModel.fromJson(Map<String, dynamic>.from(json['grade10'] ?? {})),
-      grade12: GradeStudentGroupModel.fromJson(Map<String, dynamic>.from(json['grade12'] ?? {})),
+      grade10: GradeStudentGroupModel.fromJson(
+        Map<String, dynamic>.from(json['grade10'] ?? {}),
+      ),
+      grade12: GradeStudentGroupModel.fromJson(
+        Map<String, dynamic>.from(json['grade12'] ?? {}),
+      ),
       sportsAchievements: (json['sportsAchievements'] as List<dynamic>? ?? [])
-          .map((item) => SportsAchievementModel.fromJson(Map<String, dynamic>.from(item)))
+          .map(
+            (item) => SportsAchievementModel.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
+          )
           .toList(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'grade10': grade10.toJson(),
-        'grade12': grade12.toJson(),
-        'sportsAchievements': sportsAchievements.map((item) => item.toJson()).toList(),
-      };
+    'grade10': grade10.toJson(),
+    'grade12': grade12.toJson(),
+    'sportsAchievements': sportsAchievements
+        .map((item) => item.toJson())
+        .toList(),
+  };
 }
 
 class GradeStudentGroupModel {
@@ -362,8 +405,8 @@ class GradeStudentGroupModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'students': students.map((student) => student.toJson()).toList(),
-      };
+    'students': students.map((student) => student.toJson()).toList(),
+  };
 }
 
 class StudentModel {
@@ -387,7 +430,9 @@ class StudentModel {
       studentName: json['studentName']?.toString() ?? '',
       marks: json['marks']?.toString() ?? '',
       imageFit: json['imageFit']?.toString() ?? 'cover',
-      cropData: json['cropData'] is Map<String, dynamic> ? json['cropData'] as Map<String, dynamic> : null,
+      cropData: json['cropData'] is Map<String, dynamic>
+          ? json['cropData'] as Map<String, dynamic>
+          : null,
     );
   }
 
@@ -422,8 +467,8 @@ class SportsAchievementModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'image': image,
-        'studentName': studentName,
-        'achievementDescription': achievementDescription,
-      };
+    'image': image,
+    'studentName': studentName,
+    'achievementDescription': achievementDescription,
+  };
 }

@@ -22,7 +22,6 @@ class SplashConfigService extends ChangeNotifier {
 
   final MainPageInfoRepository _repository;
   late final Future<void> initialization;
-
   String? imageBase64;
   String title = '';
   String subtitle = '';
@@ -162,7 +161,7 @@ class SplashConfigService extends ChangeNotifier {
       final newTitle = title ?? this.title;
       final newSubtitle = subtitle ?? this.subtitle;
       final newQuote = quote ?? this.quote;
-      final newSince = since ?? this.since;
+      final newSince = (since ?? this.since).trim();
       var newImage = imageBase64 ?? this.imageBase64 ?? '';
       final newImageScale = imageScale ?? this.imageScale;
       final newImageOffsetX = imageOffsetX ?? this.imageOffsetX;

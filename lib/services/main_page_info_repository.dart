@@ -115,6 +115,10 @@ class MainPageInfoRepository {
     return _inFlightMainPageInfoFuture!;
   }
 
+  Future<MainPageInfo> getAdminMainPageInfo() {
+    return _fetchMainPageInfo(requireAuthentication: true);
+  }
+
   Future<MainPageInfo> getSplashScreen() async {
     const path = '/api/mainpage-info/splash';
     final uri = _uri(path);
@@ -138,9 +142,14 @@ class MainPageInfoRepository {
     );
   }
 
-  Future<MainPageInfo> _fetchMainPageInfo() async {
-    final response = await http
-        .get(_uri('/api/mainpage-info'), headers: await AuthHeaders.bearer())
+  Future<MainPageInfo> _fetchMainPageInfo({
+    bool requireAuthentication = false,
+  }) async {
+    final headers = requireAuthentication
+        ? await AuthHeaders.requiredBearer()
+        : await AuthHeaders.bearer();
+    final response = await _client
+        .get(_uri('/api/mainpage-info'), headers: headers)
         .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
       throw Exception('Failed to load MongoDB school configuration');
@@ -244,17 +253,24 @@ class MainPageInfoRepository {
   }
 
   Future<MainPageInfo> updateGradePage(Map<String, dynamic> payload) async {
-    return _updateSection('/api/mainpage-info/grades', payload);
+    return _updateSection(
+      '/api/mainpage-info/grades',
+      payload,
+      requireAuthentication: true,
+    );
   }
 
   Future<MainPageInfo> _updateSection(
     String path,
     Map<String, dynamic> payload, {
     bool splashAuthentication = false,
+    bool requireAuthentication = false,
   }) async {
     final uri = _uri(path);
     final headers = splashAuthentication
         ? await _splashHeaders('PUT', uri, includeJsonContentType: true)
+        : requireAuthentication
+        ? await AuthHeaders.requiredJson()
         : await AuthHeaders.json();
     final response = await _client
         .put(uri, headers: headers, body: jsonEncode(payload))

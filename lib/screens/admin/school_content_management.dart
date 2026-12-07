@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../theme/app_colors.dart';
@@ -10,6 +11,8 @@ import '../../services/school_config_service.dart';
 import '../../utils/safe_image_helper.dart';
 import '../../widgets/admin_bottom_nav.dart';
 import '../../routes/app_routes.dart';
+
+enum _FixedLeader { founder, secretary, headmaster }
 
 class SchoolContentManagementScreen extends StatefulWidget {
   const SchoolContentManagementScreen({super.key});
@@ -134,34 +137,236 @@ class _SchoolContentManagementScreenState
     updater(base64Encode(bytes));
   }
 
-  Future<void> _selectFounderPhoto() async {
-    await _pickImage((base64) {
-      setState(() {
-        _founderPhotoBase64 = base64;
-        _hasUserEdited = true;
-      });
+  ManagementMember _fixedLeaderMember(_FixedLeader leader) {
+    switch (leader) {
+      case _FixedLeader.founder:
+        return ManagementMember(
+          id: 'founder',
+          photoBase64: _founderPhotoBase64 ?? '',
+          name: _founderNameController.text,
+          designation: _founderDesignationController.text,
+          title: _founderVisionTitleController.text,
+          description: _founderVisionDescriptionController.text,
+        );
+      case _FixedLeader.secretary:
+        return ManagementMember(
+          id: 'secretary',
+          photoBase64: _secretaryPhotoBase64 ?? '',
+          name: _secretaryNameController.text,
+          designation: _secretaryDesignationController.text,
+          title: _secretaryWelcomeTitleController.text,
+          description: _secretaryWelcomeMessageController.text,
+        );
+      case _FixedLeader.headmaster:
+        return ManagementMember(
+          id: 'headmaster',
+          photoBase64: _headmasterPhotoBase64 ?? '',
+          name: _headmasterNameController.text,
+          designation: _headmasterDesignationController.text,
+          title: _headmasterMessageTitleController.text,
+          description: _headmasterMessageController.text,
+        );
+    }
+  }
+
+  String _fixedLeaderTitle(_FixedLeader leader) {
+    switch (leader) {
+      case _FixedLeader.founder:
+        return 'Founder Details';
+      case _FixedLeader.secretary:
+        return 'Secretary Details';
+      case _FixedLeader.headmaster:
+        return 'Headmaster Details';
+    }
+  }
+
+  void _applyFixedLeader(_FixedLeader leader, ManagementMember member) {
+    switch (leader) {
+      case _FixedLeader.founder:
+        _founderPhotoBase64 = member.photoBase64;
+        _founderNameController.text = member.name;
+        _founderDesignationController.text = member.designation;
+        _founderVisionTitleController.text = member.title;
+        _founderVisionDescriptionController.text = member.description;
+      case _FixedLeader.secretary:
+        _secretaryPhotoBase64 = member.photoBase64;
+        _secretaryNameController.text = member.name;
+        _secretaryDesignationController.text = member.designation;
+        _secretaryWelcomeTitleController.text = member.title;
+        _secretaryWelcomeMessageController.text = member.description;
+      case _FixedLeader.headmaster:
+        _headmasterPhotoBase64 = member.photoBase64;
+        _headmasterNameController.text = member.name;
+        _headmasterDesignationController.text = member.designation;
+        _headmasterMessageTitleController.text = member.title;
+        _headmasterMessageController.text = member.description;
+    }
+    _hasUserEdited = true;
+  }
+
+  Future<void> _editFixedLeader(_FixedLeader leader) async {
+    await _showMemberDialog(
+      member: _fixedLeaderMember(leader),
+      dialogTitle: 'Edit ${_fixedLeaderTitle(leader)}',
+      onSaved: (member) => _applyFixedLeader(leader, member),
+    );
+  }
+
+  Future<bool> _confirmDelete(String title) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('Delete $title?'),
+            content: const Text(
+              'This information will be removed when you save school content.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Delete'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<void> _deleteFixedLeader(_FixedLeader leader) async {
+    if (!await _confirmDelete(_fixedLeaderTitle(leader)) || !mounted) return;
+    _applyFixedLeader(
+      leader,
+      ManagementMember(
+        id: leader.name,
+        photoBase64: '',
+        name: '',
+        designation: '',
+        title: '',
+        description: '',
+      ),
+    );
+    setState(() {});
+  }
+
+  Future<void> _deleteManagementMember(int index) async {
+    if (index < 0 || index >= _managementMembers.length) return;
+    final member = _managementMembers[index];
+    final title = member.name.trim().isEmpty ? 'this member' : member.name;
+    if (!await _confirmDelete(title) || !mounted) return;
+    setState(() {
+      _managementMembers.removeAt(index);
+      _hasUserEdited = true;
     });
   }
 
-  Future<void> _selectSecretaryPhoto() async {
-    await _pickImage((base64) {
-      setState(() {
-        _secretaryPhotoBase64 = base64;
-        _hasUserEdited = true;
-      });
+  void _moveManagementMember(int sourceIndex, int targetIndex) {
+    if (sourceIndex == targetIndex ||
+        sourceIndex < 0 ||
+        targetIndex < 0 ||
+        sourceIndex >= _managementMembers.length ||
+        targetIndex >= _managementMembers.length) {
+      return;
+    }
+
+    setState(() {
+      final member = _managementMembers.removeAt(sourceIndex);
+      _managementMembers.insert(targetIndex, member);
+      _hasUserEdited = true;
     });
   }
 
-  Future<void> _selectHeadmasterPhoto() async {
-    await _pickImage((base64) {
-      setState(() {
-        _headmasterPhotoBase64 = base64;
-        _hasUserEdited = true;
-      });
-    });
+  Future<void> _showMemberDetails(
+    ManagementMember member, {
+    required String profileTitle,
+  }) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 480,
+            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        profileTitle,
+                        style: GoogleFonts.poppins(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close details',
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Center(
+                  child: _buildProfileImage(
+                    member.photoBase64,
+                    width: 160,
+                    height: 220,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildDetail('Name', member.name),
+                _buildDetail('Designation', member.designation),
+                _buildDetail('Title', member.title),
+                _buildDetail('Description', member.description),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
-  Future<void> _showMemberDialog({ManagementMember? member, int? index}) async {
+  Widget _buildDetail(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.hintText,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value.trim().isEmpty ? 'Not provided' : value,
+            style: GoogleFonts.poppins(fontSize: 14),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showMemberDialog({
+    ManagementMember? member,
+    int? index,
+    String? dialogTitle,
+    ValueChanged<ManagementMember>? onSaved,
+  }) async {
     final nameController = TextEditingController(text: member?.name ?? '');
     final designationController = TextEditingController(
       text: member?.designation ?? '',
@@ -171,7 +376,7 @@ class _SchoolContentManagementScreenState
       text: member?.description ?? '',
     );
     String? memberPhotoBase64 = member?.photoBase64;
-    bool memberEdited = false;
+    ManagementMember? updatedMember;
 
     await showDialog<void>(
       context: context,
@@ -202,7 +407,10 @@ class _SchoolContentManagementScreenState
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        index == null ? 'Add Member' : 'Edit Member',
+                        dialogTitle ??
+                            (index == null && member == null
+                                ? 'Add Member'
+                                : 'Edit Member'),
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
@@ -219,13 +427,12 @@ class _SchoolContentManagementScreenState
                           await _pickImage((base64) {
                             setState(() {
                               memberPhotoBase64 = base64;
-                              memberEdited = true;
                             });
                           });
                         },
                         icon: const Icon(Icons.upload_file),
                         label: Text(
-                          hasPhoto ? 'Replace Photo' : 'Upload Photo',
+                          hasPhoto ? 'Replace Image' : 'Upload Image',
                         ),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(44),
@@ -235,25 +442,12 @@ class _SchoolContentManagementScreenState
                         ),
                       ),
                       const SizedBox(height: 12),
-                      Container(
-                        height: 148,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          border: Border.all(color: Colors.grey.shade300),
-                          borderRadius: BorderRadius.circular(10),
+                      Center(
+                        child: _buildProfileImage(
+                          memberPhotoBase64,
+                          width: 110,
+                          height: 148,
                         ),
-                        child: hasPhoto
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: SafeImageHelper.buildImage(
-                                  source: memberPhotoBase64,
-                                  fit: BoxFit.contain,
-                                  fallback: const Center(
-                                    child: Text('No Photo Selected'),
-                                  ),
-                                ),
-                              )
-                            : const Center(child: Text('No Photo Selected')),
                       ),
                       const SizedBox(height: 18),
                       TextField(
@@ -303,7 +497,7 @@ class _SchoolContentManagementScreenState
                           const SizedBox(width: 10),
                           ElevatedButton(
                             onPressed: () {
-                              final updatedMember = ManagementMember(
+                              updatedMember = ManagementMember(
                                 id:
                                     member?.id ??
                                     DateTime.now().millisecondsSinceEpoch
@@ -314,15 +508,6 @@ class _SchoolContentManagementScreenState
                                 title: titleController.text.trim(),
                                 description: descriptionController.text.trim(),
                               );
-                              setState(() {
-                                memberEdited = true;
-                              });
-                              if (index == null) {
-                                _managementMembers.add(updatedMember);
-                              } else {
-                                _managementMembers[index] = updatedMember;
-                              }
-                              _hasUserEdited = true;
                               Navigator.of(dialogContext).pop();
                             },
                             style: ElevatedButton.styleFrom(
@@ -350,25 +535,18 @@ class _SchoolContentManagementScreenState
     titleController.dispose();
     descriptionController.dispose();
 
-    if (memberEdited) {
+    final savedMember = updatedMember;
+    if (savedMember != null) {
+      if (onSaved != null) {
+        onSaved(savedMember);
+      } else if (index == null) {
+        _managementMembers.add(savedMember);
+      } else if (index >= 0 && index < _managementMembers.length) {
+        _managementMembers[index] = savedMember;
+      }
+      _hasUserEdited = true;
       setState(() {});
     }
-  }
-
-  void _removeMember(int index) {
-    setState(() {
-      _managementMembers.removeAt(index);
-      _hasUserEdited = true;
-    });
-  }
-
-  void _reorderMembers(int oldIndex, int newIndex) {
-    setState(() {
-      if (newIndex > oldIndex) newIndex -= 1;
-      final item = _managementMembers.removeAt(oldIndex);
-      _managementMembers.insert(newIndex, item);
-      _hasUserEdited = true;
-    });
   }
 
   Future<void> _saveContent() async {
@@ -377,18 +555,21 @@ class _SchoolContentManagementScreenState
     final headmasterVisionText = _headmasterMessageController.text.trim();
 
     final config = context.read<SchoolConfigService>();
-    await config.save(
+    final saved = await config.save(
       founderPhotoBase64: _founderPhotoBase64,
+      clearFounderPhoto: _founderPhotoBase64?.isEmpty == true,
       founderName: _founderNameController.text.trim(),
       founderDesignation: _founderDesignationController.text.trim(),
       founderVisionTitle: _founderVisionTitleController.text.trim(),
       founderVisionDescription: founderVisionText,
       secretaryPhotoBase64: _secretaryPhotoBase64,
+      clearSecretaryPhoto: _secretaryPhotoBase64?.isEmpty == true,
       secretaryName: _secretaryNameController.text.trim(),
       secretaryDesignation: _secretaryDesignationController.text.trim(),
       secretaryWelcomeTitle: _secretaryWelcomeTitleController.text.trim(),
       secretaryWelcomeMessage: secretaryVisionText,
       headmasterPhotoBase64: _headmasterPhotoBase64,
+      clearHeadmasterPhoto: _headmasterPhotoBase64?.isEmpty == true,
       headmasterName: _headmasterNameController.text.trim(),
       headmasterDesignation: _headmasterDesignationController.text.trim(),
       headmasterMessageTitle: _headmasterMessageTitleController.text.trim(),
@@ -397,12 +578,20 @@ class _SchoolContentManagementScreenState
     );
 
     if (!mounted) return;
-    setState(() {
-      _hasUserEdited = false;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('School content saved successfully.')),
-    );
+    if (saved) {
+      setState(() {
+        _hasUserEdited = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('School content saved successfully.')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to save school content. Please try again.'),
+        ),
+      );
+    }
   }
 
   Widget _buildSectionHeading(String title) {
@@ -410,69 +599,349 @@ class _SchoolContentManagementScreenState
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Text(
         title,
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w700),
       ),
     );
   }
 
-  Widget _buildImageCard(String title, String? base64, VoidCallback onPick) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _profileImagePlaceholder({bool loading = false}) {
+    return Container(
+      color: AppColors.divider,
+      child: Center(
+        child: loading
+            ? const CircularProgressIndicator(strokeWidth: 2)
+            : const Icon(
+                Icons.person_outline,
+                size: 44,
+                color: AppColors.hintText,
+              ),
+      ),
+    );
+  }
+
+  Widget _buildProfileImage(
+    String? source, {
+    double width = 110,
+    required double height,
+    Key? key,
+  }) {
+    final imageSource = source?.trim();
+    Widget image;
+
+    if (SafeImageHelper.isValidHttpUrl(imageSource)) {
+      image = Image.network(
+        imageSource!,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        alignment: Alignment.topCenter,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) return child;
+          return _profileImagePlaceholder(loading: true);
+        },
+        errorBuilder: (context, error, stackTrace) =>
+            _profileImagePlaceholder(),
+      );
+    } else {
+      final bytes = SafeImageHelper.safeBase64Decode(imageSource);
+      image = bytes == null
+          ? _profileImagePlaceholder()
+          : Image.memory(
+              bytes,
+              width: width,
+              height: height,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorBuilder: (context, error, stackTrace) =>
+                  _profileImagePlaceholder(),
+            );
+    }
+
+    return ClipRRect(
+      key: key,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(width: width, height: height, child: image),
+    );
+  }
+
+  Widget _buildProfileAction({
+    required String tooltip,
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return Expanded(
+      child: IconButton(
+        tooltip: tooltip,
+        constraints: const BoxConstraints(minWidth: 40, minHeight: 44),
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 20),
+      ),
+    );
+  }
+
+  Widget _buildProfileCard({
+    required String profileTitle,
+    required String role,
+    required ManagementMember member,
+    required VoidCallback onView,
+    required VoidCallback onEdit,
+    required VoidCallback onDelete,
+    String? actionLabel,
+  }) {
+    final label = actionLabel ?? profileTitle;
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 1,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: SafeImageHelper.buildImage(
-                    source: base64,
-                    fit: BoxFit.contain,
-                    fallback: Container(
-                      color: Colors.grey.shade200,
-                      child: const Center(child: Text('No image selected')),
-                    ),
-                  ),
-                ),
+            Center(
+              child: _buildProfileImage(
+                member.photoBase64,
+                width: 110,
+                height: 125,
+                key: const ValueKey('school-leadership-photo-preview'),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ElevatedButton.icon(
-                    onPressed: onPick,
-                    icon: const Icon(Icons.upload_file),
-                    label: Text(
-                      base64 == null ? 'Upload Image' : 'Replace Image',
-                    ),
-                  ),
-                ],
+            const SizedBox(height: 8),
+            Text(
+              member.name.trim().isEmpty
+                  ? 'Name not provided'
+                  : member.name.trim(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
               ),
+            ),
+            if (member.designation.trim().isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                member.designation,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ] else ...[
+              const SizedBox(height: 2),
+              Text(
+                role,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppColors.hintText,
+                ),
+              ),
+            ],
+            const SizedBox(height: 4),
+            const Divider(height: 1),
+            Row(
+              children: [
+                _buildProfileAction(
+                  tooltip: 'View $label',
+                  icon: Icons.visibility_outlined,
+                  onPressed: onView,
+                ),
+                _buildProfileAction(
+                  tooltip: 'Edit $label',
+                  icon: Icons.edit_outlined,
+                  onPressed: onEdit,
+                ),
+                _buildProfileAction(
+                  tooltip: 'Delete $label',
+                  icon: Icons.delete_outline,
+                  onPressed: onDelete,
+                ),
+              ],
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildResponsiveProfileGrid(
+    List<Widget> Function(double cardWidth) buildCards,
+  ) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columnCount = constraints.maxWidth >= 600 ? 3 : 2;
+        const spacing = 12.0;
+        final cardWidth =
+            (constraints.maxWidth - (columnCount - 1) * spacing) / columnCount;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: buildCards(cardWidth),
+        );
+      },
+    );
+  }
+
+  Widget _buildFixedLeaderGrid() {
+    return _buildResponsiveProfileGrid(
+      (cardWidth) => [
+        for (final leader in _FixedLeader.values)
+          SizedBox(
+            width: cardWidth,
+            child: Builder(
+              builder: (context) {
+                final member = _fixedLeaderMember(leader);
+                final title = _fixedLeaderTitle(leader);
+                return _buildProfileCard(
+                  profileTitle: title,
+                  role: switch (leader) {
+                    _FixedLeader.founder => 'Founder',
+                    _FixedLeader.secretary => 'Secretary',
+                    _FixedLeader.headmaster => 'Headmaster',
+                  },
+                  member: member,
+                  onView: () => _showMemberDetails(member, profileTitle: title),
+                  onEdit: () => _editFixedLeader(leader),
+                  onDelete: () => _deleteFixedLeader(leader),
+                );
+              },
+            ),
+          ),
       ],
     );
   }
 
-  Widget _buildTextField(
-    TextEditingController controller,
-    String label, {
-    int maxLines = 1,
-  }) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
+  Widget _buildManagementMemberCard(
+    ManagementMember member,
+    int index,
+    double cardWidth,
+  ) {
+    final title = member.name.trim().isEmpty
+        ? 'Management Member'
+        : member.name;
+    return DragTarget<int>(
+      onWillAcceptWithDetails: (details) =>
+          details.data != index &&
+          details.data >= 0 &&
+          details.data < _managementMembers.length,
+      onAcceptWithDetails: (details) =>
+          _moveManagementMember(details.data, index),
+      builder: (context, candidates, rejected) => LongPressDraggable<int>(
+        data: index,
+        feedback: Material(
+          color: Colors.transparent,
+          child: SizedBox(
+            width: cardWidth,
+            child: _buildProfileCard(
+              profileTitle: 'Management Member',
+              role: 'Management Member',
+              actionLabel: title,
+              member: member,
+              onView: () {},
+              onEdit: () {},
+              onDelete: () {},
+            ),
+          ),
+        ),
+        childWhenDragging: Opacity(
+          opacity: 0.35,
+          child: _buildProfileCard(
+            profileTitle: 'Management Member',
+            role: 'Management Member',
+            actionLabel: title,
+            member: member,
+            onView: () {},
+            onEdit: () {},
+            onDelete: () {},
+          ),
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: candidates.isNotEmpty
+                ? Border.all(color: AppColors.topBar, width: 2)
+                : null,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: _buildProfileCard(
+            profileTitle: 'Management Member',
+            role: 'Management Member',
+            actionLabel: title,
+            member: member,
+            onView: () => _showMemberDetails(member, profileTitle: title),
+            onEdit: () => _showMemberDialog(member: member, index: index),
+            onDelete: () => _deleteManagementMember(index),
+          ),
+        ),
       ),
-      maxLines: maxLines,
+    );
+  }
+
+  Widget _buildAddMemberCard() {
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 1,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: InkWell(
+        onTap: () => _showMemberDialog(),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.add_circle_outline,
+                size: 36,
+                color: AppColors.hintText,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Add Member',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.hintText,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Add a leadership profile',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppColors.hintText,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildManagementMembersGrid() {
+    return _buildResponsiveProfileGrid(
+      (cardWidth) => [
+        for (var index = 0; index < _managementMembers.length; index++)
+          SizedBox(
+            width: cardWidth,
+            child: _buildManagementMemberCard(
+              _managementMembers[index],
+              index,
+              cardWidth,
+            ),
+          ),
+        SizedBox(width: cardWidth, child: _buildAddMemberCard()),
+      ],
     );
   }
 
@@ -481,207 +950,43 @@ class _SchoolContentManagementScreenState
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.topBar,
-        title: const Text('School Content Management'),
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'School Content Management',
+            maxLines: 1,
+            softWrap: false,
+            style: GoogleFonts.poppins(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop();
+            } else {
+              navigator.pushReplacementNamed(AppRoutes.adminMainEdit);
+            }
+          },
+        ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildSectionHeading('Member Details'),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildImageCard(
-                      'Member Photo',
-                      _founderPhotoBase64,
-                      _selectFounderPhoto,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildTextField(_founderNameController, 'Name'),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _founderDesignationController,
-                      'Designation',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _founderVisionTitleController,
-                      'Vision Title',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _founderVisionDescriptionController,
-                      'Vision Description',
-                      maxLines: 3,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            _buildSectionHeading('Member Details'),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildImageCard(
-                      'Member Photo',
-                      _secretaryPhotoBase64,
-                      _selectSecretaryPhoto,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildTextField(_secretaryNameController, 'Name'),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _secretaryDesignationController,
-                      'Designation',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _secretaryWelcomeTitleController,
-                      'Vision Title',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _secretaryWelcomeMessageController,
-                      'Vision Description',
-                      maxLines: 3,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            _buildSectionHeading('Member Details'),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildImageCard(
-                      'Member Photo',
-                      _headmasterPhotoBase64,
-                      _selectHeadmasterPhoto,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildTextField(_headmasterNameController, 'Name'),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _headmasterDesignationController,
-                      'Designation',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _headmasterMessageTitleController,
-                      'Vision Title',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      _headmasterMessageController,
-                      'Vision Description',
-                      maxLines: 3,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            _buildSectionHeading('Member Details'),
-            Card(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: () => _showMemberDialog(),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Member'),
-                    ),
-                    const SizedBox(height: 16),
-                    _managementMembers.isEmpty
-                        ? Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Center(
-                              child: Text('No members added yet.'),
-                            ),
-                          )
-                        : ReorderableListView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: _managementMembers.length,
-                            onReorderItem: _reorderMembers,
-                            itemBuilder: (context, index) {
-                              final member = _managementMembers[index];
-                              return ListTile(
-                                key: ValueKey(member.hashCode ^ index),
-                                leading: CircleAvatar(
-                                  backgroundImage: SafeImageHelper.safeImageProvider(
-                                    member.photoBase64,
-                                  ),
-                                  child: SafeImageHelper.safeBase64Decode(member.photoBase64) == null &&
-                                          !SafeImageHelper.isValidHttpUrl(member.photoBase64)
-                                      ? const Icon(Icons.person)
-                                      : null,
-                                ),
-                                title: Text(
-                                  member.name.isNotEmpty
-                                      ? member.name
-                                      : 'Unnamed Member',
-                                ),
-                                subtitle: Text(
-                                  member.designation.isNotEmpty
-                                      ? '${member.designation} · ${member.title}'
-                                      : member.title.isNotEmpty
-                                      ? member.title
-                                      : 'No designation/title',
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                      icon: const Icon(Icons.edit),
-                                      onPressed: () => _showMemberDialog(
-                                        member: member,
-                                        index: index,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete),
-                                      onPressed: () => _removeMember(index),
-                                    ),
-                                    const Icon(Icons.drag_handle),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton.icon(
+            _buildSectionHeading('School Leadership'),
+            _buildFixedLeaderGrid(),
+            _buildSectionHeading('Management Members'),
+            _buildManagementMembersGrid(),
+            const SizedBox(height: 24),
+            FilledButton.icon(
               onPressed: _saveContent,
               icon: const Icon(Icons.save),
               label: const Text('Save Content'),

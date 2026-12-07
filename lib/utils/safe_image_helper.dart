@@ -45,12 +45,12 @@ class SafeImageHelper {
 
     // Strip data URI scheme if present (e.g., "data:image/png;base64,")
     if (trimmed.toLowerCase().startsWith('data:')) {
-      final commaIndex = trimmed.indexOf(',');
-      if (commaIndex != -1) {
-        trimmed = trimmed.substring(commaIndex + 1);
-      } else {
-        return null;
-      }
+      final match = RegExp(
+        r'^data:image/[A-Za-z0-9.+-]+;base64,',
+        caseSensitive: false,
+      ).firstMatch(trimmed);
+      if (match == null) return null;
+      trimmed = trimmed.substring(match.end);
     }
 
     // Remove any whitespace, newlines, or carriage returns
@@ -105,6 +105,7 @@ class SafeImageHelper {
     double? height,
     Alignment alignment = Alignment.center,
     required Widget fallback,
+    Widget? placeholder,
   }) {
     if (source == null) return fallback;
     final trimmed = source.trim();
@@ -117,7 +118,7 @@ class SafeImageHelper {
         width: width,
         height: height,
         alignment: alignment,
-        placeholder: (context, url) => fallback,
+        placeholder: (context, url) => placeholder ?? fallback,
         errorWidget: (context, url, error) => fallback,
       );
     }

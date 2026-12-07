@@ -10,12 +10,41 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/safe_image_helper.dart';
 import '../../widgets/appbar/custom_app_bar.dart';
-import '../../widgets/buttons/primary_button.dart';
 import '../../widgets/cards/language_card.dart';
 
 /// Language selection screen shown on first launch.
 class LanguageSelectionScreen extends StatelessWidget {
   const LanguageSelectionScreen({super.key});
+
+  Future<void> _confirmLanguageSelection(
+    BuildContext context,
+    AppState state,
+    LanguageOption language,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.areYouSure),
+        content: Text(l10n.changeLanguageTo(language.label)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.no),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.yes),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    await state.setLanguage(language);
+    if (!context.mounted) return;
+    Navigator.of(context).pushReplacementNamed(AppRoutes.main);
+  }
 
   Widget _languagePosterPlaceholder(BuildContext context) {
     return Container(
@@ -34,6 +63,7 @@ class LanguageSelectionScreen extends StatelessWidget {
       source: posterSource,
       fit: BoxFit.cover,
       fallback: _languagePosterPlaceholder(context),
+      placeholder: Container(color: AppColors.divider),
     );
   }
 
@@ -58,7 +88,9 @@ class LanguageSelectionScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            AppLocalizations.of(context).selectPreferredLanguage,
+                            AppLocalizations.of(
+                              context,
+                            ).selectPreferredLanguage,
                             style: AppTextStyles.languageTitle,
                             textAlign: TextAlign.center,
                           ),
@@ -77,15 +109,24 @@ class LanguageSelectionScreen extends StatelessWidget {
                             iconColor: AppColors.tamilIcon,
                             selected:
                                 state.selectedLanguage == LanguageOption.tamil,
-                            onTap: () => state.setLanguage(LanguageOption.tamil),
+                            onTap: () => _confirmLanguageSelection(
+                              context,
+                              state,
+                              LanguageOption.tamil,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           LanguageCard(
                             label: LanguageOption.english.label,
                             iconColor: AppColors.englishIcon,
                             selected:
-                                state.selectedLanguage == LanguageOption.english,
-                            onTap: () => state.setLanguage(LanguageOption.english),
+                                state.selectedLanguage ==
+                                LanguageOption.english,
+                            onTap: () => _confirmLanguageSelection(
+                              context,
+                              state,
+                              LanguageOption.english,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           LanguageCard(
@@ -93,20 +134,11 @@ class LanguageSelectionScreen extends StatelessWidget {
                             iconColor: AppColors.hindiIcon,
                             selected:
                                 state.selectedLanguage == LanguageOption.hindi,
-                            onTap: () => state.setLanguage(LanguageOption.hindi),
-                          ),
-                          const SizedBox(height: 20),
-                          PrimaryButton(
-                            label: AppLocalizations.of(context).continueText,
-                            backgroundColor: AppColors.primary,
-                            textColor: AppColors.white,
-                            height: 48,
-                            borderRadius: 6,
-                            onPressed: state.hasSelectedLanguage
-                                ? () => Navigator.of(
-                                    context,
-                                  ).pushReplacementNamed(AppRoutes.main)
-                                : null,
+                            onTap: () => _confirmLanguageSelection(
+                              context,
+                              state,
+                              LanguageOption.hindi,
+                            ),
                           ),
                         ],
                       );

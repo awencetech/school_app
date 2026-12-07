@@ -30,6 +30,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get no => 'No';
 
   @override
+  String changeLanguageTo(Object language) {
+    return 'Change language to $language?';
+  }
+
+  @override
   String get ok => 'OK';
 
   @override

@@ -36,6 +36,7 @@ class StaffProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 380;
     final paragraphs = description
         .split('\n\n')
         .map((paragraph) => paragraph.trim())
@@ -43,8 +44,8 @@ class StaffProfileCard extends StatelessWidget {
         .toList(growable: false);
 
     final imageWidget = Container(
-      width: 100,
-      height: 100,
+      width: compact ? 88 : 100,
+      height: compact ? 88 : 100,
       decoration: BoxDecoration(
         color: AppColors.white,
         border: Border.all(color: const Color(0xFFBDBDBD), width: 1),
@@ -63,6 +64,7 @@ class StaffProfileCard extends StatelessWidget {
               child: SafeImageHelper.buildImage(
                 source: image,
                 fit: BoxFit.cover,
+                placeholder: Container(color: AppColors.divider),
                 fallback: _emptyProfileImage(),
               ),
             ),
@@ -72,44 +74,51 @@ class StaffProfileCard extends StatelessWidget {
     );
 
     final firstParagraph = paragraphs.isNotEmpty ? paragraphs.first : '';
-    final remainingParagraphs = paragraphs.length > 1 ? paragraphs.sublist(1) : <String>[];
+    final remainingParagraphs = paragraphs.length > 1
+        ? paragraphs.sublist(1)
+        : <String>[];
 
     final content = Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 4,
-            runSpacing: 0,
-            children: [
-              Text(
-                name,
-                style: GoogleFonts.poppins(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF000000),
-                ),
+          if (name.trim().isNotEmpty)
+            Text(
+              name.trim(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF000000),
               ),
-              Text(
-                designation,
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF000000),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            heading,
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF000000),
             ),
-          ),
+          if (designation.trim().isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              designation.trim(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF000000),
+              ),
+            ),
+          ],
+          if (heading.trim().isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              heading.trim(),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF000000),
+              ),
+            ),
+          ],
           if (firstParagraph.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
@@ -133,15 +142,9 @@ class StaffProfileCard extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (imageOnLeft) ...[
-              imageWidget,
-              const SizedBox(width: 12),
-            ],
+            if (imageOnLeft) ...[imageWidget, const SizedBox(width: 12)],
             content,
-            if (!imageOnLeft) ...[
-              const SizedBox(width: 12),
-              imageWidget,
-            ],
+            if (!imageOnLeft) ...[const SizedBox(width: 12), imageWidget],
           ],
         ),
         if (remainingParagraphs.isNotEmpty) ...[

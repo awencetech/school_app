@@ -7,6 +7,7 @@
   "delete": "Delete",
   "yes": "Yes",
   "no": "No",
+  "changeLanguageTo": "Change language to {language}?",
   "ok": "OK",
   "retry": "Retry",
   "loading": "Loading...",

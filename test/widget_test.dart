@@ -12,11 +12,18 @@ import 'package:provider/provider.dart';
 import 'package:school_app/app.dart';
 import 'package:school_app/generated/l10n/app_localizations.dart';
 import 'package:school_app/models/group.dart';
+import 'package:school_app/models/language_option.dart';
+import 'package:school_app/models/management_member.dart';
 import 'package:school_app/models/staff_handbook.dart';
+import 'package:school_app/models/topper_entry.dart';
+import 'package:school_app/routes/app_routes.dart';
 import 'package:school_app/screens/achievements/achievements_screen.dart';
 import 'package:school_app/screens/admin/group_info_edit_page.dart';
 import 'package:school_app/screens/admin/admin_create_id_screen.dart';
+import 'package:school_app/screens/admin/grade_content_management_screen.dart';
+import 'package:school_app/screens/admin/school_content_management.dart';
 import 'package:school_app/screens/admin/student_management_page.dart';
+import 'package:school_app/screens/home/home_screen.dart';
 import 'package:school_app/screens/login/create_account_screen.dart';
 import 'package:school_app/screens/login/forgot_password_screen.dart';
 import 'package:school_app/screens/login/login_screen.dart';
@@ -33,9 +40,9 @@ import 'package:school_app/widgets/important_news_ticker.dart';
 import 'package:school_app/widgets/navigation/app_bottom_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Widget _withSchoolConfig(Widget child) {
+Widget _withSchoolConfig(Widget child, {SchoolConfigService? config}) {
   return ChangeNotifierProvider(
-    create: (_) => SchoolConfigService(),
+    create: (_) => config ?? SchoolConfigService(),
     child: MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -49,6 +56,48 @@ Widget _withAppLocalizations(Widget child) => MaterialApp(
   supportedLocales: AppLocalizations.supportedLocales,
   home: child,
 );
+
+class _TestSchoolConfigService extends SchoolConfigService {
+  _TestSchoolConfigService({this.includeGradeContent = false});
+
+  final bool includeGradeContent;
+
+  @override
+  Future<void> refreshGradePage() async {
+    if (includeGradeContent) {
+      gradeXTopper = [
+        TopperEntry(
+          photoBase64: '',
+          studentName: 'Visible Admin Student',
+          marks: '98%',
+        ),
+      ];
+    }
+  }
+}
+
+class _HomeContentTestSchoolConfigService extends SchoolConfigService {
+  _HomeContentTestSchoolConfigService(List<ManagementMember> content) {
+    homeContent = content;
+  }
+}
+
+class _FailingTestSchoolConfigService extends SchoolConfigService {
+  _FailingTestSchoolConfigService() {
+    gradeXTopper = [
+      TopperEntry(
+        photoBase64: '',
+        studentName: 'Previously Cached Student',
+        marks: '91%',
+      ),
+    ];
+  }
+
+  @override
+  Future<void> refreshGradePage() async {
+    throw StateError('admin access unavailable');
+  }
+}
 
 class _TestStudentService extends StudentService {
   @override
@@ -82,6 +131,77 @@ void main() {
     expect(find.text('Grade XII'), findsOneWidget);
     expect(find.text('Sports Achievements'), findsOneWidget);
   });
+
+  testWidgets('GradeContentManagementScreen uses a two-column grid on mobile', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _withSchoolConfig(
+        const GradeContentManagementScreen(),
+        config: _TestSchoolConfigService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final grids = tester.widgetList<GridView>(find.byType(GridView));
+    expect(grids, hasLength(2));
+    expect(
+      grids.every(
+        (grid) =>
+            (grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount)
+                .crossAxisCount ==
+            2,
+      ),
+      isTrue,
+    );
+    expect(find.text('Add Student'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('GradeContentManagementScreen displays refreshed admin data', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _withSchoolConfig(
+        const GradeContentManagementScreen(),
+        config: _TestSchoolConfigService(includeGradeContent: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Visible Admin Student'), findsOneWidget);
+    expect(find.text('98%'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'GradeContentManagementScreen shows a retry state on load failure',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _withSchoolConfig(
+          const GradeContentManagementScreen(),
+          config: _FailingTestSchoolConfigService(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Could not load grade content'),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.text('Add Student'), findsNothing);
+      expect(find.text('Previously Cached Student'), findsNothing);
+    },
+  );
 
   testWidgets('LoginScreen matches the reference sign-in layout', (
     WidgetTester tester,
@@ -125,6 +245,61 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Select your preferred Language'), findsOneWidget);
+  });
+
+  testWidgets('LanguageSelectionScreen confirms language selection', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => AppState()),
+          ChangeNotifierProvider(create: (_) => SchoolConfigService()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LanguageSelectionScreen(),
+          routes: {
+            AppRoutes.main: (_) =>
+                const Scaffold(body: Center(child: Text('Main Screen'))),
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Are you sure?'), findsOneWidget);
+    expect(find.text('Change language to English?'), findsOneWidget);
+    await tester.tap(find.text('No'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Main Screen'), findsNothing);
+    expect(
+      Provider.of<AppState>(
+        tester.element(find.byType(LanguageSelectionScreen)),
+        listen: false,
+      ).selectedLanguage,
+      isNull,
+    );
+    expect(find.text('Continue'), findsNothing);
+
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+
+    expect(
+      Provider.of<AppState>(
+        tester.element(find.text('Main Screen')),
+        listen: false,
+      ).selectedLanguage,
+      LanguageOption.english,
+    );
+    expect(find.text('Main Screen'), findsOneWidget);
   });
 
   testWidgets('AdminCreateIdScreen actions wrap on narrow browser widths', (
@@ -200,6 +375,318 @@ void main() {
   });
 
   testWidgets(
+    'SchoolContentManagementScreen arranges leadership cards in a responsive grid',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        _withSchoolConfig(
+          const SchoolContentManagementScreen(),
+          config: _TestSchoolConfigService(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final photos = find.byKey(
+        const ValueKey('school-leadership-photo-preview'),
+      );
+      final founder = tester.getTopLeft(photos.at(0));
+      final secretary = tester.getTopLeft(photos.at(1));
+      final headmaster = tester.getTopLeft(photos.at(2));
+      expect(founder.dy, secretary.dy);
+      expect(headmaster.dy, founder.dy);
+      expect(tester.takeException(), isNull);
+
+      tester.view.physicalSize = const Size(375, 1000);
+      await tester.pumpAndSettle();
+
+      final mobileFounder = tester.getTopLeft(photos.at(0));
+      final mobileSecretary = tester.getTopLeft(photos.at(1));
+      final mobileHeadmaster = tester.getTopLeft(photos.at(2));
+      expect(mobileFounder.dy, mobileSecretary.dy);
+      expect(mobileHeadmaster.dy, greaterThan(mobileFounder.dy));
+      expect(tester.takeException(), isNull);
+
+      tester.view.physicalSize = const Size(1200, 1000);
+      await tester.pumpAndSettle();
+      final desktopFounder = tester.getTopLeft(photos.at(0));
+      final desktopSecretary = tester.getTopLeft(photos.at(1));
+      final desktopHeadmaster = tester.getTopLeft(photos.at(2));
+      expect(desktopFounder.dy, desktopSecretary.dy);
+      expect(desktopHeadmaster.dy, desktopFounder.dy);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('SchoolContentManagementScreen stays usable on a narrow phone', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'founder_photo_base64': 'existing-photo',
+      'founder_name': 'Test Founder',
+      'secretary_name': 'Test Secretary',
+      'headmaster_name': 'Test Headmaster',
+    });
+    tester.view.physicalSize = const Size(335, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _withSchoolConfig(
+        const SchoolContentManagementScreen(),
+        config: _TestSchoolConfigService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test Founder'), findsOneWidget);
+    expect(find.text('Test Secretary'), findsOneWidget);
+    expect(find.text('Test Headmaster'), findsOneWidget);
+    final photoPreview = find.byKey(
+      const ValueKey('school-leadership-photo-preview'),
+    );
+    expect(photoPreview, findsNWidgets(3));
+    expect(tester.getSize(photoPreview.first), const Size(110, 125));
+    final founderCard = find.ancestor(
+      of: photoPreview.first,
+      matching: find.byType(Card),
+    );
+    expect(tester.getSize(founderCard.first).width, inInclusiveRange(140, 155));
+    final founderPhotoTopLeft = tester.getTopLeft(photoPreview.at(0));
+    final secretaryPhotoTopLeft = tester.getTopLeft(photoPreview.at(1));
+    final headmasterPhotoTopLeft = tester.getTopLeft(photoPreview.at(2));
+    expect(founderPhotoTopLeft.dy, secretaryPhotoTopLeft.dy);
+    expect(secretaryPhotoTopLeft.dx, greaterThan(founderPhotoTopLeft.dx));
+    expect(headmasterPhotoTopLeft.dy, greaterThan(founderPhotoTopLeft.dy));
+    expect(find.text('Name not provided'), findsNothing);
+    final editFounder = find.byTooltip('Edit Founder Details');
+    await tester.ensureVisible(editFounder);
+    await tester.tap(editFounder);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.widgetWithText(OutlinedButton, 'Replace Image'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'School leadership cards show complete details and support edit and confirmed delete',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'founder_name': 'Test Founder',
+        'founder_designation': 'Board Chair',
+        'founder_vision_title': 'A Learning Vision',
+        'founder_vision_description': 'A complete founder description.',
+      });
+
+      await tester.pumpWidget(
+        _withSchoolConfig(
+          const SchoolContentManagementScreen(),
+          config: _TestSchoolConfigService(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test Founder'), findsOneWidget);
+      final viewFounder = find.byTooltip('View Founder Details');
+      await tester.ensureVisible(viewFounder);
+      await tester.tap(viewFounder);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('A complete founder description.'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Close details'));
+      await tester.pumpAndSettle();
+
+      final editFounder = find.byTooltip('Edit Founder Details');
+      await tester.ensureVisible(editFounder);
+      await tester.tap(editFounder);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        'Test Founder',
+      );
+      final cancelEdit = find.text('Cancel');
+      await tester.ensureVisible(cancelEdit);
+      await tester.tap(cancelEdit);
+      await tester.pumpAndSettle();
+
+      final deleteFounder = find.byTooltip('Delete Founder Details');
+      await tester.ensureVisible(deleteFounder);
+      await tester.tap(deleteFounder);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete Founder Details?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test Founder'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Management member cards preserve view, edit, and confirmed delete actions',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'management_members':
+            '[{"id":"member-1","photoBase64":"","name":"Test Member",'
+            '"designation":"Trustee","title":"Community","description":'
+            '"A complete member profile."}]',
+      });
+
+      await tester.pumpWidget(
+        _withSchoolConfig(
+          const SchoolContentManagementScreen(),
+          config: _TestSchoolConfigService(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test Member'), findsOneWidget);
+      final viewMember = find.byTooltip('View Test Member');
+      await tester.ensureVisible(viewMember);
+      await tester.tap(viewMember);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byType(Dialog),
+          matching: find.text('A complete member profile.'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.byTooltip('Close details'));
+      await tester.pumpAndSettle();
+
+      final editMember = find.byTooltip('Edit Test Member');
+      await tester.ensureVisible(editMember);
+      await tester.tap(editMember);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        'Test Member',
+      );
+      final cancelEdit = find.text('Cancel');
+      await tester.ensureVisible(cancelEdit);
+      await tester.tap(cancelEdit);
+      await tester.pumpAndSettle();
+
+      final deleteMember = find.byTooltip('Delete Test Member');
+      await tester.ensureVisible(deleteMember);
+      await tester.tap(deleteMember);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete Test Member?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test Member'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('admin page titles fit a narrow phone without overflowing', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      _withSchoolConfig(
+        const SchoolContentManagementScreen(),
+        config: _TestSchoolConfigService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('School Content Management'), findsOneWidget);
+    expect(find.byType(FittedBox), findsWidgets);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      _withSchoolConfig(
+        const GradeContentManagementScreen(),
+        config: _TestSchoolConfigService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Grade Content Management'), findsOneWidget);
+    expect(find.byType(FittedBox), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('staff profile labels align vertically on a narrow phone', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Padding(
+            padding: EdgeInsets.all(8),
+            child: StaffProfileCard(
+              image: '',
+              name: 'Sample School Principal',
+              designation: 'Headmaster',
+              heading: 'School Leadership',
+              description: 'Supports students and the school community.',
+              imageOnLeft: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final name = tester.getTopLeft(find.text('Sample School Principal'));
+    final designation = tester.getTopLeft(find.text('Headmaster'));
+    final heading = tester.getTopLeft(find.text('School Leadership'));
+    expect(designation.dy, greaterThan(name.dy));
+    expect(heading.dy, greaterThan(designation.dy));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'SchoolContentManagementScreen back button returns to admin edit',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => SchoolConfigService()),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const SchoolContentManagementScreen(),
+            routes: {
+              AppRoutes.adminMainEdit: (_) =>
+                  const Scaffold(body: Text('Admin edit menu')),
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Admin edit menu'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'AppBottomNavigation switches to Logout when the user is logged in',
     (WidgetTester tester) async {
       final appState = AppState();
@@ -224,6 +711,140 @@ void main() {
       expect(find.text('Logout'), findsOneWidget);
     },
   );
+
+  testWidgets('HomeScreen hides Sign In for authenticated users', (
+    tester,
+  ) async {
+    final appState = AppState();
+    await appState.initialization;
+    await appState.setAuthenticatedUser(
+      userId: 'user-1',
+      email: 'user@example.test',
+      role: 'student',
+      token: 'test-token',
+    );
+    addTearDown(appState.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppState>.value(value: appState),
+          ChangeNotifierProvider(create: (_) => SchoolConfigService()),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign In'), findsNothing);
+  });
+
+  testWidgets('Home content wraps long headings and descriptions on mobile', (
+    tester,
+  ) async {
+    const width = 320.0;
+    final longHeading = List.filled(160, 'd').join();
+    final longDescription = List.filled(400, 's').join();
+    const announcementHeading = 'Independence Day Announcement';
+    final announcementDescription =
+        'Independence Day ${List.filled(300, 's').join()}';
+    tester.view.physicalSize = const Size(width, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final appState = AppState();
+    await appState.initialization;
+    addTearDown(appState.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppState>.value(value: appState),
+          ChangeNotifierProvider<SchoolConfigService>.value(
+            value: _HomeContentTestSchoolConfigService([
+              ManagementMember(
+                name: '',
+                designation: '',
+                photoBase64: '',
+                title: longHeading,
+                description: longDescription,
+              ),
+              ManagementMember(
+                name: '',
+                designation: '',
+                photoBase64: '',
+                title: announcementHeading,
+                description: announcementDescription,
+              ),
+            ]),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final heading = find.text(longHeading);
+    final description = find.text(longDescription);
+    expect(tester.getSize(heading).height, greaterThan(30));
+    expect(tester.getSize(description).height, greaterThan(60));
+
+    final announcement = find.text(announcementDescription);
+    await tester.ensureVisible(announcement);
+    expect(tester.getSize(announcement).height, greaterThan(30));
+
+    for (final finder in [heading, description, announcement]) {
+      final rect = tester.getRect(finder);
+      expect(rect.left, greaterThanOrEqualTo(16));
+      expect(rect.right, lessThanOrEqualTo(width - 16));
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AppState clears an incomplete persisted login session', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'user_logged_in': true,
+      'auth_user_id': 'user-1',
+      'auth_user_email': 'user@example.test',
+      'auth_user_role': 'admin',
+      'auth_user_token': '',
+    });
+
+    final appState = AppState();
+    await appState.initialization;
+    addTearDown(appState.dispose);
+    final preferences = await SharedPreferences.getInstance();
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: appState,
+        child: const MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: AppBottomNavigation(),
+            body: SizedBox(),
+          ),
+        ),
+      ),
+    );
+
+    expect(appState.isLoggedIn, isFalse);
+    expect(appState.currentUserId, isNull);
+    expect(appState.currentUserRole, isNull);
+    expect(preferences.getBool('user_logged_in'), isFalse);
+    expect(preferences.getString('auth_user_token'), '');
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Logout'), findsNothing);
+  });
 
   testWidgets(
     'StudentInfoScreen shows an unavailable state without an authenticated student',
@@ -321,7 +942,10 @@ void main() {
         find.widgetWithText(TextFormField, 'Mobile Number'),
         '9876543210',
       );
-      await tester.enterText(find.widgetWithText(TextFormField, 'Role'), 'student');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Role'),
+        'student',
+      );
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Address'),
         'Street 1',

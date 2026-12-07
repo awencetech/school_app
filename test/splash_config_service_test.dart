@@ -34,6 +34,39 @@ class _MemorySplashRepository extends MainPageInfoRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets(
+    'splash editor back button opens Main Edit when no route can pop',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final service = SplashConfigService(
+        repository: _MemorySplashRepository(),
+      );
+      await service.initialization;
+      addTearDown(service.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<SplashConfigService>.value(
+          value: service,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routes: {
+              AppRoutes.adminMainEdit: (_) =>
+                  const Scaffold(body: Text('Main Edit options')),
+            },
+            home: const SplashScreenEditor(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Main Edit options'), findsOneWidget);
+    },
+  );
+
   testWidgets('splash editor saves when optional Since is empty', (
     tester,
   ) async {

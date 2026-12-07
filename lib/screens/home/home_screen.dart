@@ -1,9 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/news_item.dart';
@@ -49,13 +46,17 @@ class HomeScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             height: 220,
-            child: SafeImageHelper.buildImage(
-              source: context
+            child: () {
+              final posterSource = context
                   .watch<SchoolConfigService>()
-                  .posterDisplaySource,
-              fit: BoxFit.cover,
-              fallback: _posterUnavailable(),
-            ),
+                  .posterDisplaySource;
+              return SafeImageHelper.buildImage(
+                source: posterSource,
+                fit: BoxFit.cover,
+                fallback: _posterUnavailable(),
+                placeholder: const Center(child: CircularProgressIndicator()),
+              );
+            }(),
           ),
           const SizedBox(height: 16),
           Padding(
@@ -65,15 +66,16 @@ class HomeScreen extends StatelessWidget {
               builder: (context, snapshot) {
                 final info = snapshot.data;
                 final config = context.watch<SchoolConfigService>();
+                final isLoggedIn = context.watch<AppState>().isLoggedIn;
                 final displayName = config.schoolName.isNotEmpty
                     ? config.schoolName
                     : (info?.name ?? '');
                 final displayQuote = config.quote.isNotEmpty
-                      ? config.quote
-                      : (info?.quote ?? '');
+                    ? config.quote
+                    : (info?.quote ?? '');
                 final displayWelcome = config.welcome.isNotEmpty
-                      ? config.welcome
-                      : '';
+                    ? config.welcome
+                    : '';
                 final website = config.websiteUrl.isNotEmpty
                     ? config.websiteUrl
                     : (info?.websiteUrl ?? '');
@@ -116,12 +118,14 @@ class HomeScreen extends StatelessWidget {
                         textAlign: TextAlign.center,
                       ),
                     ],
-                    const SizedBox(height: 12),
-                    PrimaryButton(
-                      label: 'Sign In',
-                      onPressed: () =>
-                          context.read<AppState>().setBottomNavIndex(4),
-                    ),
+                    if (!isLoggedIn) ...[
+                      const SizedBox(height: 12),
+                      PrimaryButton(
+                        label: 'Sign In',
+                        onPressed: () =>
+                            context.read<AppState>().setBottomNavIndex(4),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     SecondaryButton(
                       label: 'School Website',
@@ -140,20 +144,23 @@ class HomeScreen extends StatelessWidget {
               final config = context.watch<SchoolConfigService>();
               final sections = config.homeContent;
               return sections.isNotEmpty
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < sections.length; i++) ...[
-                          _NewsNote(
-                            title: sections[i].title.isNotEmpty
-                                ? sections[i].title
-                                : sections[i].name,
-                            body: sections[i].description,
-                            imageData: sections[i].photoBase64,
-                          ),
-                          const SizedBox(height: 14),
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < sections.length; i++) ...[
+                            _NewsNote(
+                              title: sections[i].title.isNotEmpty
+                                  ? sections[i].title
+                                  : sections[i].name,
+                              body: sections[i].description,
+                              imageData: sections[i].photoBase64,
+                            ),
+                            const SizedBox(height: 14),
+                          ],
                         ],
-                      ],
+                      ),
                     )
                   : const SizedBox.shrink();
             },
@@ -179,50 +186,25 @@ class _NewsNote extends StatelessWidget {
     final trimmed = imageData.trim();
     if (trimmed.isEmpty) return const SizedBox.shrink();
 
-    final uri = Uri.tryParse(trimmed);
-    if (uri != null &&
-        uri.hasScheme &&
-        (uri.scheme == 'http' || uri.scheme == 'https')) {
-      return Container(
-        height: 180,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.divider),
-        ),
-        clipBehavior: Clip.hardEdge,
-        child: CachedNetworkImage(
-          imageUrl: trimmed,
-          fit: BoxFit.cover,
-          placeholder: (context, url) => Container(color: AppColors.divider),
-          errorWidget: (context, url, error) => Container(
-            color: AppColors.divider,
-            child: const Center(
-              child: Icon(Icons.broken_image, color: AppColors.hintText),
-            ),
+    return Container(
+      height: 180,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AppColors.divider),
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: SafeImageHelper.buildImage(
+        source: trimmed,
+        fit: BoxFit.cover,
+        fallback: Container(
+          color: AppColors.divider,
+          child: const Center(
+            child: Icon(Icons.broken_image, color: AppColors.hintText),
           ),
         ),
-      );
-    }
-
-    try {
-      final normalized = trimmed.toLowerCase().startsWith('data:')
-          ? trimmed
-                .substring(trimmed.indexOf(',') + 1)
-                .replaceAll(RegExp(r'\s+'), '')
-          : trimmed.replaceAll(RegExp(r'\s+'), '');
-      final bytes = base64Decode(normalized);
-      return Container(
-        height: 180,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.divider),
-        ),
-        clipBehavior: Clip.hardEdge,
-        child: Image.memory(bytes, fit: BoxFit.cover),
-      );
-    } catch (_) {
-      return const SizedBox.shrink();
-    }
+        placeholder: Container(color: AppColors.divider),
+      ),
+    );
   }
 
   @override
@@ -237,9 +219,16 @@ class _NewsNote extends StatelessWidget {
         Text(
           title,
           style: AppTextStyles.subtitle.copyWith(fontWeight: FontWeight.w600),
+          softWrap: true,
+          overflow: TextOverflow.clip,
         ),
         const SizedBox(height: 6),
-        Text(body, style: AppTextStyles.body),
+        Text(
+          body,
+          style: AppTextStyles.body,
+          softWrap: true,
+          overflow: TextOverflow.clip,
+        ),
       ],
     );
   }

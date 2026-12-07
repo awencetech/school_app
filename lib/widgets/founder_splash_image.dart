@@ -1,12 +1,9 @@
-import 'dart:convert';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../utils/safe_image_helper.dart';
+
 class FounderSplashImage extends StatelessWidget {
-  const FounderSplashImage({
-    super.key,
-    required this.imageBase64,
-  });
+  const FounderSplashImage({super.key, required this.imageBase64});
 
   final String? imageBase64;
 
@@ -19,38 +16,15 @@ class FounderSplashImage extends StatelessWidget {
     final aspectRatio = _srcW / _srcH;
     final imageWidth = (screenWidth * 0.45).clamp(120.0, 320.0);
 
-    Widget child;
-    if (imageBase64 != null && imageBase64!.trim().isNotEmpty) {
-      final trimmed = imageBase64!.trim();
-      if (trimmed.startsWith('http')) {
-        child = CachedNetworkImage(
-          imageUrl: trimmed,
-          fit: BoxFit.contain,
-          alignment: Alignment.center,
-          placeholder: (context, url) => const SizedBox.shrink(),
-          errorWidget: (context, url, error) => const SizedBox.shrink(),
-        );
-      } else {
-        try {
-          child = Image.memory(
-            base64Decode(trimmed),
-            fit: BoxFit.contain,
-            alignment: Alignment.center,
-          );
-        } catch (_) {
-          child = const SizedBox.shrink();
-        }
-      }
-    } else {
-      child = const SizedBox.shrink();
-    }
+    final child = SafeImageHelper.buildImage(
+      source: imageBase64,
+      fit: BoxFit.contain,
+      fallback: const SizedBox.shrink(),
+    );
 
     return SizedBox(
       width: imageWidth,
-      child: AspectRatio(
-        aspectRatio: aspectRatio,
-        child: child,
-      ),
+      child: AspectRatio(aspectRatio: aspectRatio, child: child),
     );
   }
 }

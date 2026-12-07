@@ -829,6 +829,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     return SafeImageHelper.buildImage(
       source: posterSource,
       fit: BoxFit.cover,
+      placeholder: Container(color: AppColors.divider),
       fallback: Container(
         color: AppColors.divider,
         child: const Center(child: Text('School Poster')),

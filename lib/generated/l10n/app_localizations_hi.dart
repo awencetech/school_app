@@ -30,6 +30,11 @@ class AppLocalizationsHi extends AppLocalizations {
   String get no => 'नहीं';
 
   @override
+  String changeLanguageTo(Object language) {
+    return 'भाषा $language में बदलें?';
+  }
+
+  @override
   String get ok => 'ठीक है';
 
   @override

@@ -2,15 +2,15 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:provider/provider.dart';
 
 import '../../routes/app_routes.dart';
 import '../../services/splash_config_service.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/app_text_styles.dart';
 import '../../utils/safe_image_helper.dart';
-import '../../widgets/founder_splash_image.dart';
+import '../../widgets/splash_branding_content.dart';
 import '../../widgets/admin_bottom_nav.dart';
 
 class SplashScreenEditor extends StatefulWidget {
@@ -81,9 +81,17 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
       ).showSnackBar(const SnackBar(content: Text('Title cannot be empty')));
       return;
     }
-    if (since.isNotEmpty && int.tryParse(since) == null) {
+    final sinceYear = int.tryParse(since);
+    final currentYear = DateTime.now().year;
+    if (since.isNotEmpty &&
+        (since.length != 4 ||
+            sinceYear == null ||
+            sinceYear < 1000 ||
+            sinceYear > currentYear)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Since must be a valid year')),
+        SnackBar(
+          content: Text('Since must be a valid year from 1000 to $currentYear'),
+        ),
       );
       return;
     }
@@ -160,12 +168,21 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
 
   @override
   Widget build(BuildContext context) {
-    // No local sizing here; `FounderSplashImage` handles responsive sizing.
-    final imageData = _imageBase64?.trim();
+    // Keep the preview content aligned with the live splash screen.
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.topBar,
         title: const Text('Splash Screen'),
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () async {
+            final navigator = Navigator.of(context);
+            if (!await navigator.maybePop()) {
+              navigator.pushReplacementNamed(AppRoutes.adminMainEdit);
+            }
+          },
+        ),
       ),
       body: SingleChildScrollView(
         controller: _scrollController,
@@ -214,6 +231,10 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
                 border: OutlineInputBorder(),
               ),
               keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(4),
+              ],
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
@@ -234,12 +255,11 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
                       border: Border.all(color: Colors.grey.shade400),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Center(
-                      child: SafeImageHelper.buildImage(
-                        source: imageData,
-                        fit: BoxFit.contain,
-                        fallback: const Icon(Icons.image, size: 36),
-                      ),
+                    child: SafeImageHelper.buildImage(
+                      source: _imageBase64,
+                      fit: BoxFit.contain,
+                      fallback: const Icon(Icons.image, size: 36),
+                      placeholder: const SizedBox.shrink(),
                     ),
                   ),
                 ),
@@ -293,49 +313,15 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
                 color: AppColors.primary,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (imageData != null && imageData.isNotEmpty)
-                    Center(
-                      child: FounderSplashImage(imageBase64: imageData),
-                    ),
-                  const SizedBox(height: 16),
-                  if (_sinceController.text.trim().isNotEmpty) ...[
-                    Text(
-                      'Since ${_sinceController.text.trim()}',
-                      style: AppTextStyles.subtitle.copyWith(
-                        color: AppColors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                  Text(
-                    _titleController.text,
-                    style: AppTextStyles.appTitle.copyWith(
-                      color: AppColors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _subtitleController.text,
-                    textAlign: TextAlign.center,
-                    style: AppTextStyles.body.copyWith(
-                      color: AppColors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
-                  if (_quoteController.text.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      '"${_quoteController.text}"',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.body.copyWith(
-                        color: AppColors.white.withValues(alpha: 0.95),
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
-                ],
+              child: SplashBrandingContent(
+                title: _titleController.text,
+                subtitle: _subtitleController.text,
+                since: _sinceController.text,
+                quote: _quoteController.text,
+                image: _imageBase64,
+                imageScale: _imageScale,
+                imageOffsetX: _imageOffsetX,
+                imageOffsetY: _imageOffsetY,
               ),
             ),
           ],

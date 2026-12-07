@@ -142,6 +142,12 @@ abstract class AppLocalizations {
   /// **'No'**
   String get no;
 
+  /// No description provided for @changeLanguageTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Change language to {language}?'**
+  String changeLanguageTo(Object language);
+
   /// No description provided for @ok.
   ///
   /// In en, this message translates to:

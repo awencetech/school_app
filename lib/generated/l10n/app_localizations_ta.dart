@@ -31,6 +31,11 @@ class AppLocalizationsTa extends AppLocalizations {
   String get no => 'இல்லை';
 
   @override
+  String changeLanguageTo(Object language) {
+    return 'மொழியை $languageக்கு மாற்றவா?';
+  }
+
+  @override
   String get ok => 'சரி';
 
   @override

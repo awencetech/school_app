@@ -1,7 +1,5 @@
-import 'dart:convert';
 import 'dart:math';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +9,7 @@ import '../../widgets/admin_bottom_nav.dart';
 import '../../services/school_config_service.dart';
 import '../../models/management_member.dart';
 import '../../routes/app_routes.dart';
+import '../../utils/safe_image_helper.dart';
 
 class ContentEditScreen extends StatefulWidget {
   const ContentEditScreen({super.key});
@@ -85,7 +84,9 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
   }
 
   void _syncItemsFromService(List<ManagementMember> serviceItems) {
-    final loadedItems = serviceItems.map((item) => ManagementMember.fromJson(item.toJson())).toList();
+    final loadedItems = serviceItems
+        .map((item) => ManagementMember.fromJson(item.toJson()))
+        .toList();
     _items = loadedItems.map(_ensureItemHasId).toList();
     for (var i = 0; i < _items.length; i++) {
       if (i < _titleControllers.length) {
@@ -96,7 +97,9 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
       if (i < _descControllers.length) {
         _descControllers[i].text = _items[i].description;
       } else {
-        _descControllers.add(TextEditingController(text: _items[i].description));
+        _descControllers.add(
+          TextEditingController(text: _items[i].description),
+        );
       }
     }
     _ensureControllers();
@@ -115,7 +118,16 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
   void _addItem() {
     setState(() {
       final newId = _generateContentId();
-      _items.add(ManagementMember(id: newId, photoBase64: '', name: '', designation: '', title: '', description: ''));
+      _items.add(
+        ManagementMember(
+          id: newId,
+          photoBase64: '',
+          name: '',
+          designation: '',
+          title: '',
+          description: '',
+        ),
+      );
       _titleControllers.add(TextEditingController(text: ''));
       _descControllers.add(TextEditingController(text: ''));
       _hasEdits = true;
@@ -132,17 +144,23 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
     // capture the latest text values even if onChanged hasn't propagated.
     final List<ManagementMember> finalItems = [];
     for (var i = 0; i < _items.length; i++) {
-      final title = i < _titleControllers.length ? _titleControllers[i].text : _items[i].title;
-      final desc = i < _descControllers.length ? _descControllers[i].text : _items[i].description;
+      final title = i < _titleControllers.length
+          ? _titleControllers[i].text
+          : _items[i].title;
+      final desc = i < _descControllers.length
+          ? _descControllers[i].text
+          : _items[i].description;
       final photo = _items[i].photoBase64;
-      finalItems.add(ManagementMember(
-        id: _items[i].id,
-        photoBase64: photo,
-        name: _items[i].name,
-        designation: _items[i].designation,
-        title: title,
-        description: desc,
-      ));
+      finalItems.add(
+        ManagementMember(
+          id: _items[i].id,
+          photoBase64: photo,
+          name: _items[i].name,
+          designation: _items[i].designation,
+          title: title,
+          description: desc,
+        ),
+      );
     }
 
     // Detailed pre-save debug log as requested
@@ -156,7 +174,8 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
         String imageInfo;
         if (image.isEmpty) {
           imageInfo = 'empty';
-        } else if (image.startsWith('http://') || image.startsWith('https://')) {
+        } else if (image.startsWith('http://') ||
+            image.startsWith('https://')) {
           imageInfo = 'url (${image.length} chars)';
         } else if (image.startsWith('data:')) {
           imageInfo = 'dataUri (${image.length} chars)';
@@ -197,9 +216,9 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
         ? 'Content saved successfully.'
         : 'Unable to save content. Please try again.';
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _selectImage(int index) async {
@@ -223,9 +242,9 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
 
     try {
       final uploadedUrl = await repository.uploadPoster(
-            fileName: file.name,
-            bytes: bytes,
-          );
+        fileName: file.name,
+        bytes: bytes,
+      );
       if (!mounted) return;
       setState(() {
         _items[index] = ManagementMember(
@@ -274,8 +293,12 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
     final beforeCount = _items.length;
     final beforeIds = _items.map((item) => item.id).toList();
     final oldItems = List<ManagementMember>.from(_items);
-    final oldTitleControllers = List<TextEditingController>.from(_titleControllers);
-    final oldDescControllers = List<TextEditingController>.from(_descControllers);
+    final oldTitleControllers = List<TextEditingController>.from(
+      _titleControllers,
+    );
+    final oldDescControllers = List<TextEditingController>.from(
+      _descControllers,
+    );
     final removedTitleController = _titleControllers[index];
     final removedDescController = _descControllers[index];
 
@@ -330,7 +353,9 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
         _hasEdits = true;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to delete content. Please try again.')),
+        const SnackBar(
+          content: Text('Unable to delete content. Please try again.'),
+        ),
       );
     } else {
       removedTitleController.dispose();
@@ -342,62 +367,27 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
   }
 
   Widget _buildImagePreview(String? imageData) {
-    final trimmed = (imageData ?? '').trim();
-    if (trimmed.isEmpty) {
-      return Container(
+    return SafeImageHelper.buildImage(
+      source: imageData,
+      fit: BoxFit.cover,
+      placeholder: Container(color: AppColors.divider),
+      fallback: Container(
         color: AppColors.divider,
         child: const Center(
-          child: Icon(Icons.image_outlined, color: AppColors.hintText),
+          child: Icon(Icons.broken_image, color: AppColors.hintText),
         ),
-      );
-    }
-
-    final uri = Uri.tryParse(trimmed);
-    if (uri != null && uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https')) {
-      return CachedNetworkImage(
-        imageUrl: trimmed,
-        fit: BoxFit.cover,
-        placeholder: (context, url) => Container(color: AppColors.divider),
-        errorWidget: (context, url, error) {
-          return Container(
-            color: AppColors.divider,
-            child: const Center(child: Icon(Icons.broken_image, color: AppColors.hintText)),
-          );
-        },
-      );
-    }
-
-    UriData? uriData;
-    try {
-      uriData = UriData.parse(trimmed);
-    } catch (_) {
-      uriData = null;
-    }
-
-    if (uriData != null && uriData.contentAsBytes().isNotEmpty) {
-      return Image.memory(uriData.contentAsBytes(), fit: BoxFit.cover);
-    }
-
-    final normalized = trimmed.toLowerCase().startsWith('data:')
-        ? trimmed.substring(trimmed.indexOf(',') + 1).replaceAll(RegExp(r'\s+'), '')
-        : trimmed.replaceAll(RegExp(r'\s+'), '');
-
-    try {
-      final bytes = base64Decode(normalized);
-      return Image.memory(bytes, fit: BoxFit.cover);
-    } catch (_) {
-      return Container(
-        color: AppColors.divider,
-        child: const Center(child: Icon(Icons.broken_image, color: AppColors.hintText)),
-      );
-    }
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     _ensureControllers();
     return Scaffold(
-      appBar: AppBar(backgroundColor: AppColors.topBar, title: const Text('Content Edit')),
+      appBar: AppBar(
+        backgroundColor: AppColors.topBar,
+        title: const Text('Content Edit'),
+      ),
       body: Column(
         children: [
           Expanded(
@@ -419,7 +409,9 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                       final item = _items[index];
                       return Card(
                         key: ValueKey('content_${item.id}'),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                         margin: const EdgeInsets.only(bottom: 16),
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
@@ -427,9 +419,15 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('Content ${index + 1}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  Text(
+                                    'Content ${index + 1}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                   IconButton(
                                     icon: const Icon(Icons.delete),
                                     onPressed: () => _confirmDelete(item.id),
@@ -458,7 +456,9 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   OutlinedButton.icon(
-                                    onPressed: item.photoBase64.isNotEmpty ? () => _clearImage(index) : null,
+                                    onPressed: item.photoBase64.isNotEmpty
+                                        ? () => _clearImage(index)
+                                        : null,
                                     icon: const Icon(Icons.clear),
                                     label: const Text('Clear Image'),
                                   ),
@@ -467,12 +467,16 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                               const SizedBox(height: 8),
                               Text(
                                 'Image is optional.',
-                                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.hintText),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.hintText),
                               ),
                               const SizedBox(height: 16),
                               TextField(
                                 controller: _titleControllers[index],
-                                decoration: const InputDecoration(labelText: 'Title', border: OutlineInputBorder()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Title',
+                                  border: OutlineInputBorder(),
+                                ),
                                 onChanged: (value) {
                                   setState(() {
                                     _items[index] = ManagementMember(
@@ -490,7 +494,10 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                               const SizedBox(height: 12),
                               TextField(
                                 controller: _descControllers[index],
-                                decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Description',
+                                  border: OutlineInputBorder(),
+                                ),
                                 maxLines: 4,
                                 onChanged: (value) {
                                   setState(() {
@@ -527,7 +534,9 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                 ElevatedButton.icon(
                   onPressed: _hasEdits && !_isSaving ? _save : null,
                   icon: const Icon(Icons.save),
-                  label: _isSaving ? const Text('Saving...') : const Text('Save'),
+                  label: _isSaving
+                      ? const Text('Saving...')
+                      : const Text('Save'),
                 ),
               ],
             ),
@@ -539,19 +548,27 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
         onItemSelected: (index) {
           switch (index) {
             case 0:
-              Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.adminDashboard, (route) => false);
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                AppRoutes.adminDashboard,
+                (route) => false,
+              );
               break;
             case 1:
               Navigator.of(context).pushNamed(AppRoutes.adminDashboard);
               break;
             case 2:
-              Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.adminDashboard, (route) => false);
+              Navigator.of(context).pushNamedAndRemoveUntil(
+                AppRoutes.adminDashboard,
+                (route) => false,
+              );
               break;
             case 3:
               Navigator.of(context).pushNamed(AppRoutes.supportQuery);
               break;
             case 4:
-              Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
               break;
           }
         },

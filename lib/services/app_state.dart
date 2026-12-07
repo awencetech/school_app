@@ -77,7 +77,7 @@ class AppState extends ChangeNotifier {
               return <dynamic>[null, null, null, null, null, null];
             },
           )
-          .then((results) {
+          .then((results) async {
             if (results.isEmpty || results.length < 6) return;
             final savedLanguageCode = results[0] as String?;
             final savedLoggedInState = results[1] as bool?;
@@ -86,13 +86,30 @@ class AppState extends ChangeNotifier {
             final savedRole = results[4] as String?;
             final savedToken = results[5] as String?;
 
+            final normalizedRole = savedRole?.trim().toLowerCase();
+            final hasRestorableSession =
+                savedLoggedInState == true &&
+                (savedUserId?.trim().isNotEmpty ?? false) &&
+                supportedRoles.contains(normalizedRole) &&
+                (savedToken?.trim().isNotEmpty ?? false);
+
             _selectedLanguage = LanguageOptionX.fromCode(savedLanguageCode);
-            _isLoggedIn = savedLoggedInState ?? false;
-            _currentUserId = savedUserId;
-            _currentUserEmail = savedEmail;
-            _currentUserRole = savedRole;
-            _currentAuthToken = savedToken;
-            cachedUserRole = savedRole;
+            _isLoggedIn = hasRestorableSession;
+            _currentUserId = hasRestorableSession ? savedUserId : null;
+            _currentUserEmail = hasRestorableSession ? savedEmail : null;
+            _currentUserRole = hasRestorableSession ? normalizedRole : null;
+            _currentAuthToken = hasRestorableSession ? savedToken : null;
+            cachedUserRole = _currentUserRole;
+
+            if (savedLoggedInState == true && !hasRestorableSession) {
+              await Future.wait([
+                PreferencesService.setBool(_loggedInKey, false),
+                PreferencesService.setString(_authUserIdKey, ''),
+                PreferencesService.setString(_authEmailKey, ''),
+                PreferencesService.setString(_authRoleKey, ''),
+                PreferencesService.setString(_authTokenKey, ''),
+              ]);
+            }
           });
       if ((_currentUserRole ?? '').toLowerCase() == 'staff' &&
           (_currentAuthToken ?? '').isNotEmpty) {

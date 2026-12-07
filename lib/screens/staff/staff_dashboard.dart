@@ -321,11 +321,10 @@ class _StaffDashboardState extends State<StaffDashboard> {
                         child: SafeImageHelper.buildImage(
                           source: config.posterDisplaySource,
                           fit: BoxFit.cover,
+                          placeholder: Container(color: AppColors.divider),
                           fallback: Container(
                             color: AppColors.divider,
-                            child: const Center(
-                              child: Text('School Poster'),
-                            ),
+                            child: const Center(child: Text('School Poster')),
                           ),
                         ),
                       ),

@@ -54,9 +54,15 @@ test('staging gate enables instrumentation and production stays disabled', () =>
   assert.equal(isEnabled({ PERFORMANCE_INSTRUMENTATION: 'true' }), false);
 });
 
-test('MongoClient construction enables command monitoring', () => {
+test('MongoClient construction enables command monitoring and bounded connection waits', () => {
   const source = fs.readFileSync(require.resolve('../server'), 'utf8');
-  assert.match(source, /new MongoClient\(mongoUri,\s*\{\s*monitorCommands:\s*true\s*,?\s*\}\)/s);
+  const options = source.match(/new MongoClient\(mongoUri,\s*\{([\s\S]*?)\}\)/);
+  assert.ok(options);
+  assert.match(options[1], /monitorCommands:\s*true/);
+  assert.match(options[1], /connectTimeoutMS:\s*10000/);
+  assert.match(options[1], /serverSelectionTimeoutMS:\s*10000/);
+  assert.match(options[1], /socketTimeoutMS:\s*30000/);
+  assert.match(options[1], /waitQueueTimeoutMS:\s*5000/);
 });
 
 test('counts ping, find, and aggregate operations with duration', async () => {

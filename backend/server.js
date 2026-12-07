@@ -4,11 +4,14 @@ const compression = require('compression');
 const dotenv = require('dotenv');
 const fs = require('fs');
 const path = require('path');
+const { createHash } = require('node:crypto');
 const multer = require('multer');
 const { Readable } = require('stream');
 const { MongoClient, ObjectId, GridFSBucket } = require('mongodb');
 const bcrypt = require('bcrypt');
-const admin = require('firebase-admin');
+const { applicationDefault, cert, initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
+const sharp = require('sharp');
 const { authorizeRequestRole, isRecordOwner } = require('./authorization');
 const {
   createAuthenticate,
@@ -29,6 +32,19 @@ const { createCorsMiddleware, parseAllowedOrigins } = require('./cors_middleware
 const { createSplashRouter } = require('./splash_routes');
 const { createPerformanceInstrumentation } = require('./performance_instrumentation');
 const { buildCampaignPerformance } = require('./campaign_performance');
+const { createMainPageInfoCache } = require('./main_page_info_cache');
+const {
+  acceptsWebp,
+  createImageVariantCache,
+  createWebpBuffer,
+  detectImageContentType,
+} = require('./image_optimizer');
+const {
+  createMainPageInfoResponsePipeline,
+  externalizeLargeSchoolPhotos,
+  getMainPageInfoImageField,
+  parseMainPageInfoImage,
+} = require('./main_page_info_images');
 const {
   createMainPageInfoCacheMiddleware,
   filterMainPageInfoForUser,
@@ -72,6 +88,13 @@ app.use(createCorsMiddleware({
 app.use(express.json({ limit: '10mb' }));
 app.use(compression());
 const performanceInstrumentation = createPerformanceInstrumentation({ env: process.env });
+const mainPageDocumentCache = createMainPageInfoCache({ ttlMs: 5000 });
+const mainPageResponseCache = createMainPageInfoCache({ ttlMs: 5000 });
+const imageVariantCache = createImageVariantCache({
+  maxBytes: 48 * 1024 * 1024,
+  maxEntryBytes: 12 * 1024 * 1024,
+});
+const MAX_BUFFERED_IMAGE_BYTES = 12 * 1024 * 1024;
 app.use(performanceInstrumentation.middleware);
 app.use('/uploads', (req, res, next) => {
   void (async () => {
@@ -320,8 +343,8 @@ function initializeFirebaseAdmin() {
     const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT || '';
     if (rawServiceAccount.trim()) {
       const serviceAccount = JSON.parse(rawServiceAccount);
-      admin.initializeApp({
-        credential: admin.credential.cert(serviceAccount),
+      initializeApp({
+        credential: cert(serviceAccount),
         projectId,
       });
       firebaseAdminInitialized = true;
@@ -330,8 +353,8 @@ function initializeFirebaseAdmin() {
     }
 
     if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-      admin.initializeApp({
-        credential: admin.credential.applicationDefault(),
+      initializeApp({
+        credential: applicationDefault(),
         projectId,
       });
       firebaseAdminInitialized = true;
@@ -341,7 +364,7 @@ function initializeFirebaseAdmin() {
 
     // ID-token verification uses Firebase's public signing keys and only needs
     // the Firebase project ID when no server-side write credentials are needed.
-    admin.initializeApp({ projectId });
+    initializeApp({ projectId });
     firebaseAdminInitialized = true;
     console.info(`Firebase Admin initialized for token verification for ${projectId}.`);
     return true;
@@ -359,7 +382,7 @@ async function verifyFirebaseTokenFromRequest(req) {
     throw new Error('Firebase Admin SDK is not configured on the backend.');
   }
 
-  const decoded = await admin.auth().verifyIdToken(token);
+  const decoded = await getAuth().verifyIdToken(token);
   return decoded || null;
 }
 
@@ -1874,6 +1897,16 @@ async function ensureIndexes(db) {
     safeCreateIndex(classPhotosCollection, { groupId: 1, uploadedAt: -1 }),
     safeCreateIndex(classNewsCollection, { groupId: 1, publishedAt: -1 }),
     safeCreateIndex(schoolNewsCollection, { isPublished: 1, date: -1, createdAt: -1 }),
+    safeCreateIndex(
+      schoolNewsCollection,
+      { date: -1, isPublished: -1, createdAt: -1, _id: -1 },
+      { name: 'schoolnews_feed_sort' },
+    ),
+    safeCreateIndex(
+      schoolNewsCollection,
+      { isPublished: 1, date: -1, createdAt: -1, _id: -1 },
+      { name: 'schoolnews_published_feed_sort' },
+    ),
     safeCreateIndex(staffLeaveCollection, { staffId: 1, createdAt: -1 }),
     safeCreateIndex(staffRequestCollection, { username: 1, createdAt: -1 }),
     safeCreateIndex(staffLeaveEntitlementsCollection, { staffId: 1, year: 1, leaveType: 1 }),
@@ -1919,6 +1952,10 @@ async function initializeMongo() {
   if (!client) {
     client = new MongoClient(mongoUri, {
       monitorCommands: true,
+      connectTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 10000,
+      socketTimeoutMS: 30000,
+      waitQueueTimeoutMS: 5000,
     });
     performanceInstrumentation.attachMongoClient(client);
     await client.connect();
@@ -2545,6 +2582,24 @@ function sanitizeNewsLetterForResponse(doc) {
     updatedAt: doc.updatedAt || null,
   };
 }
+
+const SCHOOL_NEWS_RESPONSE_PROJECTION = Object.freeze({
+  _id: 1,
+  id: 1,
+  title: 1,
+  date: 1,
+  news: 1,
+  isPublished: 1,
+  createdAt: 1,
+  updatedAt: 1,
+});
+
+const SCHOOL_NEWS_SORT = Object.freeze({
+  date: -1,
+  isPublished: -1,
+  createdAt: -1,
+  _id: -1,
+});
 
 function sanitizeSchoolNewsForResponse(doc) {
   if (!doc) return null;
@@ -5968,11 +6023,12 @@ app.delete('/api/news-letter/:id', requireAdmin, async (req, res) => {
 
 app.get('/api/schoolnews', requireRecipientRole(['admin', 'staff', 'student']), async (req, res) => {
   try {
+    res.setHeader('Cache-Control', 'private, no-store');
     await connectMongo();
     const filter = String(req.query.published || '').toLowerCase() === 'true' ? { isPublished: true } : {};
     const items = await schoolNewsCollection
-      .find(filter)
-      .sort({ date: -1, isPublished: -1, createdAt: -1, _id: -1 })
+      .find(filter, { projection: SCHOOL_NEWS_RESPONSE_PROJECTION })
+      .sort(SCHOOL_NEWS_SORT)
       .toArray();
     return res.json(items.map(sanitizeSchoolNewsForResponse));
   } catch (error) {
@@ -5986,6 +6042,7 @@ app.get('/api/schoolnews/:id', requireRecipientRole(['admin', 'staff', 'student'
     await connectMongo();
     const item = await schoolNewsCollection.findOne({ _id: new ObjectId(req.params.id) });
     if (!item) return res.status(404).json({ message: 'School news not found.' });
+    res.setHeader('Cache-Control', 'private, no-store');
     return res.json(sanitizeSchoolNewsForResponse(item));
   } catch (error) {
     console.error('GET /api/schoolnews/:id failed:', error);
@@ -6022,7 +6079,7 @@ app.post('/api/schoolnews', requireAdmin, async (req, res) => {
     };
 
     const result = await schoolNewsCollection.insertOne(payload);
-    const saved = await schoolNewsCollection.findOne({ _id: result.insertedId });
+    const saved = { _id: result.insertedId, ...payload };
     return res.status(201).json(sanitizeSchoolNewsForResponse(saved));
   } catch (error) {
     console.error('POST /api/schoolnews failed:', error);
@@ -6054,13 +6111,14 @@ app.put('/api/schoolnews/:id', requireAdmin, async (req, res) => {
       updatedAt: new Date(),
     };
 
-    const result = await schoolNewsCollection.updateOne(
+    const result = await schoolNewsCollection.findOneAndUpdate(
       { _id: new ObjectId(req.params.id) },
       { $set: payload },
+      { returnDocument: 'after', includeResultMetadata: true },
     );
 
-    if (result.matchedCount === 0) return res.status(404).json({ message: 'School news not found.' });
-    const updated = await schoolNewsCollection.findOne({ _id: new ObjectId(req.params.id) });
+    const updated = result.value;
+    if (!updated) return res.status(404).json({ message: 'School news not found.' });
     return res.json(sanitizeSchoolNewsForResponse(updated));
   } catch (error) {
     console.error('PUT /api/schoolnews/:id failed:', error);
@@ -6072,13 +6130,14 @@ app.patch('/api/schoolnews/:id/publish', requireAdmin, async (req, res) => {
   try {
     await connectMongo();
     const isPublished = req.body && req.body.isPublished === true;
-    const result = await schoolNewsCollection.updateOne(
+    const result = await schoolNewsCollection.findOneAndUpdate(
       { _id: new ObjectId(req.params.id) },
       { $set: { isPublished, updatedAt: new Date() } },
+      { returnDocument: 'after', includeResultMetadata: true },
     );
 
-    if (result.matchedCount === 0) return res.status(404).json({ message: 'School news not found.' });
-    const updated = await schoolNewsCollection.findOne({ _id: new ObjectId(req.params.id) });
+    const updated = result.value;
+    if (!updated) return res.status(404).json({ message: 'School news not found.' });
     return res.json(sanitizeSchoolNewsForResponse(updated));
   } catch (error) {
     console.error('PATCH /api/schoolnews/:id/publish failed:', error);
@@ -7447,8 +7506,45 @@ function buildDefaultDocument() {
 }
 
 async function getMainPageDocument() {
-  const collection = await connectMongo();
-  return collection.findOne({});
+  return mainPageDocumentCache.get(async () => {
+    const collection = await connectMongo();
+    return collection.findOne({});
+  });
+}
+
+async function getMainPageInfoResponseDocument() {
+  return mainPageResponseCache.get(async () => {
+    const collection = await connectMongo();
+    return collection.aggregate(createMainPageInfoResponsePipeline()).next();
+  });
+}
+
+function sendImageBuffer(req, res, buffer, contentType, cacheKey) {
+  const etag = `"${createHash('sha256').update(cacheKey).digest('hex')}"`;
+  res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Content-Length', buffer.length);
+  res.setHeader('ETag', etag);
+  res.setHeader('Vary', 'Accept');
+  if (req.fresh) return res.status(304).end();
+  return res.end(buffer);
+}
+
+async function readGridFsImageBuffer(file) {
+  if (
+    !Number.isSafeInteger(file.length) ||
+    file.length <= 0 ||
+    file.length > MAX_BUFFERED_IMAGE_BYTES
+  ) {
+    return null;
+  }
+
+  const downloadStream = imageBucket.openDownloadStream(file._id);
+  const chunks = [];
+  for await (const chunk of downloadStream) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks, file.length);
 }
 
 async function upsertMainPageDocument(payload) {
@@ -7463,9 +7559,11 @@ async function upsertMainPageDocument(payload) {
   const result = await collection.findOneAndUpdate(
     {},
     { $set: normalized },
-    { upsert: true, returnDocument: 'after' }
+    { upsert: true, returnDocument: 'after', includeResultMetadata: true }
   );
 
+  mainPageDocumentCache.invalidate();
+  mainPageResponseCache.invalidate();
   return result.value || normalized;
 }
 
@@ -7678,16 +7776,20 @@ app.post('/api/upload/medical-report', requireAdmin, upload.single('file'), asyn
 
 app.get('/api/mainpage-info', optionalAuthenticateUser, async (req, res) => {
   try {
-    const doc = await getMainPageDocument();
+    const doc = await getMainPageInfoResponseDocument();
     if (!doc) {
       const created = buildDefaultDocument();
       const collection = await connectMongo();
       const result = await collection.findOneAndUpdate(
         {},
         { $set: created },
-        { upsert: true, returnDocument: 'after' }
+        { upsert: true, returnDocument: 'after', includeResultMetadata: true }
       );
-      return res.json(filterMainPageInfoForUser(result.value || created, req.auth, normalizeRole));
+      mainPageDocumentCache.invalidate();
+      mainPageResponseCache.invalidate();
+      const baseUrl = `${req.protocol}://${req.get('host')}/api/mainpage-info/image`;
+      const response = externalizeLargeSchoolPhotos(result.value || created, baseUrl);
+      return res.json(filterMainPageInfoForUser(response, req.auth, normalizeRole));
     }
 
     const hasTopLevelHomeContent = Array.isArray(doc.homeContent) && doc.homeContent.length > 0;
@@ -7708,11 +7810,51 @@ app.get('/api/mainpage-info', optionalAuthenticateUser, async (req, res) => {
     }
     doc.homeContent = selectedHomeContent;
 
-    console.log('GET /api/mainpage-info: returning document with homeContent count', (doc.homeContent || []).length);
-    return res.json(filterMainPageInfoForUser(doc, req.auth, normalizeRole));
+    const baseUrl = `${req.protocol}://${req.get('host')}/api/mainpage-info/image`;
+    const response = externalizeLargeSchoolPhotos(doc, baseUrl);
+    return res.json(filterMainPageInfoForUser(response, req.auth, normalizeRole));
   } catch (error) {
     console.error('GET /api/mainpage-info failed:', error);
     return res.status(500).json({ message: 'Unable to load the school configuration.' });
+  }
+});
+
+app.get('/api/mainpage-info/image/:key', async (req, res) => {
+  try {
+    const key = String(req.params.key || '');
+    const field = getMainPageInfoImageField(key);
+    if (!field) return res.status(404).json({ message: 'Image not found.' });
+
+    const collection = await connectMongo();
+    const document = await collection.findOne({}, { projection: field.projection });
+    const source = parseMainPageInfoImage(document, key);
+    if (!source) return res.status(404).json({ message: 'Image not found.' });
+
+    const sourceHash = createHash('sha256').update(source.buffer).digest('hex');
+    let image = await imageVariantCache.getOrCreate(
+      `mainpage:${sourceHash}:original`,
+      async () => source,
+    );
+    let cacheKey = `mainpage:${sourceHash}:original`;
+
+    if (acceptsWebp(req.get('accept')) && source.contentType !== 'image/webp') {
+      cacheKey = `mainpage:${sourceHash}:webp`;
+      try {
+        image = await imageVariantCache.getOrCreate(cacheKey, async () => ({
+          buffer: await createWebpBuffer(sharp, source.buffer),
+          contentType: 'image/webp',
+        }));
+      } catch (error) {
+        console.warn('Main-page profile WebP conversion failed; serving original image:', error.message);
+        cacheKey = `mainpage:${sourceHash}:original`;
+        image = source;
+      }
+    }
+
+    return sendImageBuffer(req, res, image.buffer, image.contentType, cacheKey);
+  } catch (error) {
+    console.error('GET /api/mainpage-info/image/:key failed:', error);
+    return res.status(500).json({ message: 'Unable to load the image.' });
   }
 });
 
@@ -7825,6 +7967,22 @@ app.get('/api/images/:id', async (req, res, next) => {
       }));
 
     const streamImage = () => {
+      const contentType = detectImageContentType(
+        null,
+        file.metadata?.contentType || file.contentType,
+        file.filename,
+      );
+      const uploadedAt = file.uploadDate ? file.uploadDate.getTime() : 0;
+      const etag = `"${file._id.toString()}-${file.length}-${uploadedAt}"`;
+      res.setHeader('Cache-Control', isMedicalReport
+        ? 'private, no-store'
+        : 'private, max-age=31536000, immutable');
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Content-Length', file.length);
+      res.setHeader('ETag', etag);
+      res.setHeader('Vary', 'Accept');
+      if (req.fresh && !isMedicalReport) return res.status(304).end();
+
       const downloadStream = imageBucket.openDownloadStream(file._id);
       downloadStream.on('error', (error) => {
         console.error('GET /api/images/:id failed:', error);
@@ -7834,20 +7992,43 @@ app.get('/api/images/:id', async (req, res, next) => {
         }
         return res.status(500).json({ message: 'Unable to load the image.' });
       });
-      downloadStream.on('file', (downloadedFile) => {
-        const contentType = downloadedFile.metadata?.contentType || 'application/octet-stream';
-        if (isMedicalReport) {
-          res.setHeader('Cache-Control', 'private, no-store');
-        } else {
-          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-          const uploadedAt = downloadedFile.uploadDate ? downloadedFile.uploadDate.getTime() : 0;
-          res.setHeader('ETag', `"${downloadedFile._id.toString()}-${downloadedFile.length}-${uploadedAt}"`);
-        }
-        res.setHeader('Content-Type', contentType);
-        res.setHeader('Content-Length', downloadedFile.length);
-      });
       return downloadStream.pipe(res);
     };
+
+    const declaredType = file.metadata?.contentType || file.contentType;
+    const filenameType = detectImageContentType(null, declaredType, file.filename);
+    if (
+      !isMedicalReport &&
+      filenameType.startsWith('image/') &&
+      acceptsWebp(req.get('accept'))
+    ) {
+      const sourceCacheKey = `gridfs:${file._id}:${file.length}:${file.uploadDate?.getTime() || 0}`;
+      const source = await imageVariantCache.getOrCreate(sourceCacheKey, async () => {
+        const buffer = await readGridFsImageBuffer(file);
+        if (!buffer) return { buffer: Buffer.alloc(0), contentType: filenameType };
+        return {
+          buffer,
+          contentType: detectImageContentType(buffer, declaredType, file.filename),
+        };
+      });
+      if (source.buffer.length > 0 && source.contentType.startsWith('image/')) {
+        if (source.contentType === 'image/webp') {
+          return sendImageBuffer(req, res, source.buffer, source.contentType, sourceCacheKey);
+        }
+
+        const webpCacheKey = `${sourceCacheKey}:webp`;
+        try {
+          const webp = await imageVariantCache.getOrCreate(webpCacheKey, async () => ({
+            buffer: await createWebpBuffer(sharp, source.buffer),
+            contentType: 'image/webp',
+          }));
+          return sendImageBuffer(req, res, webp.buffer, webp.contentType, webpCacheKey);
+        } catch (error) {
+          console.warn('GridFS WebP conversion failed; serving original image:', error.message);
+          return streamImage();
+        }
+      }
+    }
 
     if (isMedicalReport) {
       res.setHeader('Cache-Control', 'private, no-store');
@@ -7882,17 +8063,21 @@ app.get('/uploads/:filename', async (req, res, next) => {
         reportImage: { $regex: legacyReferencePattern },
       }));
     const streamImage = () => {
-      const downloadStream = imageBucket.openDownloadStream(fileDoc._id);
-      const contentType = fileDoc.metadata?.contentType || fileDoc.contentType || 'application/octet-stream';
+      const contentType = detectImageContentType(
+        null,
+        fileDoc.metadata?.contentType || fileDoc.contentType,
+        fileDoc.filename,
+      );
+      const uploadedAt = fileDoc.uploadDate ? fileDoc.uploadDate.getTime() : 0;
       res.setHeader('Content-Type', contentType);
       res.setHeader('Content-Length', fileDoc.length);
-      if (isMedicalReport) {
-        res.setHeader('Cache-Control', 'private, no-store');
-      } else {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        const uploadedAt = fileDoc.uploadDate ? fileDoc.uploadDate.getTime() : 0;
-        res.setHeader('ETag', `"${fileDoc._id.toString()}-${fileDoc.length}-${uploadedAt}"`);
-      }
+      res.setHeader('Cache-Control', isMedicalReport
+        ? 'private, no-store'
+        : 'private, max-age=31536000, immutable');
+      res.setHeader('ETag', `"${fileDoc._id.toString()}-${fileDoc.length}-${uploadedAt}"`);
+      res.setHeader('Vary', 'Accept');
+      if (req.fresh && !isMedicalReport) return res.status(304).end();
+      const downloadStream = imageBucket.openDownloadStream(fileDoc._id);
       return downloadStream.pipe(res);
     };
 

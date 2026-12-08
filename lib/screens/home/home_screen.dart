@@ -41,114 +41,124 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomScrollView(
       slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.only(top: 16),
-          sliver: SliverToBoxAdapter(
-            child: SizedBox(
-              width: double.infinity,
-              height: 220,
-              child: SafeImageHelper.buildImage(
-                source: context
-                    .watch<SchoolConfigService>()
-                    .posterDisplaySource,
-                fit: BoxFit.cover,
-                cacheWidth:
-                    (MediaQuery.sizeOf(context).width *
-                            MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                cacheHeight: (220 * MediaQuery.devicePixelRatioOf(context))
-                    .round(),
-                placeholder: Container(
-                  color: AppColors.divider,
-                  child: const Center(child: CircularProgressIndicator()),
-                ),
-                fallback: _posterUnavailable(),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            width: double.infinity,
+            height: 220,
+            child: SafeImageHelper.buildImage(
+              source: context.watch<SchoolConfigService>().posterDisplaySource,
+              fit: BoxFit.cover,
+              cacheWidth:
+                  (MediaQuery.sizeOf(context).width *
+                          MediaQuery.devicePixelRatioOf(context))
+                      .round(),
+              cacheHeight: (220 * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+              placeholder: Container(
+                color: AppColors.divider,
+                child: const Center(child: CircularProgressIndicator()),
               ),
+              fallback: _posterUnavailable(),
             ),
           ),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 16)),
         SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: FutureBuilder<SchoolInfo>(
-              future: DummyDataService.getSchoolInfo(),
-              builder: (context, snapshot) {
-                final info = snapshot.data;
-                final config = context.watch<SchoolConfigService>();
-                final isLoggedIn = context.watch<AppState>().isLoggedIn;
-                final displayName = config.schoolName.isNotEmpty
-                    ? config.schoolName
-                    : (info?.name ?? '');
-                final displayQuote = config.quote.isNotEmpty
-                    ? config.quote
-                    : (info?.quote ?? '');
-                final displayWelcome = config.welcome.isNotEmpty
-                    ? config.welcome
-                    : '';
-                final website = config.websiteUrl.isNotEmpty
-                    ? config.websiteUrl
-                    : (info?.websiteUrl ?? '');
+          child: FutureBuilder<SchoolInfo>(
+            future: DummyDataService.getSchoolInfo(),
+            builder: (context, snapshot) {
+              final info = snapshot.data;
+              final config = context.watch<SchoolConfigService>();
+              final isLoggedIn = context.watch<AppState>().isLoggedIn;
+              final displayName = config.schoolName.isNotEmpty
+                  ? config.schoolName
+                  : (info?.name ?? '');
+              final displayQuote = config.quote.isNotEmpty
+                  ? config.quote
+                  : (info?.quote ?? '');
+              final displayWelcome = config.welcome.isNotEmpty
+                  ? config.welcome
+                  : '';
+              final website = config.websiteUrl.isNotEmpty
+                  ? config.websiteUrl
+                  : (info?.websiteUrl ?? '');
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (displayName.trim().isNotEmpty) ...[
-                      Text(
-                        displayName,
-                        style: AppTextStyles.sectionTitle,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (displayQuote.trim().isNotEmpty) ...[
-                      Text(
-                        displayQuote,
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          color: const Color(0xFF616161),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (displayName.trim().isNotEmpty) ...[
+                          Text(
+                            displayName,
+                            style: AppTextStyles.sectionTitle,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                        if (displayQuote.trim().isNotEmpty) ...[
+                          Text(
+                            displayQuote,
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              color: const Color(0xFF616161),
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 3,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                      ],
+                    ),
+                  ),
+                  ImportantNewsMarquee(
+                    items: config.runningItems
+                        .map((item) => NewsItem(title: item, description: ''))
+                        .toList(),
+                    height: 30,
+                    horizontalPadding: 0,
+                    seamlessLoop: true,
+                    isLoading: config.isRunningContentLoading,
+                    hasError: config.hasRunningContentLoadError,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (displayWelcome.trim().isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Text(
+                            displayWelcome,
+                            style: AppTextStyles.subtitle,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                        if (!isLoggedIn) ...[
+                          const SizedBox(height: 12),
+                          PrimaryButton(
+                            label: 'Sign In',
+                            onPressed: () =>
+                                context.read<AppState>().setBottomNavIndex(4),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        SecondaryButton(
+                          label: 'School Website',
+                          onPressed: website.isNotEmpty
+                              ? () => _openWebsite(website)
+                              : null,
                         ),
-                        textAlign: TextAlign.center,
-                        maxLines: 3,
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    ImportantNewsMarquee(
-                      items: config.runningItems
-                          .map((item) => NewsItem(title: item, description: ''))
-                          .toList(),
-                      height: 30,
-                      isLoading: config.isRunningContentLoading,
-                      hasError: config.hasRunningContentLoadError,
+                      ],
                     ),
-                    if (displayWelcome.trim().isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        displayWelcome,
-                        style: AppTextStyles.subtitle,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                    if (!isLoggedIn) ...[
-                      const SizedBox(height: 12),
-                      PrimaryButton(
-                        label: 'Sign In',
-                        onPressed: () =>
-                            context.read<AppState>().setBottomNavIndex(4),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    SecondaryButton(
-                      label: 'School Website',
-                      onPressed: website.isNotEmpty
-                          ? () => _openWebsite(website)
-                          : null,
-                    ),
-                  ],
-                );
-              },
-            ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 18)),

@@ -90,11 +90,9 @@ class SplashScreenModel {
       quote: json['quote']?.toString() ?? '',
       image: json['image']?.toString() ?? '',
       sinceYear: json['sinceYear']?.toString() ?? '',
-      imageScale: double.tryParse(json['imageScale']?.toString() ?? '') ?? 1.0,
-      imageOffsetX:
-          double.tryParse(json['imageOffsetX']?.toString() ?? '') ?? 0.0,
-      imageOffsetY:
-          double.tryParse(json['imageOffsetY']?.toString() ?? '') ?? 0.0,
+      imageScale: _parseFiniteDouble(json['imageScale'], 1.0),
+      imageOffsetX: _parseFiniteDouble(json['imageOffsetX'], 0.0),
+      imageOffsetY: _parseFiniteDouble(json['imageOffsetY'], 0.0),
       enabled: json['enabled'] is bool ? json['enabled'] as bool : true,
     );
   }
@@ -110,6 +108,11 @@ class SplashScreenModel {
     'imageOffsetY': imageOffsetY,
     'enabled': enabled,
   };
+
+  static double _parseFiniteDouble(Object? value, double fallback) {
+    final parsed = double.tryParse(value?.toString() ?? '');
+    return parsed != null && parsed.isFinite ? parsed : fallback;
+  }
 }
 
 class SchoolSettingsModel {

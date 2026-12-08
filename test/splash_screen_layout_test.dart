@@ -9,8 +9,40 @@ import 'package:school_app/screens/splash/splash_screen.dart';
 import 'package:school_app/services/app_state.dart';
 import 'package:school_app/services/splash_config_service.dart';
 import 'package:school_app/theme/app_colors.dart';
+import 'package:school_app/widgets/splash_branding_content.dart';
 
 void main() {
+  testWidgets('splash transforms stay finite for invalid configured values', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SplashBrandingContent(
+            title: 'School',
+            subtitle: '',
+            since: '',
+            quote: '',
+            image: null,
+            imageScale: double.nan,
+            imageOffsetX: double.infinity,
+            imageOffsetY: double.negativeInfinity,
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    final transforms = tester.widgetList<Transform>(find.byType(Transform));
+    expect(transforms.length, greaterThanOrEqualTo(2));
+    for (final transform in transforms) {
+      expect(
+        transform.transform.storage.every((value) => value.isFinite),
+        isTrue,
+      );
+    }
+  });
+
   testWidgets('SchoolApp renders splash then reaches language selection', (
     tester,
   ) async {

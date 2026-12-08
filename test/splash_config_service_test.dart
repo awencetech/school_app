@@ -31,8 +31,32 @@ class _MemorySplashRepository extends MainPageInfoRepository {
   }
 }
 
+class _UnavailableSplashRepository extends _MemorySplashRepository {
+  @override
+  Future<MainPageInfo> getMainPageInfo() async {
+    throw StateError('Server unavailable');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('invalid cached transforms fall back to finite values', () async {
+    SharedPreferences.setMockInitialValues({
+      'splash_image_scale': 'NaN',
+      'splash_image_offset_x': 'Infinity',
+      'splash_image_offset_y': '-Infinity',
+    });
+    final service = SplashConfigService(
+      repository: _UnavailableSplashRepository(),
+    );
+    await service.initialization;
+    addTearDown(service.dispose);
+
+    expect(service.imageScale, 1.0);
+    expect(service.imageOffsetX, 0.0);
+    expect(service.imageOffsetY, 0.0);
+  });
 
   testWidgets('splash editor rejects invalid optional Since year', (
     tester,

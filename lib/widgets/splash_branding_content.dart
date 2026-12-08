@@ -36,6 +36,11 @@ class SplashBrandingContent extends StatelessWidget {
         final imageSize = (availableWidth * 0.36)
             .clamp(120.0, 140.0)
             .toDouble();
+        final safeImageScale = !imageScale.isFinite || imageScale.abs() < 0.01
+            ? 1.0
+            : imageScale.clamp(-1000.0, 1000.0).toDouble();
+        final safeOffsetX = _safeOffset(imageOffsetX);
+        final safeOffsetY = _safeOffset(imageOffsetY);
         final trimmedSince = since.trim();
         final trimmedSubtitle = subtitle.trim();
         final trimmedQuote = quote.trim();
@@ -49,9 +54,9 @@ class SplashBrandingContent extends StatelessWidget {
               height: imageSize,
               child: ClipOval(
                 child: Transform.translate(
-                  offset: Offset(imageOffsetX * 40, imageOffsetY * 40),
+                  offset: Offset(safeOffsetX, safeOffsetY),
                   child: Transform.scale(
-                    scale: imageScale,
+                    scale: safeImageScale,
                     child: SizedBox.expand(child: _buildImage()),
                   ),
                 ),
@@ -104,6 +109,11 @@ class SplashBrandingContent extends StatelessWidget {
         );
       },
     );
+  }
+
+  double _safeOffset(double value) {
+    if (!value.isFinite) return 0;
+    return value.clamp(-1000000.0, 1000000.0) * 40;
   }
 
   Widget _buildImage() {

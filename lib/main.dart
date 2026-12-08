@@ -10,7 +10,13 @@ Future<void> main() async {
   runZonedGuarded(
     () {
       WidgetsFlutterBinding.ensureInitialized();
-      ErrorWidget.builder = (_) => const _StartupErrorScreen();
+      ErrorWidget.builder = (details) {
+        debugPrint(
+          'FLUTTER WIDGET BUILD ERROR: ${details.exceptionAsString()}',
+        );
+        debugPrintStack(stackTrace: details.stack);
+        return const _StartupErrorScreen();
+      };
 
       runApp(const SchoolApp());
       unawaited(_initializeFirebase());

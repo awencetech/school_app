@@ -100,4 +100,16 @@ void main() {
       expect(info.gradePage.grade10.students, isEmpty);
     },
   );
+
+  test('splash transform values reject non-finite JSON numbers', () {
+    final splash = SplashScreenModel.fromJson({
+      'imageScale': 'NaN',
+      'imageOffsetX': 'Infinity',
+      'imageOffsetY': '-Infinity',
+    });
+
+    expect(splash.imageScale, 1.0);
+    expect(splash.imageOffsetX, 0.0);
+    expect(splash.imageOffsetY, 0.0);
+  });
 }

@@ -57,15 +57,9 @@ class SplashConfigService extends ChangeNotifier {
     if (s != null && s.isNotEmpty) subtitle = s;
     if (y != null) since = y;
     if (q != null && q.isNotEmpty) quote = q;
-    if (scale != null && scale.isNotEmpty) {
-      imageScale = double.tryParse(scale) ?? imageScale;
-    }
-    if (offX != null && offX.isNotEmpty) {
-      imageOffsetX = double.tryParse(offX) ?? imageOffsetX;
-    }
-    if (offY != null && offY.isNotEmpty) {
-      imageOffsetY = double.tryParse(offY) ?? imageOffsetY;
-    }
+    imageScale = _parseFiniteDouble(scale, imageScale);
+    imageOffsetX = _parseFiniteDouble(offX, imageOffsetX);
+    imageOffsetY = _parseFiniteDouble(offY, imageOffsetY);
 
     notifyListeners();
 
@@ -174,9 +168,9 @@ class SplashConfigService extends ChangeNotifier {
         }
       }
       var newImage = imageBase64 ?? this.imageBase64 ?? '';
-      final newImageScale = imageScale ?? this.imageScale;
-      final newImageOffsetX = imageOffsetX ?? this.imageOffsetX;
-      final newImageOffsetY = imageOffsetY ?? this.imageOffsetY;
+      final newImageScale = _finiteOr(imageScale ?? this.imageScale, 1.0);
+      final newImageOffsetX = _finiteOr(imageOffsetX ?? this.imageOffsetX, 0.0);
+      final newImageOffsetY = _finiteOr(imageOffsetY ?? this.imageOffsetY, 0.0);
 
       // If image looks like base64 (not a URL), upload it first so DB stores a reachable URL.
       if (newImage.isNotEmpty && !newImage.startsWith('http')) {
@@ -252,4 +246,12 @@ class SplashConfigService extends ChangeNotifier {
       return false;
     }
   }
+
+  static double _parseFiniteDouble(String? value, double fallback) {
+    final parsed = double.tryParse(value ?? '');
+    return parsed == null || !parsed.isFinite ? fallback : parsed;
+  }
+
+  static double _finiteOr(double value, double fallback) =>
+      value.isFinite ? value : fallback;
 }

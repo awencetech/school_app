@@ -14,6 +14,7 @@ import 'package:school_app/generated/l10n/app_localizations.dart';
 import 'package:school_app/models/group.dart';
 import 'package:school_app/models/language_option.dart';
 import 'package:school_app/models/management_member.dart';
+import 'package:school_app/models/news_item.dart';
 import 'package:school_app/models/staff_handbook.dart';
 import 'package:school_app/models/topper_entry.dart';
 import 'package:school_app/routes/app_routes.dart';
@@ -35,6 +36,9 @@ import 'package:school_app/services/app_state.dart';
 import 'package:school_app/services/school_config_service.dart';
 import 'package:school_app/services/staff_handbook_service.dart';
 import 'package:school_app/services/student_service.dart';
+import 'package:school_app/theme/app_text_styles.dart';
+import 'package:school_app/widgets/appbar/custom_app_bar.dart';
+import 'package:school_app/widgets/cards/important_news_marquee.dart';
 import 'package:school_app/widgets/cards/staff_profile_card.dart';
 import 'package:school_app/widgets/important_news_ticker.dart';
 import 'package:school_app/widgets/navigation/app_bottom_navigation.dart';
@@ -749,6 +753,100 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sign In'), findsNothing);
+  });
+
+  testWidgets('Home poster touches the app bar and announcement spans width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final appState = AppState();
+    await appState.initialization;
+    addTearDown(appState.dispose);
+    final config = _HomeContentTestSchoolConfigService(const []);
+    addTearDown(config.dispose);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<AppState>.value(value: appState),
+          ChangeNotifierProvider<SchoolConfigService>.value(value: config),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            appBar: CustomAppBar(title: 'MMHSS'),
+            body: HomeScreen(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final appBarRect = tester.getRect(find.byType(AppBar));
+    final poster = find.byWidgetPredicate(
+      (widget) =>
+          widget is SizedBox &&
+          widget.width == double.infinity &&
+          widget.height == 220,
+    );
+    expect(tester.getRect(poster).top, appBarRect.bottom);
+
+    final marqueeFinder = find.byType(ImportantNewsMarquee);
+    final marquee = tester.widget<ImportantNewsMarquee>(marqueeFinder);
+    expect(marquee.horizontalPadding, 0);
+    expect(marquee.seamlessLoop, isTrue);
+    expect(tester.getRect(marqueeFinder).left, 0);
+    expect(tester.getRect(marqueeFinder).right, 360);
+  });
+
+  testWidgets('Home announcement wraps at one complete text cycle', (
+    tester,
+  ) async {
+    const title = 'School announcement';
+    const speed = 80.0;
+    const width = 240.0;
+    tester.view.physicalSize = const Size(width, 120);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final textPainter = TextPainter(
+      text: TextSpan(text: title, style: AppTextStyles.subtitle),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final loopExtent = textPainter.width + 14;
+    textPainter.dispose();
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SizedBox(
+          width: width,
+          child: ImportantNewsMarquee(
+            items: [NewsItem(title: title, description: '')],
+            height: 30,
+            pixelsPerSecond: speed,
+            horizontalPadding: 0,
+            seamlessLoop: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(
+      Duration(milliseconds: (loopExtent * 2.4 / speed * 1000).round()),
+    );
+
+    final scrollable = tester.state<ScrollableState>(
+      find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(scrollable.position.pixels, lessThan(loopExtent));
   });
 
   testWidgets('Home content wraps long headings and descriptions on mobile', (

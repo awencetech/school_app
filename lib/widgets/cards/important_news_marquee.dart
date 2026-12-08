@@ -13,6 +13,8 @@ class ImportantNewsMarquee extends StatefulWidget {
     required this.items,
     this.pixelsPerSecond = 48,
     this.height = 54,
+    this.horizontalPadding = 14,
+    this.seamlessLoop = false,
     this.isLoading = false,
     this.hasError = false,
   });
@@ -20,6 +22,8 @@ class ImportantNewsMarquee extends StatefulWidget {
   final List<NewsItem> items;
   final double pixelsPerSecond;
   final double height;
+  final double horizontalPadding;
+  final bool seamlessLoop;
   final bool isLoading;
   final bool hasError;
 
@@ -31,6 +35,7 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
   final ScrollController _controller = ScrollController();
   Timer? _timer;
   DateTime? _lastTick;
+  double? _loopExtent;
 
   @override
   void initState() {
@@ -42,7 +47,8 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
   void didUpdateWidget(covariant ImportantNewsMarquee oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.items.length != widget.items.length ||
-        oldWidget.pixelsPerSecond != widget.pixelsPerSecond) {
+        oldWidget.pixelsPerSecond != widget.pixelsPerSecond ||
+        oldWidget.seamlessLoop != widget.seamlessLoop) {
       _restart();
     }
   }
@@ -76,7 +82,14 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
         final max = _controller.position.maxScrollExtent;
         if (max <= 0) return;
 
-        if (next >= max) {
+        final loopExtent = _loopExtent;
+        if (widget.seamlessLoop &&
+            loopExtent != null &&
+            loopExtent.isFinite &&
+            loopExtent > 0 &&
+            loopExtent <= max) {
+          _controller.jumpTo(next % loopExtent);
+        } else if (next >= max) {
           _controller.jumpTo(0);
         } else {
           _controller.jumpTo(next);
@@ -105,7 +118,7 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
     if (widget.items.isEmpty) {
       return Container(
         height: widget.height,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: EdgeInsets.symmetric(horizontal: widget.horizontalPadding),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: const Color(0xFFF4F4F4),
@@ -125,6 +138,17 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
         ),
       );
     }
+
+    final loopExtent = widget.seamlessLoop ? _measureLoopExtent(context) : null;
+    _loopExtent = loopExtent;
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final repeatCount =
+        loopExtent != null &&
+            loopExtent.isFinite &&
+            loopExtent > 0 &&
+            viewportWidth.isFinite
+        ? ((viewportWidth / loopExtent).ceil() + 2).clamp(20, 1000000).toInt()
+        : 20;
 
     return SizedBox(
       height: widget.height,
@@ -146,7 +170,10 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
               controller: _controller,
               scrollDirection: Axis.horizontal,
               physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              padding: EdgeInsets.symmetric(
+                horizontal: widget.horizontalPadding,
+                vertical: 4,
+              ),
               itemBuilder: (context, index) {
                 final item = widget.items[index % widget.items.length];
                 return Center(
@@ -172,11 +199,30 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
                   ),
                 );
               },
-              itemCount: widget.items.length * 20,
+              itemCount: widget.items.length * repeatCount,
             ),
           ),
         ),
       ),
     );
+  }
+
+  double _measureLoopExtent(BuildContext context) {
+    final textDirection = Directionality.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+    var extent = widget.items.length * 14.0;
+
+    for (final item in widget.items) {
+      final painter = TextPainter(
+        text: TextSpan(text: item.title, style: AppTextStyles.subtitle),
+        maxLines: 1,
+        textDirection: textDirection,
+        textScaler: textScaler,
+      )..layout();
+      extent += painter.width;
+      painter.dispose();
+    }
+
+    return extent;
   }
 }

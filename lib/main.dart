@@ -6,14 +6,13 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'firebase_options.dart';
 
+void installStartupErrorHandlers() {
+  FlutterError.onError = FlutterError.presentError;
+  ErrorWidget.builder = (_) => const _StartupErrorScreen();
+}
+
 Future<void> main() async {
-  // Set up global error handling to prevent app crashes from unhandled exceptions
-  FlutterError.onError = (FlutterErrorDetails details) {
-    debugPrintStack(
-      label: 'FLUTTER ERROR: ${details.exception}',
-      stackTrace: details.stack,
-    );
-  };
+  installStartupErrorHandlers();
 
   runZonedGuarded(
     () {
@@ -40,5 +39,52 @@ Future<void> _initializeFirebase() async {
   } catch (error, stackTrace) {
     debugPrint('FIREBASE INITIALIZATION ERROR: ${error.runtimeType}: $error');
     debugPrintStack(stackTrace: stackTrace);
+  }
+}
+
+class _StartupErrorScreen extends StatelessWidget {
+  const _StartupErrorScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.error_outline,
+                    color: Colors.redAccent,
+                    size: 48,
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    "We couldn't start the app",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Please try again. Your saved sign-in is unchanged.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton.icon(
+                    onPressed: () => runApp(const SchoolApp()),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

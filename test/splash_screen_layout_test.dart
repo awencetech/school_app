@@ -2,13 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:school_app/app.dart';
 import 'package:school_app/routes/app_routes.dart';
+import 'package:school_app/screens/language/language_selection_screen.dart';
 import 'package:school_app/screens/splash/splash_screen.dart';
 import 'package:school_app/services/app_state.dart';
 import 'package:school_app/services/splash_config_service.dart';
 import 'package:school_app/theme/app_colors.dart';
 
 void main() {
+  testWidgets('SchoolApp renders splash then reaches language selection', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const SchoolApp());
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(SplashScreen), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LanguageSelectionScreen), findsOneWidget);
+  });
+
   testWidgets('splash content adapts without overflow across screen sizes', (
     tester,
   ) async {

@@ -196,49 +196,66 @@ class SchoolConfigService extends ChangeNotifier {
     if (name != null && name.isNotEmpty) schoolName = name;
     if (quoteValue != null && quoteValue.isNotEmpty) quote = quoteValue;
     if (welcomeValue != null) _welcome = welcomeValue;
-    if (websiteValue != null && websiteValue.isNotEmpty)
+    if (websiteValue != null && websiteValue.isNotEmpty) {
       websiteUrl = websiteValue;
+    }
     if (mottoValue != null && mottoValue.isNotEmpty) schoolMotto = mottoValue;
     if (sinceValue != null && sinceValue.isNotEmpty) sinceYear = sinceValue;
     if (logo != null && logo.isNotEmpty) logoBase64 = logo;
     if (banner != null && banner.isNotEmpty) bannerBase64 = banner;
-    if (gradePageBanner != null && gradePageBanner.isNotEmpty)
+    if (gradePageBanner != null && gradePageBanner.isNotEmpty) {
       gradePageBannerBase64 = gradePageBanner;
-    if (founderPhoto != null && founderPhoto.isNotEmpty)
+    }
+    if (founderPhoto != null && founderPhoto.isNotEmpty) {
       founderPhotoBase64 = founderPhoto;
-    if (founderNameValue != null && founderNameValue.isNotEmpty)
+    }
+    if (founderNameValue != null && founderNameValue.isNotEmpty) {
       founderName = founderNameValue;
-    if (founderDesignationValue != null && founderDesignationValue.isNotEmpty)
+    }
+    if (founderDesignationValue != null && founderDesignationValue.isNotEmpty) {
       founderDesignation = founderDesignationValue;
-    if (founderVisionTitleValue != null && founderVisionTitleValue.isNotEmpty)
+    }
+    if (founderVisionTitleValue != null && founderVisionTitleValue.isNotEmpty) {
       founderVisionTitle = founderVisionTitleValue;
-    if (founderVisionDescValue != null && founderVisionDescValue.isNotEmpty)
+    }
+    if (founderVisionDescValue != null && founderVisionDescValue.isNotEmpty) {
       founderVisionDescription = founderVisionDescValue;
-    if (secretaryPhoto != null && secretaryPhoto.isNotEmpty)
+    }
+    if (secretaryPhoto != null && secretaryPhoto.isNotEmpty) {
       secretaryPhotoBase64 = secretaryPhoto;
-    if (secretaryNameValue != null && secretaryNameValue.isNotEmpty)
+    }
+    if (secretaryNameValue != null && secretaryNameValue.isNotEmpty) {
       secretaryName = secretaryNameValue;
+    }
     if (secretaryDesignationValue != null &&
-        secretaryDesignationValue.isNotEmpty)
+        secretaryDesignationValue.isNotEmpty) {
       secretaryDesignation = secretaryDesignationValue;
+    }
     if (secretaryWelcomeTitleValue != null &&
-        secretaryWelcomeTitleValue.isNotEmpty)
+        secretaryWelcomeTitleValue.isNotEmpty) {
       secretaryWelcomeTitle = secretaryWelcomeTitleValue;
+    }
     if (secretaryWelcomeMessageValue != null &&
-        secretaryWelcomeMessageValue.isNotEmpty)
+        secretaryWelcomeMessageValue.isNotEmpty) {
       secretaryWelcomeMessage = secretaryWelcomeMessageValue;
-    if (headmasterPhoto != null && headmasterPhoto.isNotEmpty)
+    }
+    if (headmasterPhoto != null && headmasterPhoto.isNotEmpty) {
       headmasterPhotoBase64 = headmasterPhoto;
-    if (headmasterNameValue != null && headmasterNameValue.isNotEmpty)
+    }
+    if (headmasterNameValue != null && headmasterNameValue.isNotEmpty) {
       headmasterName = headmasterNameValue;
+    }
     if (headmasterDesignationValue != null &&
-        headmasterDesignationValue.isNotEmpty)
+        headmasterDesignationValue.isNotEmpty) {
       headmasterDesignation = headmasterDesignationValue;
+    }
     if (headmasterMessageTitleValue != null &&
-        headmasterMessageTitleValue.isNotEmpty)
+        headmasterMessageTitleValue.isNotEmpty) {
       headmasterMessageTitle = headmasterMessageTitleValue;
-    if (headmasterMessageValue != null && headmasterMessageValue.isNotEmpty)
+    }
+    if (headmasterMessageValue != null && headmasterMessageValue.isNotEmpty) {
       headmasterMessage = headmasterMessageValue;
+    }
     if (managementMembersJson != null && managementMembersJson.isNotEmpty) {
       managementMembers = _decodeMembers(managementMembersJson);
     }
@@ -250,21 +267,28 @@ class SchoolConfigService extends ChangeNotifier {
     }
     if (addressValue != null && addressValue.isNotEmpty) address = addressValue;
     if (phoneValue != null && phoneValue.isNotEmpty) phoneNumber = phoneValue;
-    if (alternatePhoneValue != null && alternatePhoneValue.isNotEmpty)
+    if (alternatePhoneValue != null && alternatePhoneValue.isNotEmpty) {
       alternatePhone = alternatePhoneValue;
+    }
     if (emailValue != null && emailValue.isNotEmpty) contactEmail = emailValue;
-    if (googleMapValue != null && googleMapValue.isNotEmpty)
+    if (googleMapValue != null && googleMapValue.isNotEmpty) {
       googleMapLink = googleMapValue;
-    if (facebookValue != null && facebookValue.isNotEmpty)
+    }
+    if (facebookValue != null && facebookValue.isNotEmpty) {
       facebookUrl = facebookValue;
-    if (instagramValue != null && instagramValue.isNotEmpty)
+    }
+    if (instagramValue != null && instagramValue.isNotEmpty) {
       instagramUrl = instagramValue;
-    if (youtubeValue != null && youtubeValue.isNotEmpty)
+    }
+    if (youtubeValue != null && youtubeValue.isNotEmpty) {
       youtubeUrl = youtubeValue;
-    if (twitterValue != null && twitterValue.isNotEmpty)
+    }
+    if (twitterValue != null && twitterValue.isNotEmpty) {
       twitterUrl = twitterValue;
-    if (linkedInValue != null && linkedInValue.isNotEmpty)
+    }
+    if (linkedInValue != null && linkedInValue.isNotEmpty) {
       linkedInUrl = linkedInValue;
+    }
     if (runningJson != null && runningJson.isNotEmpty) {
       try {
         final list = jsonDecode(runningJson) as List<dynamic>;

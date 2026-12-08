@@ -5,11 +5,16 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 
 import 'package:school_app/app.dart';
+import 'package:school_app/config/api_config.dart';
 import 'package:school_app/generated/l10n/app_localizations.dart';
 import 'package:school_app/models/group.dart';
 import 'package:school_app/models/language_option.dart';
@@ -33,6 +38,7 @@ import 'package:school_app/screens/school/school_screen.dart';
 import 'package:school_app/screens/staff/staff_handbook_page.dart';
 import 'package:school_app/screens/student/student_info_screen.dart';
 import 'package:school_app/services/app_state.dart';
+import 'package:school_app/services/main_page_info_repository.dart';
 import 'package:school_app/services/school_config_service.dart';
 import 'package:school_app/services/staff_handbook_service.dart';
 import 'package:school_app/services/student_service.dart';
@@ -103,6 +109,22 @@ class _FailingTestSchoolConfigService extends SchoolConfigService {
   }
 }
 
+class _MainPageInfoResponseService extends SchoolConfigService {
+  _MainPageInfoResponseService(
+    Map<String, dynamic> response, {
+    http.Client? client,
+  }) : super(
+         repository: MainPageInfoRepository(
+           baseUrl: ApiConfig.baseUrl,
+           client:
+               client ??
+               MockClient(
+                 (_) async => http.Response(jsonEncode(response), 200),
+               ),
+         ),
+       );
+}
+
 class _TestStudentService extends StudentService {
   @override
   Future<List<StudentRecord>> getStudents() async => [];
@@ -128,21 +150,214 @@ void main() {
   testWidgets('AchievementsScreen renders with school configuration', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(_withSchoolConfig(const AchievementsScreen()));
-    await tester.pump();
+    await tester.pumpWidget(
+      _withSchoolConfig(
+        const AchievementsScreen(),
+        config: _MainPageInfoResponseService({}),
+      ),
+    );
+    await tester.pumpAndSettle();
 
     expect(find.text('Grade X'), findsOneWidget);
     expect(find.text('Grade XII'), findsOneWidget);
     expect(find.text('Sports Achievements'), findsOneWidget);
     expect(
-      find.text(
-        'Unable to load achievements. Check your connection and try again.',
-      ),
+      find.text('Grade achievement data is currently unavailable.'),
       findsOneWidget,
     );
     expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
     expect(find.text('No Grade X toppers added yet.'), findsNothing);
   });
+
+  testWidgets('AchievementsScreen displays records returned by the API', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      _withSchoolConfig(
+        const AchievementsScreen(),
+        config: _MainPageInfoResponseService({
+          'gradePage': {
+            'grade10': {
+              'students': [
+                {'studentName': 'Grade X Student', 'marks': '95%'},
+              ],
+            },
+            'grade12': {
+              'students': [
+                {'studentName': 'Grade XII Student', 'marks': '96%'},
+              ],
+            },
+            'sportsAchievements': [
+              {
+                'studentName': 'Sports Student',
+                'achievementDescription': 'Won a medal',
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Grade X Student'), findsOneWidget);
+    expect(find.text('Grade XII Student'), findsOneWidget);
+    expect(find.text('Sports Student'), findsOneWidget);
+    expect(find.text('Won a medal'), findsOneWidget);
+    expect(find.text('No Grade X toppers added yet.'), findsNothing);
+    expect(find.text('No Grade XII toppers added yet.'), findsNothing);
+    expect(find.text('No sports achievements added yet.'), findsNothing);
+  });
+
+  testWidgets(
+    'AchievementsScreen shows empty states only for an empty grade page',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _withSchoolConfig(
+          const AchievementsScreen(),
+          config: _MainPageInfoResponseService({
+            'gradePage': {
+              'grade10': {'students': []},
+              'grade12': {'students': []},
+              'sportsAchievements': [],
+            },
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('No Grade X toppers added yet.'), findsOneWidget);
+      expect(find.text('No Grade XII toppers added yet.'), findsOneWidget);
+      expect(find.text('No sports achievements added yet.'), findsOneWidget);
+      expect(
+        find.text('Grade achievement data is currently unavailable.'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('Retry reloads grade data using the signed-in account', (
+    WidgetTester tester,
+  ) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('auth_user_token', 'admin-token');
+    var requestCount = 0;
+    var requestPath = '';
+    var authorizationHeader = '';
+    final service = _MainPageInfoResponseService(
+      {},
+      client: MockClient((request) async {
+        requestPath = request.url.path;
+        authorizationHeader = request.headers['authorization'] ?? '';
+        requestCount++;
+        if (requestCount == 1) {
+          return http.Response('{}', 200);
+        }
+        return http.Response(
+          jsonEncode({
+            'gradePage': {
+              'grade10': {
+                'students': [
+                  {'studentName': 'Reloaded Student', 'marks': '97%'},
+                ],
+              },
+              'grade12': {'students': []},
+              'sportsAchievements': [],
+            },
+          }),
+          200,
+        );
+      }),
+    );
+
+    await tester.pumpWidget(
+      _withSchoolConfig(const AchievementsScreen(), config: service),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Grade achievement data is currently unavailable.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.pumpAndSettle();
+
+    expect(requestPath, '/api/mainpage-info');
+    expect(authorizationHeader, 'Bearer admin-token');
+    expect(requestCount, 2);
+    expect(find.text('Reloaded Student'), findsOneWidget);
+    expect(
+      find.text('Grade achievement data is currently unavailable.'),
+      findsNothing,
+    );
+  });
+
+  testWidgets('StaffProfileCard contains the full photo without a blue strip', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: StaffProfileCard(
+            image:
+                'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=',
+            name: 'Member',
+            designation: '',
+            heading: '',
+            description: '',
+            imageOnLeft: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final image = tester.widget<Image>(find.byType(Image).first);
+    expect(image.fit, BoxFit.contain);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Container && widget.color == const Color(0xFF2F66D5),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'SchoolScreen displays member records returned by the API in order',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _withSchoolConfig(
+          const SchoolScreen(),
+          config: _MainPageInfoResponseService({
+            'schoolContent': {
+              'members': [
+                {
+                  'name': 'Second Member',
+                  'designation': 'Teacher',
+                  'photo': '',
+                  'order': 2,
+                },
+                {
+                  'name': 'First Member',
+                  'designation': 'Principal',
+                  'photo': '',
+                  'order': 1,
+                },
+              ],
+            },
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('First Member'), findsOneWidget);
+      expect(find.text('Second Member'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('First Member')).dy,
+        lessThan(tester.getTopLeft(find.text('Second Member')).dy),
+      );
+    },
+  );
 
   testWidgets('GradeContentManagementScreen uses a two-column grid on mobile', (
     WidgetTester tester,
@@ -473,7 +688,7 @@ void main() {
     expect(secretaryPhotoTopLeft.dx, greaterThan(founderPhotoTopLeft.dx));
     expect(headmasterPhotoTopLeft.dy, greaterThan(founderPhotoTopLeft.dy));
     expect(find.text('Name not provided'), findsNothing);
-    final editFounder = find.byTooltip('Edit Founder Details');
+    final editFounder = find.byTooltip('Edit Member Details').first;
     await tester.ensureVisible(editFounder);
     await tester.tap(editFounder);
     await tester.pumpAndSettle();
@@ -504,7 +719,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Test Founder'), findsOneWidget);
-      final viewFounder = find.byTooltip('View Founder Details');
+      final viewFounder = find.byTooltip('View Member Details').first;
       await tester.ensureVisible(viewFounder);
       await tester.tap(viewFounder);
       await tester.pumpAndSettle();
@@ -519,7 +734,7 @@ void main() {
       await tester.tap(find.byTooltip('Close details'));
       await tester.pumpAndSettle();
 
-      final editFounder = find.byTooltip('Edit Founder Details');
+      final editFounder = find.byTooltip('Edit Member Details').first;
       await tester.ensureVisible(editFounder);
       await tester.tap(editFounder);
       await tester.pumpAndSettle();
@@ -532,11 +747,11 @@ void main() {
       await tester.tap(cancelEdit);
       await tester.pumpAndSettle();
 
-      final deleteFounder = find.byTooltip('Delete Founder Details');
+      final deleteFounder = find.byTooltip('Delete Member Details').first;
       await tester.ensureVisible(deleteFounder);
       await tester.tap(deleteFounder);
       await tester.pumpAndSettle();
-      expect(find.text('Delete Founder Details?'), findsOneWidget);
+      expect(find.text('Delete Member Details?'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await tester.pumpAndSettle();
 

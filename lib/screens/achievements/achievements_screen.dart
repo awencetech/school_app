@@ -51,13 +51,15 @@ class _AchievementsBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(
               children: [
-                const Text(
-                  'Unable to load achievements. Check your connection and try again.',
+                Text(
+                  config.isGradePageUnavailable
+                      ? 'Grade achievement data is currently unavailable.'
+                      : 'Unable to load achievements. Check your connection and try again.',
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
                 TextButton.icon(
-                  onPressed: config.retryRemoteLoad,
+                  onPressed: config.retryAchievementsLoad,
                   icon: const Icon(Icons.refresh),
                   label: const Text('Retry'),
                 ),

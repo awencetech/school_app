@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -13,6 +14,20 @@ import '../../widgets/admin_bottom_nav.dart';
 import '../../routes/app_routes.dart';
 
 enum _FixedLeader { founder, secretary, headmaster }
+
+class _LeadershipGridEntry {
+  const _LeadershipGridEntry({
+    required this.order,
+    required this.sequence,
+    this.fixedLeader,
+    this.managementIndex,
+  });
+
+  final int order;
+  final int sequence;
+  final _FixedLeader? fixedLeader;
+  final int? managementIndex;
+}
 
 class SchoolContentManagementScreen extends StatefulWidget {
   const SchoolContentManagementScreen({super.key});
@@ -47,11 +62,21 @@ class _SchoolContentManagementScreenState
       TextEditingController();
   final TextEditingController _headmasterMessageController =
       TextEditingController();
+  final TextEditingController _memberNameController = TextEditingController();
+  final TextEditingController _memberDesignationController =
+      TextEditingController();
+  final TextEditingController _memberTitleController = TextEditingController();
+  final TextEditingController _memberDescriptionController =
+      TextEditingController();
+  final TextEditingController _memberOrderController = TextEditingController();
 
   late final SchoolConfigService _config;
   String? _founderPhotoBase64;
   String? _secretaryPhotoBase64;
   String? _headmasterPhotoBase64;
+  int _founderOrder = 0;
+  int _secretaryOrder = 0;
+  int _headmasterOrder = 0;
   List<ManagementMember> _managementMembers = [];
   bool _hasUserEdited = false;
   bool _isSyncing = false;
@@ -80,6 +105,11 @@ class _SchoolContentManagementScreenState
     _headmasterDesignationController.dispose();
     _headmasterMessageTitleController.dispose();
     _headmasterMessageController.dispose();
+    _memberNameController.dispose();
+    _memberDesignationController.dispose();
+    _memberTitleController.dispose();
+    _memberDescriptionController.dispose();
+    _memberOrderController.dispose();
     super.dispose();
   }
 
@@ -124,6 +154,9 @@ class _SchoolContentManagementScreenState
     _founderPhotoBase64 = _config.founderPhotoBase64;
     _secretaryPhotoBase64 = _config.secretaryPhotoBase64;
     _headmasterPhotoBase64 = _config.headmasterPhotoBase64;
+    _founderOrder = _config.founderOrder;
+    _secretaryOrder = _config.secretaryOrder;
+    _headmasterOrder = _config.headmasterOrder;
     _managementMembers = List<ManagementMember>.from(_config.managementMembers);
     _isSyncing = false;
     setState(() {});
@@ -147,6 +180,7 @@ class _SchoolContentManagementScreenState
           designation: _founderDesignationController.text,
           title: _founderVisionTitleController.text,
           description: _founderVisionDescriptionController.text,
+          order: _founderOrder,
         );
       case _FixedLeader.secretary:
         return ManagementMember(
@@ -156,6 +190,7 @@ class _SchoolContentManagementScreenState
           designation: _secretaryDesignationController.text,
           title: _secretaryWelcomeTitleController.text,
           description: _secretaryWelcomeMessageController.text,
+          order: _secretaryOrder,
         );
       case _FixedLeader.headmaster:
         return ManagementMember(
@@ -165,20 +200,12 @@ class _SchoolContentManagementScreenState
           designation: _headmasterDesignationController.text,
           title: _headmasterMessageTitleController.text,
           description: _headmasterMessageController.text,
+          order: _headmasterOrder,
         );
     }
   }
 
-  String _fixedLeaderTitle(_FixedLeader leader) {
-    switch (leader) {
-      case _FixedLeader.founder:
-        return 'Founder Details';
-      case _FixedLeader.secretary:
-        return 'Secretary Details';
-      case _FixedLeader.headmaster:
-        return 'Headmaster Details';
-    }
-  }
+  String _fixedLeaderTitle() => 'Member Details';
 
   void _applyFixedLeader(_FixedLeader leader, ManagementMember member) {
     switch (leader) {
@@ -188,26 +215,112 @@ class _SchoolContentManagementScreenState
         _founderDesignationController.text = member.designation;
         _founderVisionTitleController.text = member.title;
         _founderVisionDescriptionController.text = member.description;
+        _founderOrder = member.order;
       case _FixedLeader.secretary:
         _secretaryPhotoBase64 = member.photoBase64;
         _secretaryNameController.text = member.name;
         _secretaryDesignationController.text = member.designation;
         _secretaryWelcomeTitleController.text = member.title;
         _secretaryWelcomeMessageController.text = member.description;
+        _secretaryOrder = member.order;
       case _FixedLeader.headmaster:
         _headmasterPhotoBase64 = member.photoBase64;
         _headmasterNameController.text = member.name;
         _headmasterDesignationController.text = member.designation;
         _headmasterMessageTitleController.text = member.title;
         _headmasterMessageController.text = member.description;
+        _headmasterOrder = member.order;
     }
     _hasUserEdited = true;
+  }
+
+  bool _hasMemberContent(ManagementMember member) {
+    return member.order > 0 ||
+        member.photoBase64.isNotEmpty ||
+        member.name.trim().isNotEmpty ||
+        member.designation.trim().isNotEmpty ||
+        member.title.trim().isNotEmpty ||
+        member.description.trim().isNotEmpty;
+  }
+
+  Set<int> _usedDisplayOrders({String? excludingId}) {
+    final orders = <int>{};
+    for (final leader in _FixedLeader.values) {
+      final member = _fixedLeaderMember(leader);
+      if (member.id != excludingId &&
+          _hasMemberContent(member) &&
+          member.order > 0) {
+        orders.add(member.order);
+      }
+    }
+    for (final member in _managementMembers) {
+      if (member.id != excludingId && member.order > 0) {
+        orders.add(member.order);
+      }
+    }
+    return orders;
+  }
+
+  int _nextAvailableDisplayOrder({String? excludingId}) {
+    final usedOrders = _usedDisplayOrders(excludingId: excludingId);
+    var order = 1;
+    while (usedOrders.contains(order)) {
+      order++;
+    }
+    return order;
+  }
+
+  void _resolveOrderChange(ManagementMember? current, int newOrder) {
+    final oldOrder = current?.order ?? 0;
+    if (oldOrder == newOrder && current != null) return;
+    if (oldOrder < 1) {
+      for (final leader in _FixedLeader.values) {
+        final member = _fixedLeaderMember(leader);
+        if (member.order >= newOrder && member.order > 0) {
+          _setFixedLeaderOrder(leader, member.order + 1);
+        }
+      }
+      _managementMembers = _managementMembers
+          .map(
+            (member) => member.order >= newOrder
+                ? member.copyWith(order: member.order + 1)
+                : member,
+          )
+          .toList();
+    } else {
+      final currentId = current?.id;
+      for (final leader in _FixedLeader.values) {
+        final member = _fixedLeaderMember(leader);
+        if (member.id != currentId && member.order == newOrder) {
+          _setFixedLeaderOrder(leader, oldOrder);
+        }
+      }
+      _managementMembers = _managementMembers
+          .map(
+            (member) => member.id != currentId && member.order == newOrder
+                ? member.copyWith(order: oldOrder)
+                : member,
+          )
+          .toList();
+    }
+    _managementMembers.sort((left, right) => left.order.compareTo(right.order));
+  }
+
+  void _setFixedLeaderOrder(_FixedLeader leader, int order) {
+    switch (leader) {
+      case _FixedLeader.founder:
+        _founderOrder = order;
+      case _FixedLeader.secretary:
+        _secretaryOrder = order;
+      case _FixedLeader.headmaster:
+        _headmasterOrder = order;
+    }
   }
 
   Future<void> _editFixedLeader(_FixedLeader leader) async {
     await _showMemberDialog(
       member: _fixedLeaderMember(leader),
-      dialogTitle: 'Edit ${_fixedLeaderTitle(leader)}',
+      dialogTitle: 'Edit ${_fixedLeaderTitle()}',
       onSaved: (member) => _applyFixedLeader(leader, member),
     );
   }
@@ -236,7 +349,7 @@ class _SchoolContentManagementScreenState
   }
 
   Future<void> _deleteFixedLeader(_FixedLeader leader) async {
-    if (!await _confirmDelete(_fixedLeaderTitle(leader)) || !mounted) return;
+    if (!await _confirmDelete(_fixedLeaderTitle()) || !mounted) return;
     _applyFixedLeader(
       leader,
       ManagementMember(
@@ -246,6 +359,7 @@ class _SchoolContentManagementScreenState
         designation: '',
         title: '',
         description: '',
+        order: 0,
       ),
     );
     setState(() {});
@@ -272,8 +386,14 @@ class _SchoolContentManagementScreenState
     }
 
     setState(() {
+      final positions =
+          _managementMembers.map((member) => member.order).toList()..sort();
       final member = _managementMembers.removeAt(sourceIndex);
       _managementMembers.insert(targetIndex, member);
+      _managementMembers = [
+        for (var index = 0; index < _managementMembers.length; index++)
+          _managementMembers[index].copyWith(order: positions[index]),
+      ];
       _hasUserEdited = true;
     });
   }
@@ -367,15 +487,18 @@ class _SchoolContentManagementScreenState
     String? dialogTitle,
     ValueChanged<ManagementMember>? onSaved,
   }) async {
-    final nameController = TextEditingController(text: member?.name ?? '');
-    final designationController = TextEditingController(
-      text: member?.designation ?? '',
-    );
-    final titleController = TextEditingController(text: member?.title ?? '');
-    final descriptionController = TextEditingController(
-      text: member?.description ?? '',
-    );
+    final nameController = _memberNameController..text = member?.name ?? '';
+    final designationController = _memberDesignationController
+      ..text = member?.designation ?? '';
+    final titleController = _memberTitleController..text = member?.title ?? '';
+    final descriptionController = _memberDescriptionController
+      ..text = member?.description ?? '';
+    final orderController = _memberOrderController
+      ..text = member != null && member.order > 0
+          ? '${member.order}'
+          : '${_nextAvailableDisplayOrder(excludingId: member?.id)}';
     String? memberPhotoBase64 = member?.photoBase64;
+    String? orderError;
     ManagementMember? updatedMember;
 
     await showDialog<void>(
@@ -469,6 +592,26 @@ class _SchoolContentManagementScreenState
                       ),
                       const SizedBox(height: 12),
                       TextField(
+                        controller: orderController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        onChanged: (_) {
+                          if (orderError != null) {
+                            setState(() => orderError = null);
+                          }
+                        },
+                        decoration: InputDecoration(
+                          labelText: 'Display Order',
+                          helperText: '1 = first member, 2 = second, and so on',
+                          errorText: orderError,
+                          border: fieldBorder,
+                          enabledBorder: fieldBorder,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
                         controller: titleController,
                         decoration: InputDecoration(
                           labelText: 'Vision Title',
@@ -497,6 +640,15 @@ class _SchoolContentManagementScreenState
                           const SizedBox(width: 10),
                           ElevatedButton(
                             onPressed: () {
+                              final displayOrder = int.tryParse(
+                                orderController.text.trim(),
+                              );
+                              if (displayOrder == null || displayOrder < 1) {
+                                setState(() {
+                                  orderError = 'Enter a positive whole number.';
+                                });
+                                return;
+                              }
                               updatedMember = ManagementMember(
                                 id:
                                     member?.id ??
@@ -507,6 +659,7 @@ class _SchoolContentManagementScreenState
                                 designation: designationController.text.trim(),
                                 title: titleController.text.trim(),
                                 description: descriptionController.text.trim(),
+                                order: displayOrder,
                               );
                               Navigator.of(dialogContext).pop();
                             },
@@ -530,13 +683,9 @@ class _SchoolContentManagementScreenState
       },
     );
 
-    nameController.dispose();
-    designationController.dispose();
-    titleController.dispose();
-    descriptionController.dispose();
-
     final savedMember = updatedMember;
     if (savedMember != null) {
+      _resolveOrderChange(member, savedMember.order);
       if (onSaved != null) {
         onSaved(savedMember);
       } else if (index == null) {
@@ -544,6 +693,9 @@ class _SchoolContentManagementScreenState
       } else if (index >= 0 && index < _managementMembers.length) {
         _managementMembers[index] = savedMember;
       }
+      _managementMembers.sort(
+        (left, right) => left.order.compareTo(right.order),
+      );
       _hasUserEdited = true;
       setState(() {});
     }
@@ -562,19 +714,23 @@ class _SchoolContentManagementScreenState
       founderDesignation: _founderDesignationController.text.trim(),
       founderVisionTitle: _founderVisionTitleController.text.trim(),
       founderVisionDescription: founderVisionText,
+      founderOrder: _founderOrder,
       secretaryPhotoBase64: _secretaryPhotoBase64,
       clearSecretaryPhoto: _secretaryPhotoBase64?.isEmpty == true,
       secretaryName: _secretaryNameController.text.trim(),
       secretaryDesignation: _secretaryDesignationController.text.trim(),
       secretaryWelcomeTitle: _secretaryWelcomeTitleController.text.trim(),
       secretaryWelcomeMessage: secretaryVisionText,
+      secretaryOrder: _secretaryOrder,
       headmasterPhotoBase64: _headmasterPhotoBase64,
       clearHeadmasterPhoto: _headmasterPhotoBase64?.isEmpty == true,
       headmasterName: _headmasterNameController.text.trim(),
       headmasterDesignation: _headmasterDesignationController.text.trim(),
       headmasterMessageTitle: _headmasterMessageTitleController.text.trim(),
       headmasterMessage: headmasterVisionText,
+      headmasterOrder: _headmasterOrder,
       managementMembers: _managementMembers,
+      updateOnlySchoolContent: true,
     );
 
     if (!mounted) return;
@@ -790,31 +946,58 @@ class _SchoolContentManagementScreenState
     );
   }
 
-  Widget _buildFixedLeaderGrid() {
+  Widget _buildLeadershipMembersGrid() {
+    var sequence = 0;
+    final entries =
+        <_LeadershipGridEntry>[
+          for (final leader in _FixedLeader.values)
+            _LeadershipGridEntry(
+              order: _fixedLeaderMember(leader).order,
+              sequence: sequence++,
+              fixedLeader: leader,
+            ),
+          for (var index = 0; index < _managementMembers.length; index++)
+            _LeadershipGridEntry(
+              order: _managementMembers[index].order,
+              sequence: sequence++,
+              managementIndex: index,
+            ),
+        ]..sort((left, right) {
+          final leftOrder = left.order > 0 ? left.order : 1 << 31;
+          final rightOrder = right.order > 0 ? right.order : 1 << 31;
+          final order = leftOrder.compareTo(rightOrder);
+          return order != 0 ? order : left.sequence.compareTo(right.sequence);
+        });
+
     return _buildResponsiveProfileGrid(
       (cardWidth) => [
-        for (final leader in _FixedLeader.values)
+        for (final entry in entries)
           SizedBox(
             width: cardWidth,
-            child: Builder(
-              builder: (context) {
-                final member = _fixedLeaderMember(leader);
-                final title = _fixedLeaderTitle(leader);
-                return _buildProfileCard(
-                  profileTitle: title,
-                  role: switch (leader) {
-                    _FixedLeader.founder => 'Founder',
-                    _FixedLeader.secretary => 'Secretary',
-                    _FixedLeader.headmaster => 'Headmaster',
-                  },
-                  member: member,
-                  onView: () => _showMemberDetails(member, profileTitle: title),
-                  onEdit: () => _editFixedLeader(leader),
-                  onDelete: () => _deleteFixedLeader(leader),
-                );
-              },
-            ),
+            child: switch (entry.fixedLeader) {
+              final leader? => Builder(
+                builder: (context) {
+                  final member = _fixedLeaderMember(leader);
+                  final title = _fixedLeaderTitle();
+                  return _buildProfileCard(
+                    profileTitle: title,
+                    role: 'Member',
+                    member: member,
+                    onView: () =>
+                        _showMemberDetails(member, profileTitle: title),
+                    onEdit: () => _editFixedLeader(leader),
+                    onDelete: () => _deleteFixedLeader(leader),
+                  );
+                },
+              ),
+              null => _buildManagementMemberCard(
+                _managementMembers[entry.managementIndex!],
+                entry.managementIndex!,
+                cardWidth,
+              ),
+            },
           ),
+        SizedBox(width: cardWidth, child: _buildAddMemberCard()),
       ],
     );
   }
@@ -824,9 +1007,7 @@ class _SchoolContentManagementScreenState
     int index,
     double cardWidth,
   ) {
-    final title = member.name.trim().isEmpty
-        ? 'Management Member'
-        : member.name;
+    final title = member.name.trim().isEmpty ? 'Member' : member.name;
     return DragTarget<int>(
       onWillAcceptWithDetails: (details) =>
           details.data != index &&
@@ -841,8 +1022,8 @@ class _SchoolContentManagementScreenState
           child: SizedBox(
             width: cardWidth,
             child: _buildProfileCard(
-              profileTitle: 'Management Member',
-              role: 'Management Member',
+              profileTitle: 'Member Details',
+              role: 'Member',
               actionLabel: title,
               member: member,
               onView: () {},
@@ -854,8 +1035,8 @@ class _SchoolContentManagementScreenState
         childWhenDragging: Opacity(
           opacity: 0.35,
           child: _buildProfileCard(
-            profileTitle: 'Management Member',
-            role: 'Management Member',
+            profileTitle: 'Member Details',
+            role: 'Member',
             actionLabel: title,
             member: member,
             onView: () {},
@@ -871,8 +1052,8 @@ class _SchoolContentManagementScreenState
             borderRadius: BorderRadius.circular(16),
           ),
           child: _buildProfileCard(
-            profileTitle: 'Management Member',
-            role: 'Management Member',
+            profileTitle: 'Member Details',
+            role: 'Member',
             actionLabel: title,
             member: member,
             onView: () => _showMemberDetails(member, profileTitle: title),
@@ -914,7 +1095,7 @@ class _SchoolContentManagementScreenState
               ),
               const SizedBox(height: 4),
               Text(
-                'Add a leadership profile',
+                'Add a member profile',
                 style: GoogleFonts.poppins(
                   fontSize: 12,
                   color: AppColors.hintText,
@@ -925,23 +1106,6 @@ class _SchoolContentManagementScreenState
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildManagementMembersGrid() {
-    return _buildResponsiveProfileGrid(
-      (cardWidth) => [
-        for (var index = 0; index < _managementMembers.length; index++)
-          SizedBox(
-            width: cardWidth,
-            child: _buildManagementMemberCard(
-              _managementMembers[index],
-              index,
-              cardWidth,
-            ),
-          ),
-        SizedBox(width: cardWidth, child: _buildAddMemberCard()),
-      ],
     );
   }
 
@@ -982,9 +1146,7 @@ class _SchoolContentManagementScreenState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _buildSectionHeading('School Leadership'),
-            _buildFixedLeaderGrid(),
-            _buildSectionHeading('Management Members'),
-            _buildManagementMembersGrid(),
+            _buildLeadershipMembersGrid(),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _saveContent,

@@ -217,6 +217,7 @@ class FounderModel {
     this.designation = '',
     this.visionTitle = '',
     this.visionDescription = '',
+    this.order = 0,
   });
 
   final String photo;
@@ -224,6 +225,7 @@ class FounderModel {
   final String designation;
   final String visionTitle;
   final String visionDescription;
+  final int order;
 
   factory FounderModel.fromJson(Map<String, dynamic> json) {
     return FounderModel(
@@ -232,6 +234,7 @@ class FounderModel {
       designation: json['designation']?.toString() ?? '',
       visionTitle: json['visionTitle']?.toString() ?? '',
       visionDescription: json['visionDescription']?.toString() ?? '',
+      order: _parseDisplayOrder(json['order']),
     );
   }
 
@@ -241,6 +244,7 @@ class FounderModel {
     'designation': designation,
     'visionTitle': visionTitle,
     'visionDescription': visionDescription,
+    'order': order,
   };
 }
 
@@ -251,6 +255,7 @@ class SecretaryModel {
     this.designation = '',
     this.welcomeTitle = '',
     this.welcomeMessage = '',
+    this.order = 0,
   });
 
   final String photo;
@@ -258,6 +263,7 @@ class SecretaryModel {
   final String designation;
   final String welcomeTitle;
   final String welcomeMessage;
+  final int order;
 
   factory SecretaryModel.fromJson(Map<String, dynamic> json) {
     return SecretaryModel(
@@ -266,6 +272,7 @@ class SecretaryModel {
       designation: json['designation']?.toString() ?? '',
       welcomeTitle: json['welcomeTitle']?.toString() ?? '',
       welcomeMessage: json['welcomeMessage']?.toString() ?? '',
+      order: _parseDisplayOrder(json['order']),
     );
   }
 
@@ -275,6 +282,7 @@ class SecretaryModel {
     'designation': designation,
     'welcomeTitle': welcomeTitle,
     'welcomeMessage': welcomeMessage,
+    'order': order,
   };
 }
 
@@ -285,6 +293,7 @@ class HeadmasterModel {
     this.designation = '',
     this.messageTitle = '',
     this.message = '',
+    this.order = 0,
   });
 
   final String photo;
@@ -292,6 +301,7 @@ class HeadmasterModel {
   final String designation;
   final String messageTitle;
   final String message;
+  final int order;
 
   factory HeadmasterModel.fromJson(Map<String, dynamic> json) {
     return HeadmasterModel(
@@ -300,6 +310,7 @@ class HeadmasterModel {
       designation: json['designation']?.toString() ?? '',
       messageTitle: json['messageTitle']?.toString() ?? '',
       message: json['message']?.toString() ?? '',
+      order: _parseDisplayOrder(json['order']),
     );
   }
 
@@ -309,7 +320,13 @@ class HeadmasterModel {
     'designation': designation,
     'messageTitle': messageTitle,
     'message': message,
+    'order': order,
   };
+}
+
+int _parseDisplayOrder(dynamic value) {
+  if (value is int) return value;
+  return int.tryParse(value?.toString() ?? '') ?? 0;
 }
 
 class ManagementMemberModel {
@@ -352,7 +369,7 @@ class ManagementMemberModel {
     'designation': designation,
     'title': title,
     'description': description,
-    'order': order,
+    if (order > 0) 'order': order,
   };
 }
 

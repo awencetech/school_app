@@ -7,12 +7,25 @@ import '../../services/school_config_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/cards/staff_profile_card.dart';
 
+class _OrderedSchoolMember {
+  const _OrderedSchoolMember({
+    required this.order,
+    required this.sequence,
+    required this.member,
+  });
+
+  final int order;
+  final int sequence;
+  final StaffMember member;
+}
+
 /// School tab screen showing key staff profiles.
 class SchoolScreen extends StatelessWidget {
   const SchoolScreen({super.key});
 
   List<StaffMember> _buildStaffFromConfig(SchoolConfigService config) {
-    final members = <StaffMember>[];
+    final members = <_OrderedSchoolMember>[];
+    var sequence = 0;
 
     if (config.founderName.isNotEmpty ||
         config.founderDesignation.isNotEmpty ||
@@ -20,13 +33,17 @@ class SchoolScreen extends StatelessWidget {
         config.founderVisionDescription.isNotEmpty ||
         (config.founderPhotoBase64?.isNotEmpty ?? false)) {
       members.add(
-        StaffMember(
-          name: config.founderName,
-          designation: config.founderDesignation,
-          heading: config.founderVisionTitle,
-          description: config.founderVisionDescription,
-          image: config.founderPhotoBase64 ?? '',
-          imageOnLeft: true,
+        _OrderedSchoolMember(
+          order: config.founderOrder,
+          sequence: sequence++,
+          member: StaffMember(
+            name: config.founderName,
+            designation: config.founderDesignation,
+            heading: config.founderVisionTitle,
+            description: config.founderVisionDescription,
+            image: config.founderPhotoBase64 ?? '',
+            imageOnLeft: true,
+          ),
         ),
       );
     }
@@ -37,13 +54,17 @@ class SchoolScreen extends StatelessWidget {
         config.secretaryWelcomeMessage.isNotEmpty ||
         (config.secretaryPhotoBase64?.isNotEmpty ?? false)) {
       members.add(
-        StaffMember(
-          name: config.secretaryName,
-          designation: config.secretaryDesignation,
-          heading: config.secretaryWelcomeTitle,
-          description: config.secretaryWelcomeMessage,
-          image: config.secretaryPhotoBase64 ?? '',
-          imageOnLeft: false,
+        _OrderedSchoolMember(
+          order: config.secretaryOrder,
+          sequence: sequence++,
+          member: StaffMember(
+            name: config.secretaryName,
+            designation: config.secretaryDesignation,
+            heading: config.secretaryWelcomeTitle,
+            description: config.secretaryWelcomeMessage,
+            image: config.secretaryPhotoBase64 ?? '',
+            imageOnLeft: false,
+          ),
         ),
       );
     }
@@ -54,13 +75,17 @@ class SchoolScreen extends StatelessWidget {
         config.headmasterMessage.isNotEmpty ||
         (config.headmasterPhotoBase64?.isNotEmpty ?? false)) {
       members.add(
-        StaffMember(
-          name: config.headmasterName,
-          designation: config.headmasterDesignation,
-          heading: config.headmasterMessageTitle,
-          description: config.headmasterMessage,
-          image: config.headmasterPhotoBase64 ?? '',
-          imageOnLeft: true,
+        _OrderedSchoolMember(
+          order: config.headmasterOrder,
+          sequence: sequence++,
+          member: StaffMember(
+            name: config.headmasterName,
+            designation: config.headmasterDesignation,
+            heading: config.headmasterMessageTitle,
+            description: config.headmasterMessage,
+            image: config.headmasterPhotoBase64 ?? '',
+            imageOnLeft: true,
+          ),
         ),
       );
     }
@@ -68,18 +93,26 @@ class SchoolScreen extends StatelessWidget {
     for (var i = 0; i < config.managementMembers.length; i++) {
       final member = config.managementMembers[i];
       members.add(
-        StaffMember(
-          name: member.name,
-          designation: member.designation,
-          heading: member.title,
-          description: member.description,
-          image: member.photoBase64,
-          imageOnLeft: i.isEven,
+        _OrderedSchoolMember(
+          order: member.order,
+          sequence: sequence++,
+          member: StaffMember(
+            name: member.name,
+            designation: member.designation,
+            heading: member.title,
+            description: member.description,
+            image: member.photoBase64,
+            imageOnLeft: i.isEven,
+          ),
         ),
       );
     }
 
-    return members;
+    members.sort((left, right) {
+      final order = left.order.compareTo(right.order);
+      return order != 0 ? order : left.sequence.compareTo(right.sequence);
+    });
+    return members.map((entry) => entry.member).toList();
   }
 
   @override

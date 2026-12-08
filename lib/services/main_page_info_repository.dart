@@ -93,7 +93,7 @@ class MainPageInfoRepository {
     return request;
   }
 
-  Future<MainPageInfo> getAdminMainPageInfo() {
+  Future<MainPageInfo> getAuthenticatedMainPageInfo() {
     return _fetchMainPageInfo(requireAuthentication: true);
   }
 

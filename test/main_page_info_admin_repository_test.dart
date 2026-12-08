@@ -10,15 +10,15 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
-    'admin grade fetch requires auth and preserves grade field presence',
+    'authenticated grade fetch preserves grade field presence',
     () async {
       SharedPreferences.setMockInitialValues({
-        'auth_user_token': 'admin-token',
+        'auth_user_token': 'signed-in-token',
       });
       final client = MockClient((request) async {
         expect(request.method, 'GET');
         expect(request.url.path, '/api/mainpage-info');
-        expect(request.headers['authorization'], 'Bearer admin-token');
+        expect(request.headers['authorization'], 'Bearer signed-in-token');
         return http.Response(
           jsonEncode({
             'gradePage': {
@@ -36,14 +36,14 @@ void main() {
       final result = await MainPageInfoRepository(
         baseUrl: 'https://school-app.example',
         client: client,
-      ).getAdminMainPageInfo();
+      ).getAuthenticatedMainPageInfo();
 
       expect(result.hasGradePage, isTrue);
       expect(result.gradePage.grade10.students.single.studentName, 'A Student');
     },
   );
 
-  test('admin grade fetch does not send a request without a token', () async {
+  test('authenticated grade fetch requires a token', () async {
     SharedPreferences.setMockInitialValues({});
     var requestSent = false;
     final repository = MainPageInfoRepository(
@@ -54,7 +54,7 @@ void main() {
       }),
     );
 
-    await expectLater(repository.getAdminMainPageInfo(), throwsStateError);
+    await expectLater(repository.getAuthenticatedMainPageInfo(), throwsStateError);
 
     expect(requestSent, isFalse);
   });

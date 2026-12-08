@@ -250,8 +250,9 @@ class GroupMessageService {
       );
     }
     final payload = jsonDecode(response.body);
-    if (payload is Map)
+    if (payload is Map) {
       return GroupMessageComment.fromJson(Map<String, dynamic>.from(payload));
+    }
     throw ApiException(
       response.statusCode,
       'Invalid comment response.',
@@ -289,8 +290,9 @@ class GroupMessageService {
       );
     }
     final payload = jsonDecode(response.body);
-    if (payload is Map)
+    if (payload is Map) {
       return GroupMessageComment.fromJson(Map<String, dynamic>.from(payload));
+    }
     throw ApiException(
       response.statusCode,
       'Invalid comment response.',
@@ -346,8 +348,9 @@ class GroupMessageService {
   String _errorMessage(String body) {
     try {
       final payload = jsonDecode(body);
-      if (payload is Map && payload['message'] is String)
+      if (payload is Map && payload['message'] is String) {
         return payload['message'] as String;
+      }
     } catch (_) {}
     return 'Unable to save message.';
   }

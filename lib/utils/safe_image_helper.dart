@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter/material.dart';
 
 /// Centralized safe image helper that validates image sources and prevents
@@ -221,6 +222,25 @@ class _RetryingCachedImageState extends State<_RetryingCachedImage> {
     r'status(?:code)?\s*[:=]?\s*(400|401|403|404|410)\b',
   ).hasMatch(error.toString().toLowerCase());
 
+  void _logImageRequestFailure(Object error) {
+    if (!kDebugMode) return;
+
+    final uri = Uri.tryParse(widget.imageUrl);
+    final safeUrl = uri == null
+        ? '<invalid-url>'
+        : uri
+              .replace(queryParameters: const <String, String>{}, fragment: '')
+              .toString();
+    final status = RegExp(
+      r'(?:status(?:code)?|http)\D{0,12}([1-5]\d{2})',
+      caseSensitive: false,
+    ).firstMatch(error.toString())?.group(1);
+    debugPrint(
+      'Profile image request failed: httpStatus=${status ?? 'unknown'}, '
+      'url=$safeUrl, errorType=${error.runtimeType}',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return CachedNetworkImage(
@@ -236,6 +256,7 @@ class _RetryingCachedImageState extends State<_RetryingCachedImage> {
       maxHeightDiskCache: widget.cacheHeight,
       placeholder: (context, url) => widget.placeholder,
       errorWidget: (context, url, error) {
+        _logImageRequestFailure(error);
         _scheduleRetry(error);
         return _retryScheduled ? widget.placeholder : widget.fallback;
       },

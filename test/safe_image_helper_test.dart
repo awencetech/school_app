@@ -105,18 +105,23 @@ void main() {
       expect(find.byKey(fallbackKey), findsOneWidget);
     });
 
-    test('treats HTTP image URLs as network sources, not Base64', () {
+    testWidgets('treats HTTP image URLs as network sources, not Base64', (
+      tester,
+    ) async {
       const source = 'https://example.com/image/founder/?v=123';
 
       expect(SafeImageHelper.isValidHttpUrl(source), isTrue);
       expect(SafeImageHelper.safeBase64Decode(source), isNull);
-      expect(
-        SafeImageHelper.buildImage(
-          source: source,
-          fallback: const SizedBox.shrink(),
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SafeImageHelper.buildImage(
+            source: source,
+            fallback: const SizedBox.shrink(),
+          ),
         ),
-        isA<CachedNetworkImage>(),
       );
+      expect(find.byType(CachedNetworkImage), findsOneWidget);
     });
 
     test('decodes raw Base64 and image data URIs', () {

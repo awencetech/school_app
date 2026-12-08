@@ -24,8 +24,9 @@ class StudentCampaignService {
           headers: await AuthHeaders.bearer(),
         )
         .timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception('Unable to load campaigns.');
+    }
     final payload = jsonDecode(response.body);
     final values = payload is Map ? payload['data'] : payload;
     if (values is! List) return [];
@@ -61,8 +62,9 @@ class StudentCampaignService {
       final upload = await http.Response.fromStream(
         await request.send(),
       ).timeout(const Duration(seconds: 30));
-      if (upload.statusCode < 200 || upload.statusCode >= 300)
+      if (upload.statusCode < 200 || upload.statusCode >= 300) {
         throw Exception('Unable to upload poster.');
+      }
       imageUrl = (jsonDecode(upload.body) as Map)['url']?.toString() ?? '';
     }
     final response = await http

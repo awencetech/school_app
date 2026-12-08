@@ -20,6 +20,54 @@ class MainPageInfoRepository {
 
   String _normalizeUrl(String url) => ApiConfig.normalizeResourceUrl(url);
 
+  String _debugImageSource(Object? value) {
+    if (value is! String || value.trim().isEmpty) return '<empty>';
+
+    final source = value.trim();
+    final uri = Uri.tryParse(source);
+    if (uri != null && uri.hasScheme && uri.host.isNotEmpty) {
+      return uri
+          .replace(queryParameters: const <String, String>{}, fragment: '')
+          .toString();
+    }
+    if (source.startsWith('/')) return source.split('?').first;
+    return '<inline-image length=${source.length}>';
+  }
+
+  void _debugMainPageInfoResponse(
+    int statusCode,
+    Map<String, dynamic> payload,
+  ) {
+    if (!kDebugMode) return;
+
+    final schoolContent = payload['schoolContent'];
+    final content = schoolContent is Map ? schoolContent : const {};
+    final membersValue = content['members'];
+    final members = membersValue is List ? membersValue : const [];
+    debugPrint(
+      'GET /api/mainpage-info HTTP $statusCode; memberRecords=${members.length}',
+    );
+
+    for (final key in const ['founder', 'secretary', 'headmaster']) {
+      final value = content[key];
+      final profile = value is Map ? value : const {};
+      debugPrint(
+        'MainPageInfo $key: name=${jsonEncode(profile['name'] ?? '')}, '
+        'designation=${jsonEncode(profile['designation'] ?? '')}, '
+        'photo=${_debugImageSource(profile['photo'])}',
+      );
+    }
+    for (var index = 0; index < members.length; index++) {
+      final value = members[index];
+      final member = value is Map ? value : const {};
+      debugPrint(
+        'MainPageInfo member[$index]: name=${jsonEncode(member['name'] ?? '')}, '
+        'designation=${jsonEncode(member['designation'] ?? '')}, '
+        'photo=${_debugImageSource(member['photo'])}',
+      );
+    }
+  }
+
   dynamic _normalizePayload(dynamic value) {
     if (value is String) {
       return _normalizeUrl(value);
@@ -137,13 +185,35 @@ class MainPageInfoRepository {
       headers: requestHeaders,
     );
     if (response.statusCode != 200) {
+      if (kDebugMode) {
+        debugPrint(
+          'GET /api/mainpage-info failed with HTTP ${response.statusCode}.',
+        );
+      }
       throw Exception('Failed to load MongoDB school configuration');
     }
 
-    final payload = jsonDecode(response.body);
+    dynamic payload;
+    try {
+      payload = jsonDecode(response.body);
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          'GET /api/mainpage-info JSON parse failed (${error.runtimeType}).',
+        );
+      }
+      rethrow;
+    }
     if (payload is! Map<String, dynamic>) {
+      if (kDebugMode) {
+        debugPrint(
+          'GET /api/mainpage-info JSON parse failed: expected an object, '
+          'received ${payload.runtimeType}.',
+        );
+      }
       throw const FormatException('Invalid main page payload');
     }
+    _debugMainPageInfoResponse(response.statusCode, payload);
     final normalizedPayload = Map<String, dynamic>.from(
       _normalizePayload(payload) as Map<String, dynamic>,
     );
@@ -187,7 +257,16 @@ class MainPageInfoRepository {
       final loadedQuote = normalizedPayload['splashScreen']?['quote'] ?? '';
       debugPrint('Loaded splash quote: $loadedQuote');
     } catch (_) {}
-    return MainPageInfo.fromJson(normalizedPayload);
+    try {
+      return MainPageInfo.fromJson(normalizedPayload);
+    } on Object catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          'GET /api/mainpage-info model parse failed (${error.runtimeType}).',
+        );
+      }
+      rethrow;
+    }
   }
 
   Future<MainPageInfo> updateMainPageInfo(MainPageInfo info) async {

@@ -6,8 +6,10 @@ const {
   createMainPageInfoResponsePipeline,
   externalizeLargeSchoolPhotos,
   getMainPageInfoImageField,
+  getMainPageInfoImageKey,
   imageVersionToken,
   parseMainPageInfoImage,
+  preserveStoredProfilePhotos,
 } = require('../main_page_info_images');
 const { detectImageContentType, parseBase64Image } = require('../image_optimizer');
 
@@ -105,4 +107,112 @@ test('image lookup decodes a percent-encoded legacy data URI', () => {
     buffer: jpegBytes,
     contentType: 'image/jpeg',
   });
+});
+
+test('saving generated profile image URLs retains the stored image data', () => {
+  const imageBaseUrl = 'https://school.example/api/mainpage-info/image';
+  const nextSchoolContent = {
+    founder: {
+      name: 'Updated Founder',
+      photo: `${imageBaseUrl}/founder?v=version`,
+    },
+    members: [
+      {
+        id: 'member-1',
+        name: 'Updated Member',
+        photo: `${imageBaseUrl}/member-0?v=version`,
+      },
+    ],
+  };
+  const existingSchoolContent = {
+    founder: { photo: jpegBase64 },
+    members: [
+      { id: 'member-2', photo: 'data:image/png;base64,other-image' },
+      { id: 'member-1', photo: `data:image/jpeg;base64,${jpegBase64}` },
+    ],
+  };
+
+  const saved = preserveStoredProfilePhotos(
+    nextSchoolContent,
+    existingSchoolContent,
+    imageBaseUrl,
+  );
+
+  assert.equal(saved.founder.name, 'Updated Founder');
+  assert.equal(saved.founder.photo, jpegBase64);
+  assert.equal(saved.members[0].name, 'Updated Member');
+  assert.equal(saved.members[0].photo, `data:image/jpeg;base64,${jpegBase64}`);
+  assert.equal(nextSchoolContent.founder.photo, `${imageBaseUrl}/founder?v=version`);
+});
+
+test('generated image URLs without stored bytes are not persisted as profile photos', () => {
+  const imageBaseUrl = 'https://school.example/api/mainpage-info/image';
+  const saved = preserveStoredProfilePhotos(
+    {
+      secretary: { photo: `${imageBaseUrl}/secretary?v=version` },
+      members: [{ photo: `${imageBaseUrl}/member-0?v=version` }],
+    },
+    {
+      secretary: { photo: `${imageBaseUrl}/secretary?v=old-version` },
+      members: [{ photo: `${imageBaseUrl}/member-0?v=old-version` }],
+    },
+    imageBaseUrl,
+  );
+
+  assert.equal(saved.secretary.photo, '');
+  assert.equal(saved.members[0].photo, '');
+  assert.equal(
+    getMainPageInfoImageKey(
+      `${imageBaseUrl}/member-0?v=version`,
+      imageBaseUrl,
+    ),
+    'member-0',
+  );
+  assert.equal(
+    getMainPageInfoImageKey(
+      'https://other.example/api/mainpage-info/image/founder',
+      imageBaseUrl,
+    ),
+    null,
+  );
+});
+
+test('member image preservation follows the stable member ID after reordering', () => {
+  const imageBaseUrl = 'https://school.example/api/mainpage-info/image';
+  const saved = preserveStoredProfilePhotos(
+    {
+      members: [
+        {
+          id: 'member-1',
+          photo: `${imageBaseUrl}/member-0?v=version`,
+        },
+      ],
+    },
+    {
+      members: [
+        { id: 'member-2', photo: 'data:image/png;base64,other-image' },
+        { id: 'member-1', photo: `data:image/jpeg;base64,${jpegBase64}` },
+      ],
+    },
+    imageBaseUrl,
+  );
+
+  assert.equal(saved.members[0].photo, `data:image/jpeg;base64,${jpegBase64}`);
+
+  const unmatched = preserveStoredProfilePhotos(
+    {
+      members: [
+        {
+          id: 'new-member',
+          photo: `${imageBaseUrl}/member-0?v=version`,
+        },
+      ],
+    },
+    {
+      members: [{ id: 'old-member', photo: 'data:image/png;base64,other-image' }],
+    },
+    imageBaseUrl,
+  );
+
+  assert.equal(unmatched.members[0].photo, '');
 });

@@ -105,8 +105,9 @@ class EventCelebrationService {
     );
     final response = await request.send().timeout(const Duration(seconds: 30));
     final body = await response.stream.bytesToString();
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception(_messageBody(response.statusCode, body));
+    }
 
     final url = (jsonDecode(body) as Map<String, dynamic>)['url']?.toString();
     if (url == null || url.isEmpty) {

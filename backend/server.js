@@ -44,6 +44,7 @@ const {
   externalizeLargeSchoolPhotos,
   getMainPageInfoImageField,
   parseMainPageInfoImage,
+  preserveStoredProfilePhotos,
 } = require('./main_page_info_images');
 const {
   createMainPageInfoCacheMiddleware,
@@ -7557,12 +7558,27 @@ async function readGridFsImageBuffer(file) {
   return Buffer.concat(chunks, file.length);
 }
 
-async function upsertMainPageDocument(payload) {
+async function upsertMainPageDocument(payload, profileImageBaseUrl) {
   const collection = await connectMongo();
   const now = new Date().toISOString();
+  let nextPayload = payload;
+  if (profileImageBaseUrl && payload?.schoolContent) {
+    const current = await collection.findOne(
+      {},
+      { projection: { schoolContent: 1 } },
+    );
+    nextPayload = {
+      ...payload,
+      schoolContent: preserveStoredProfilePhotos(
+        payload.schoolContent,
+        current?.schoolContent,
+        profileImageBaseUrl,
+      ),
+    };
+  }
   const normalized = normalizeMainPageInfoDocument({
     ...buildDefaultDocument(),
-    ...payload,
+    ...nextPayload,
     updatedAt: now,
   });
 
@@ -7874,7 +7890,10 @@ app.get('/api/mainpage-info/image/:key', async (req, res) => {
 
 app.put('/api/mainpage-info', requireAdmin, async (req, res) => {
   try {
-    const updated = await upsertMainPageDocument(req.body || {});
+    const updated = await upsertMainPageDocument(
+      req.body || {},
+      `${req.protocol}://${req.get('host')}/api/mainpage-info/image`,
+    );
     return res.json(updated);
   } catch (error) {
     console.error('PUT /api/mainpage-info failed:', error);
@@ -7923,7 +7942,7 @@ app.put('/api/mainpage-info/content', requireAdmin, async (req, res) => {
           ...current.schoolContent,
           homeContent,
         },
-      });
+      }, `${req.protocol}://${req.get('host')}/api/mainpage-info/image`);
     } else {
       const nextSchoolContent = body || current.schoolContent;
       const legacyHomeContent = nextSchoolContent && Array.isArray(nextSchoolContent.homeContent)
@@ -7935,7 +7954,7 @@ app.put('/api/mainpage-info/content', requireAdmin, async (req, res) => {
         ...current,
         schoolContent: nextSchoolContent,
         homeContent: legacyHomeContent,
-      });
+      }, `${req.protocol}://${req.get('host')}/api/mainpage-info/image`);
     }
 
     console.log('PUT /api/mainpage-info/content: stored document with homeContent count', (updatedDoc.homeContent || []).length);

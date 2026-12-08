@@ -95,16 +95,18 @@ class StaffUploadHomeworkService {
       );
     }
     final payload = jsonDecode(body);
-    if (payload is Map && payload['url'] is String)
+    if (payload is Map && payload['url'] is String) {
       return payload['url'] as String;
+    }
     throw const FormatException('Invalid attachment upload response.');
   }
 
   String _message(String body) {
     try {
       final payload = jsonDecode(body);
-      if (payload is Map && payload['message'] is String)
+      if (payload is Map && payload['message'] is String) {
         return payload['message'] as String;
+      }
     } catch (_) {}
     return body.isEmpty ? 'Unable to save staff homework.' : body;
   }

@@ -167,19 +167,22 @@ class HomeworkService {
     );
     final response = await request.send().timeout(const Duration(seconds: 30));
     final body = await response.stream.bytesToString();
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw Exception('Unable to upload attachment.');
+    }
     final payload = jsonDecode(body);
-    if (payload is Map && payload['url'] is String)
+    if (payload is Map && payload['url'] is String) {
       return payload['url'] as String;
+    }
     throw const FormatException('Invalid attachment upload response.');
   }
 
   String _message(String body, String fallback) {
     try {
       final payload = jsonDecode(body);
-      if (payload is Map && payload['message'] is String)
+      if (payload is Map && payload['message'] is String) {
         return payload['message'] as String;
+      }
     } catch (_) {}
     return fallback;
   }

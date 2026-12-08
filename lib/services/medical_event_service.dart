@@ -65,8 +65,9 @@ class MedicalEventService {
                     body: jsonEncode(event.toJson()),
                   ))
             .timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200 && response.statusCode != 201)
+    if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(_message(response));
+    }
     final decoded = jsonDecode(response.body);
     return MedicalEvent.fromJson(
       Map<String, dynamic>.from(
@@ -103,8 +104,9 @@ class MedicalEventService {
   String _message(http.Response response) {
     try {
       final body = jsonDecode(response.body);
-      if (body is Map && body['message'] != null)
+      if (body is Map && body['message'] != null) {
         return body['message'].toString();
+      }
     } catch (_) {}
     return 'Medical event request failed (${response.statusCode}).';
   }

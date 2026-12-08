@@ -131,8 +131,20 @@ void main() {
         'Added Member',
       );
       await tester.enterText(
+        find.byWidget(_fieldWithLabel(tester, 'Designation')),
+        'Trustee',
+      );
+      await tester.enterText(
         find.byWidget(_fieldWithLabel(tester, 'Display Order')),
         '2',
+      );
+      await tester.enterText(
+        find.byWidget(_fieldWithLabel(tester, 'Vision Title')),
+        'Community Vision',
+      );
+      await tester.enterText(
+        find.byWidget(_fieldWithLabel(tester, 'Vision Description')),
+        'Supports the school community.',
       );
       await tester.ensureVisible(find.text('Save'));
       await tester.tap(find.text('Save'));
@@ -175,6 +187,14 @@ void main() {
         storedPayload['schoolContent'] as Map,
       );
       expect(savedContent['members'][0]['order'], 1);
+      expect(savedContent['members'][0]['name'], 'Added Member');
+      expect(savedContent['members'][0]['designation'], 'Trustee');
+      expect(savedContent['members'][0]['title'], 'Community Vision');
+      expect(
+        savedContent['members'][0]['description'],
+        'Supports the school community.',
+      );
+      expect(savedContent['members'][0]['id'], isNot('Added Member'));
       expect(savedContent['founder']['order'], 2);
       expect(savedContent['secretary']['order'], 3);
       expect(savedContent['headmaster']['order'], 4);

@@ -40,8 +40,9 @@ class StaffResourceService {
       _send('POST', '/api/staff-resources', resource, token: token);
 
   Future<StaffResource> update(StaffResource resource, {String? token}) {
-    if (resource.id == null || resource.id!.isEmpty)
+    if (resource.id == null || resource.id!.isEmpty) {
       throw Exception('Resource ID is missing.');
+    }
     return _send(
       'PUT',
       '/api/staff-resources/${Uri.encodeComponent(resource.id!)}',
@@ -100,8 +101,9 @@ class StaffResourceService {
     var message = 'Staff resource request failed (${response.statusCode}).';
     try {
       final data = jsonDecode(response.body);
-      if (data is Map && data['message'] != null)
+      if (data is Map && data['message'] != null) {
         message = data['message'].toString();
+      }
     } catch (_) {}
     throw Exception(message);
   }

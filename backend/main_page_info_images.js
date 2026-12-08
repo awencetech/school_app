@@ -173,6 +173,85 @@ function getMainPageInfoImageField(key) {
   };
 }
 
+function getMainPageInfoImageKey(value, imageBaseUrl) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+
+  try {
+    const base = new URL(imageBaseUrl);
+    const url = new URL(value, base.origin);
+    const prefix = `${base.pathname.replace(/\/+$/, '')}/`;
+    if (url.origin !== base.origin || !url.pathname.startsWith(prefix)) {
+      return null;
+    }
+
+    const key = decodeURIComponent(url.pathname.slice(prefix.length));
+    return getMainPageInfoImageField(key) ? key : null;
+  } catch {
+    return null;
+  }
+}
+
+function storedPhotoForImageKey(schoolContent, key, memberId) {
+  if (PROFILE_PHOTO_FIELDS.includes(key)) {
+    return schoolContent?.[key]?.photo;
+  }
+
+  const memberMatch = key.match(/^member-(0|[1-9]\d*)$/);
+  if (!memberMatch) return undefined;
+  if (typeof memberId === 'string' && memberId.trim()) {
+    const members = Array.isArray(schoolContent?.members)
+      ? schoolContent.members
+      : [];
+    const matchingMember = members.find((member) =>
+      member && typeof member === 'object' &&
+      String(member.id ?? member._id ?? '').trim() === memberId.trim(),
+    );
+    return matchingMember?.photo;
+  }
+  return schoolContent?.members?.[Number(memberMatch[1])]?.photo;
+}
+
+function preserveStoredProfilePhotos(nextSchoolContent, existingSchoolContent, imageBaseUrl) {
+  if (!nextSchoolContent || typeof nextSchoolContent !== 'object') {
+    return nextSchoolContent;
+  }
+
+  const preservedPhoto = (key, memberId = '') => {
+    const photo = storedPhotoForImageKey(existingSchoolContent, key, memberId);
+    return getMainPageInfoImageKey(photo, imageBaseUrl) ? '' : photo ?? '';
+  };
+  const result = { ...nextSchoolContent };
+  for (const key of PROFILE_PHOTO_FIELDS) {
+    const profile = result[key];
+    if (!profile || typeof profile !== 'object') continue;
+
+    const imageKey = getMainPageInfoImageKey(profile.photo, imageBaseUrl);
+    if (!imageKey) continue;
+
+    result[key] = {
+      ...profile,
+      photo: preservedPhoto(imageKey),
+    };
+  }
+
+  if (Array.isArray(result.members)) {
+    result.members = result.members.map((member) => {
+      if (!member || typeof member !== 'object') return member;
+      const imageKey = getMainPageInfoImageKey(member.photo, imageBaseUrl);
+      if (!imageKey) return member;
+      return {
+        ...member,
+        photo: preservedPhoto(
+          imageKey,
+          typeof member.id === 'string' ? member.id : '',
+        ),
+      };
+    });
+  }
+
+  return result;
+}
+
 function parseMainPageInfoImage(document, key) {
   const field = getMainPageInfoImageField(key);
   if (!field || !document || typeof document !== 'object') return null;
@@ -183,7 +262,9 @@ module.exports = {
   createMainPageInfoResponsePipeline,
   externalizeLargeSchoolPhotos,
   getMainPageInfoImageField,
+  getMainPageInfoImageKey,
   imageVersionToken,
   mainPageImageUrl,
   parseMainPageInfoImage,
+  preserveStoredProfilePhotos,
 };

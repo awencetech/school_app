@@ -681,9 +681,7 @@ class SchoolConfigService extends ChangeNotifier {
     final saved = await _repository.getAuthenticatedMainPageInfo();
     if (!saved.hasGradePage) {
       _gradePageUnavailable = true;
-      throw StateError(
-        'Grade achievement data is currently unavailable.',
-      );
+      throw StateError('Grade achievement data is currently unavailable.');
     }
 
     _applyGradePage(saved.gradePage);
@@ -1119,7 +1117,7 @@ class SchoolConfigService extends ChangeNotifier {
           members: this.managementMembers
               .map(
                 (member) => ManagementMemberModel(
-                  id: member.name,
+                  id: member.id,
                   photo: member.photoBase64,
                   name: member.name,
                   designation: member.designation,

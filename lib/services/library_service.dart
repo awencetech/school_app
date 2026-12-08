@@ -65,8 +65,9 @@ class LibraryService {
       var message = 'Request failed (${response.statusCode}).';
       try {
         final body = jsonDecode(response.body);
-        if (body is Map && body['message'] != null)
+        if (body is Map && body['message'] != null) {
           message = body['message'].toString();
+        }
       } catch (_) {}
       throw Exception(message);
     }

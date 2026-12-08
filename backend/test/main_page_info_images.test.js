@@ -2,14 +2,17 @@
 
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const { ObjectId } = require('mongodb');
 const {
   createMainPageInfoResponsePipeline,
   externalizeLargeSchoolPhotos,
   getMainPageInfoImageField,
+  getMainPageInfoImageGridFsId,
   getMainPageInfoImageKey,
   imageVersionToken,
   parseMainPageInfoImage,
   preserveStoredProfilePhotos,
+  rebaseLegacyBackendImageReferences,
 } = require('../main_page_info_images');
 const { detectImageContentType, parseBase64Image } = require('../image_optimizer');
 
@@ -71,6 +74,85 @@ test('image lookup only permits public school profile fields and preserves narro
     buffer: jpegBytes,
     contentType: 'image/jpeg',
   });
+});
+
+test('stale self-referential profile image URLs are omitted from responses only', () => {
+  const imageBaseUrl = 'https://school-backend-staging.onrender.com/api/mainpage-info/image';
+  const founderPhoto = `${imageBaseUrl}/founder?v=old`;
+  const memberPhoto = `${imageBaseUrl}/member-0?v=old`;
+  const document = {
+    schoolContent: {
+      founder: { name: '', designation: '', photo: founderPhoto },
+      members: [{ id: '', name: '', designation: '', photo: memberPhoto }],
+    },
+    _imageMetadata: { founder: false, secretary: false, headmaster: false, members: [false] },
+  };
+
+  const response = externalizeLargeSchoolPhotos(document, imageBaseUrl);
+
+  assert.equal(response.schoolContent.founder.photo, '');
+  assert.equal(response.schoolContent.members[0].photo, '');
+  assert.equal(document.schoolContent.founder.photo, founderPhoto);
+  assert.equal(document.schoolContent.members[0].photo, memberPhoto);
+});
+
+test('GridFS image references accept ObjectIds and app-owned image URLs only', () => {
+  const imageBaseUrl = 'https://school-backend-staging.onrender.com/api/mainpage-info/image';
+  const id = '507f1f77bcf86cd799439011';
+
+  assert.equal(getMainPageInfoImageGridFsId(new ObjectId(id), imageBaseUrl), id);
+  assert.equal(getMainPageInfoImageGridFsId(id, imageBaseUrl), id);
+  assert.equal(getMainPageInfoImageGridFsId(`/api/images/${id}`, imageBaseUrl), id);
+  assert.equal(
+    getMainPageInfoImageGridFsId(`https://school-app-1uep.onrender.com/api/images/${id}`, imageBaseUrl),
+    id,
+  );
+  assert.equal(
+    getMainPageInfoImageGridFsId(`https://untrusted.example/api/images/${id}`, imageBaseUrl),
+    null,
+  );
+  assert.equal(
+    getMainPageInfoImageGridFsId(`${imageBaseUrl}/founder`, imageBaseUrl),
+    null,
+  );
+});
+
+test('legacy backend image URLs rebase to the request origin without changing stored data', () => {
+  const imageBaseUrl = 'https://school-backend-staging.onrender.com/api/mainpage-info/image';
+  const document = {
+    schoolSettings: {
+      schoolPoster: 'https://school-app-1uep.onrender.com/api/images/507f1f77bcf86cd799439011?v=1',
+    },
+    splashScreen: {
+      image: 'https://school-app-1uep.onrender.com/api/images/507f1f77bcf86cd799439012',
+    },
+    schoolContent: {
+      members: [{ photo: 'https://school-app-1uep.onrender.com/uploads/member.jpg' }],
+    },
+    externalImage: 'https://cdn.example.com/api/images/507f1f77bcf86cd799439013',
+    oldSitePage: 'https://school-app-1uep.onrender.com/about',
+  };
+
+  const response = rebaseLegacyBackendImageReferences(document, imageBaseUrl);
+
+  assert.equal(
+    response.schoolSettings.schoolPoster,
+    'https://school-backend-staging.onrender.com/api/images/507f1f77bcf86cd799439011?v=1',
+  );
+  assert.equal(
+    response.splashScreen.image,
+    'https://school-backend-staging.onrender.com/api/images/507f1f77bcf86cd799439012',
+  );
+  assert.equal(
+    response.schoolContent.members[0].photo,
+    'https://school-backend-staging.onrender.com/uploads/member.jpg',
+  );
+  assert.equal(response.externalImage, document.externalImage);
+  assert.equal(response.oldSitePage, document.oldSitePage);
+  assert.equal(
+    document.schoolSettings.schoolPoster,
+    'https://school-app-1uep.onrender.com/api/images/507f1f77bcf86cd799439011?v=1',
+  );
 });
 
 test('Mongo response projection removes large raw base64 photos and returns presence metadata', () => {

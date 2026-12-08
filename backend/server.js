@@ -43,14 +43,17 @@ const {
   createMainPageInfoResponsePipeline,
   externalizeLargeSchoolPhotos,
   getMainPageInfoImageField,
+  getMainPageInfoImageGridFsId,
   parseMainPageInfoImage,
   preserveStoredProfilePhotos,
+  rebaseLegacyBackendImageReferences,
 } = require('./main_page_info_images');
 const {
   createMainPageInfoCacheMiddleware,
   filterMainPageInfoForUser,
 } = require('./main_page_info_security');
 const {
+  normalizeImageReference,
   normalizeMainPageInfoDocument,
 } = require('./main_page_info_normalization');
 
@@ -7815,7 +7818,10 @@ app.get('/api/mainpage-info', optionalAuthenticateUser, async (req, res) => {
       mainPageResponseCache.invalidate();
       const baseUrl = `${req.protocol}://${req.get('host')}/api/mainpage-info/image`;
       const response = normalizeMainPageInfoDocument(
-        externalizeLargeSchoolPhotos(result.value || created, baseUrl),
+        externalizeLargeSchoolPhotos(
+          rebaseLegacyBackendImageReferences(result.value || created, baseUrl),
+          baseUrl,
+        ),
       );
       return res.json(filterMainPageInfoForUser(response, req.auth));
     }
@@ -7840,7 +7846,10 @@ app.get('/api/mainpage-info', optionalAuthenticateUser, async (req, res) => {
 
     const baseUrl = `${req.protocol}://${req.get('host')}/api/mainpage-info/image`;
     const response = normalizeMainPageInfoDocument(
-      externalizeLargeSchoolPhotos(doc, baseUrl),
+      externalizeLargeSchoolPhotos(
+        rebaseLegacyBackendImageReferences(doc, baseUrl),
+        baseUrl,
+      ),
     );
     return res.json(filterMainPageInfoForUser(response, req.auth));
   } catch (error) {
@@ -7857,7 +7866,42 @@ app.get('/api/mainpage-info/image/:key', async (req, res) => {
 
     const collection = await connectMongo();
     const document = await collection.findOne({}, { projection: field.projection });
-    const source = parseMainPageInfoImage(document, key);
+    let source = parseMainPageInfoImage(document, key);
+    if (!source) {
+      const storedImage = normalizeImageReference(field.getValue(document));
+      const binary = Buffer.isBuffer(storedImage)
+        ? storedImage
+        : storedImage?._bsontype === 'Binary'
+        ? storedImage.value(true)
+        : null;
+      if (Buffer.isBuffer(binary) && binary.length > 0) {
+        const contentType = detectImageContentType(binary);
+        if (contentType.startsWith('image/')) {
+          source = { buffer: binary, contentType };
+        }
+      }
+
+      if (!source) {
+        const imageBaseUrl = `${req.protocol}://${req.get('host')}/api/mainpage-info/image`;
+        const gridFsId = getMainPageInfoImageGridFsId(storedImage, imageBaseUrl);
+        if (gridFsId) {
+          const [file] = await imageBucket.find({ _id: new ObjectId(gridFsId) })
+            .limit(1)
+            .toArray();
+          const buffer = file ? await readGridFsImageBuffer(file) : null;
+          if (buffer) {
+            const contentType = detectImageContentType(
+              buffer,
+              file.metadata?.contentType || file.contentType,
+              file.filename,
+            );
+            if (contentType.startsWith('image/')) {
+              source = { buffer, contentType };
+            }
+          }
+        }
+      }
+    }
     if (!source) return res.status(404).json({ message: 'Image not found.' });
 
     const sourceHash = createHash('sha256').update(source.buffer).digest('hex');

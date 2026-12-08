@@ -6,6 +6,9 @@ const { normalizeImageReference } = require('./main_page_info_normalization');
 
 const LARGE_PHOTO_CHARACTERS = 32 * 1024;
 const PROFILE_PHOTO_FIELDS = ['founder', 'secretary', 'headmaster'];
+const LEGACY_IMAGE_HOSTS = new Set(['school-app-1uep.onrender.com']);
+const GRIDFS_OBJECT_ID_PATTERN = /^[a-f0-9]{24}$/i;
+const LEGACY_IMAGE_PATH_PREFIXES = ['/api/images/', '/api/mainpage-info/image/', '/uploads/'];
 
 function photoString(input) {
   return {
@@ -136,18 +139,26 @@ function externalizeLargeSchoolPhotos(document, imageBaseUrl) {
         ...profile,
         photo: mainPageImageUrl(imageBaseUrl, field, result.updatedAt),
       };
+    } else if (profile && typeof profile === 'object' &&
+        getMainPageInfoImageKey(profile.photo, imageBaseUrl)) {
+      schoolContent[field] = { ...profile, photo: '' };
     }
   }
 
   if (Array.isArray(schoolContent.members)) {
     schoolContent.members = schoolContent.members.map((member, index) => {
-      if (metadata.members?.[index] !== true || !member || typeof member !== 'object') {
+      if (!member || typeof member !== 'object') {
         return member;
       }
-      return {
-        ...member,
-        photo: mainPageImageUrl(imageBaseUrl, `member-${index}`, result.updatedAt),
-      };
+      if (metadata.members?.[index] === true) {
+        return {
+          ...member,
+          photo: mainPageImageUrl(imageBaseUrl, `member-${index}`, result.updatedAt),
+        };
+      }
+      return getMainPageInfoImageKey(member.photo, imageBaseUrl)
+        ? { ...member, photo: '' }
+        : member;
     });
   }
 
@@ -189,6 +200,77 @@ function getMainPageInfoImageKey(value, imageBaseUrl) {
   } catch {
     return null;
   }
+}
+
+function getMainPageInfoImageGridFsId(value, imageBaseUrl) {
+  if (
+    value &&
+    value._bsontype === 'ObjectId' &&
+    typeof value.toHexString === 'function'
+  ) {
+    return value.toHexString();
+  }
+  if (typeof value !== 'string') return null;
+
+  const reference = value.trim();
+  if (GRIDFS_OBJECT_ID_PATTERN.test(reference)) return reference;
+
+  try {
+    const base = new URL(imageBaseUrl);
+    const url = new URL(reference, base.origin);
+    if (
+      url.origin !== base.origin &&
+      !LEGACY_IMAGE_HOSTS.has(url.hostname.toLowerCase())
+    ) {
+      return null;
+    }
+
+    const match = url.pathname.match(/^\/api\/images\/([a-f0-9]{24})$/i);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+function rebaseLegacyBackendImageReferences(document, imageBaseUrl) {
+  if (!document || typeof document !== 'object') return document;
+
+  let currentOrigin;
+  try {
+    currentOrigin = new URL(imageBaseUrl).origin;
+  } catch {
+    return document;
+  }
+
+  const visit = (value) => {
+    if (typeof value === 'string') {
+      try {
+        const url = new URL(value);
+        if (
+          !LEGACY_IMAGE_HOSTS.has(url.hostname.toLowerCase()) ||
+          !LEGACY_IMAGE_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))
+        ) {
+          return value;
+        }
+        const target = new URL(currentOrigin);
+        url.protocol = target.protocol;
+        url.host = target.host;
+        return url.toString();
+      } catch {
+        return value;
+      }
+    }
+    if (Array.isArray(value)) return value.map(visit);
+    if (!value || typeof value !== 'object') return value;
+
+    const prototype = Object.getPrototypeOf(value);
+    if (prototype !== Object.prototype && prototype !== null) return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [key, visit(child)]),
+    );
+  };
+
+  return visit(document);
 }
 
 function storedPhotoForImageKey(schoolContent, key, memberId) {
@@ -262,9 +344,11 @@ module.exports = {
   createMainPageInfoResponsePipeline,
   externalizeLargeSchoolPhotos,
   getMainPageInfoImageField,
+  getMainPageInfoImageGridFsId,
   getMainPageInfoImageKey,
   imageVersionToken,
   mainPageImageUrl,
   parseMainPageInfoImage,
   preserveStoredProfilePhotos,
+  rebaseLegacyBackendImageReferences,
 };

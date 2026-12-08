@@ -235,7 +235,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashboard.
   ///
   /// In en, this message translates to:
-  /// **'Dashboard'**
+  /// **'Explore'**
   String get dashboard;
 
   /// No description provided for @support.

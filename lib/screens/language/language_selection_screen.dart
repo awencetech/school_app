@@ -62,8 +62,11 @@ class LanguageSelectionScreen extends StatelessWidget {
     return SafeImageHelper.buildImage(
       source: posterSource,
       fit: BoxFit.cover,
+      placeholder: Container(
+        color: AppColors.divider,
+        child: const Center(child: CircularProgressIndicator()),
+      ),
       fallback: _languagePosterPlaceholder(context),
-      placeholder: Container(color: AppColors.divider),
     );
   }
 

@@ -27,6 +27,23 @@ function createSplashRouter({
 
   router.put('/', requireAdmin, async (req, res) => {
     try {
+      if (Object.prototype.hasOwnProperty.call(req.body || {}, 'sinceYear')) {
+        const sinceYear = String(req.body.sinceYear ?? '').trim();
+        if (sinceYear !== '') {
+          const year = Number(sinceYear);
+          const currentYear = new Date().getFullYear();
+          if (
+            !/^\d{4}$/.test(sinceYear) ||
+            !Number.isInteger(year) ||
+            year < 1000 ||
+            year > currentYear
+          ) {
+            return res.status(400).json({
+              message: 'Since must be a valid year.',
+            });
+          }
+        }
+      }
       const current = (await getMainPageDocument()) || buildDefaultDocument();
       const updated = await upsertMainPageDocument({
         ...current,

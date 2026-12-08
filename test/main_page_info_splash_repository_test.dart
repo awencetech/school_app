@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -96,5 +97,74 @@ void main() {
     );
 
     expect(requestSent, isFalse);
+  });
+
+  test('concurrent main-page reads share one in-flight request', () async {
+    final responseCompleter = Completer<http.Response>();
+    var requestCount = 0;
+    final client = MockClient((request) {
+      requestCount++;
+      return responseCompleter.future;
+    });
+    final firstRepository = MainPageInfoRepository(
+      baseUrl: 'https://school-app.example',
+      client: client,
+    );
+    final secondRepository = MainPageInfoRepository(
+      baseUrl: 'https://school-app.example',
+      client: client,
+    );
+
+    final first = firstRepository.getMainPageInfo();
+    final second = secondRepository.getMainPageInfo();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(requestCount, 1);
+    responseCompleter.complete(
+      http.Response(
+        jsonEncode({
+          'schoolSettings': {'schoolName': 'MMHS'},
+        }),
+        200,
+      ),
+    );
+    final results = await Future.wait([first, second]);
+
+    expect(results.map((result) => result.schoolSettings.schoolName), [
+      'MMHS',
+      'MMHS',
+    ]);
+  });
+
+  test('main-page requests are not shared across auth tokens', () async {
+    final authorizationHeaders = <String>[];
+    final firstRequestStarted = Completer<void>();
+    final client = MockClient((request) async {
+      authorizationHeaders.add(request.headers['authorization'] ?? '');
+      if (authorizationHeaders.length == 1) firstRequestStarted.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      return http.Response('{}', 200);
+    });
+    final firstRepository = MainPageInfoRepository(
+      baseUrl: 'https://school-app.example',
+      client: client,
+    );
+
+    final first = firstRepository.getMainPageInfo();
+    await firstRequestStarted.future;
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('auth_user_token', 'another-backend-token');
+    final secondRepository = MainPageInfoRepository(
+      baseUrl: 'https://school-app.example',
+      client: client,
+    );
+    final second = secondRepository.getMainPageInfo();
+    await Future.wait([first, second]);
+
+    expect(
+      authorizationHeaders,
+      containsAll(['Bearer backend-app-token', 'Bearer another-backend-token']),
+    );
+    expect(authorizationHeaders, hasLength(2));
   });
 }

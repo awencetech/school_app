@@ -162,6 +162,17 @@ class SplashConfigService extends ChangeNotifier {
       final newSubtitle = subtitle ?? this.subtitle;
       final newQuote = quote ?? this.quote;
       final newSince = (since ?? this.since).trim();
+      final trimmedSince = newSince;
+      if (trimmedSince.isNotEmpty) {
+        final year = int.tryParse(trimmedSince);
+        final currentYear = DateTime.now().year;
+        if (trimmedSince.length != 4 ||
+            year == null ||
+            year < 1000 ||
+            year > currentYear) {
+          return false;
+        }
+      }
       var newImage = imageBase64 ?? this.imageBase64 ?? '';
       final newImageScale = imageScale ?? this.imageScale;
       final newImageOffsetX = imageOffsetX ?? this.imageOffsetX;

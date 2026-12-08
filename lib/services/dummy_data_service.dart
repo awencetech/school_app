@@ -13,6 +13,7 @@ class DummyDataService {
   DummyDataService._();
 
   static Future<SchoolInfo>? _schoolInfoFuture;
+  static Future<List<StaffMember>>? _leadershipFuture;
 
   static Future<Map<String, dynamic>> _loadJson(String assetPath) async {
     final raw = await rootBundle.loadString(assetPath);
@@ -52,6 +53,10 @@ class DummyDataService {
   }
 
   static Future<List<StaffMember>> getLeadership() async {
+    return _leadershipFuture ??= _loadLeadership();
+  }
+
+  static Future<List<StaffMember>> _loadLeadership() async {
     try {
       final json = await _loadJson('assets/data/staff.json');
       final items = (json['leadership'] as List<dynamic>? ?? const []);

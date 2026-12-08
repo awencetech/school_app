@@ -100,3 +100,27 @@ test('splash GET and PUT require an authenticated admin', async () => {
     await harness.close();
   }
 });
+
+test('splash PUT accepts an empty Since year and rejects invalid years', async () => {
+  const harness = await createHarness();
+  try {
+    const url = `${harness.baseUrl}/api/mainpage-info/splash`;
+    const adminHeaders = authHeaders('admin-1', 'admin');
+
+    const empty = await fetch(url, {
+      method: 'PUT',
+      headers: { ...adminHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sinceYear: '' }),
+    });
+    assert.equal(empty.status, 200);
+
+    const invalid = await fetch(url, {
+      method: 'PUT',
+      headers: { ...adminHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sinceYear: '12' }),
+    });
+    assert.equal(invalid.status, 400);
+  } finally {
+    await harness.close();
+  }
+});

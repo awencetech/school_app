@@ -29,15 +29,21 @@ class AppBottomNavigation extends StatelessWidget {
     }
     final homeLabel = l10n?.home ?? 'Home';
     final schoolLabel = l10n?.school ?? 'School';
-    final dashboardLabel = l10n?.dashboard ?? 'Dashboard';
+    final dashboardLabel = 'Explore';
     final supportLabel = l10n?.support ?? 'Support';
     final loginLabel = l10n?.login ?? 'Login';
     final logoutLabel = l10n?.logout ?? 'Logout';
 
     final navItems = <BottomNavigationBarItem>[
       BottomNavigationBarItem(icon: const Icon(Icons.home), label: homeLabel),
-      BottomNavigationBarItem(icon: const Icon(Icons.school), label: schoolLabel),
-      BottomNavigationBarItem(icon: const Icon(Icons.dashboard), label: dashboardLabel),
+      BottomNavigationBarItem(
+        icon: const Icon(Icons.school),
+        label: schoolLabel,
+      ),
+      BottomNavigationBarItem(
+        icon: const Icon(Icons.explore_outlined),
+        label: dashboardLabel,
+      ),
       BottomNavigationBarItem(
         icon: const Icon(Icons.support_agent),
         label: supportLabel,
@@ -67,10 +73,9 @@ class AppBottomNavigation extends StatelessWidget {
         final currentRoute = ModalRoute.of(context)?.settings.name;
         if (currentRoute == AppRoutes.createAccount ||
             currentRoute == AppRoutes.forgotPassword) {
-          Navigator.of(context).pushNamedAndRemoveUntil(
-            AppRoutes.main,
-            (route) => false,
-          );
+          Navigator.of(
+            context,
+          ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
         }
       },
       items: navItems,

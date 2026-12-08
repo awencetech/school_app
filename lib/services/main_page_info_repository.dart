@@ -7,11 +7,12 @@ import 'package:http/http.dart' as http;
 import '../models/main_page_info.dart';
 import 'auth_headers.dart';
 import '../config/api_config.dart';
+import 'api_http_client.dart';
 
 class MainPageInfoRepository {
   MainPageInfoRepository({String? baseUrl, http.Client? client})
     : _baseUrl = baseUrl ?? _resolveBaseUrl(),
-      _client = client ?? http.Client();
+      _client = client ?? ApiHttpClient.shared;
 
   final String _baseUrl;
   final http.Client _client;
@@ -45,9 +46,31 @@ class MainPageInfoRepository {
   }
 
   String _normalizeUrl(String url) {
-    return url
-        .replaceAll('http://localhost:3001', _baseUrl)
-        .replaceAll('http://10.0.2.2:3001', _baseUrl);
+    var normalized = url.trim();
+    if (normalized.isEmpty) return normalized;
+
+    if (normalized.startsWith('/')) {
+      normalized = Uri.parse(_baseUrl).resolve(normalized).toString();
+    }
+
+    var uri = Uri.tryParse(normalized);
+    if (uri == null) return normalized;
+
+    final baseUri = Uri.tryParse(_baseUrl);
+    if (baseUri != null &&
+        (uri.host == 'localhost' || uri.host == '10.0.2.2')) {
+      uri = uri.replace(
+        scheme: baseUri.scheme,
+        host: baseUri.host,
+        port: baseUri.hasPort ? baseUri.port : null,
+      );
+    } else if (baseUri != null &&
+        baseUri.scheme == 'https' &&
+        uri.scheme == 'http') {
+      uri = uri.replace(scheme: 'https');
+    }
+
+    return uri.toString();
   }
 
   dynamic _normalizePayload(dynamic value) {
@@ -68,7 +91,7 @@ class MainPageInfoRepository {
     return value;
   }
 
-  static Future<MainPageInfo>? _inFlightMainPageInfoFuture;
+  static final Map<String, Future<MainPageInfo>> _inFlightMainPageInfo = {};
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -85,7 +108,9 @@ class MainPageInfoRepository {
       http.MultipartFile.fromBytes('file', bytes, filename: fileName),
     );
 
-    final response = await request.send().timeout(const Duration(seconds: 30));
+    final response = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 30));
     final body = await response.stream.bytesToString();
 
     if (response.statusCode != 200 && response.statusCode != 201) {
@@ -104,15 +129,21 @@ class MainPageInfoRepository {
     throw const FormatException('Invalid poster upload response');
   }
 
-  Future<MainPageInfo> getMainPageInfo() {
-    if (_inFlightMainPageInfoFuture != null) {
-      return _inFlightMainPageInfoFuture!;
-    }
+  Future<MainPageInfo> getMainPageInfo() async {
+    final headers = await AuthHeaders.bearer();
+    final key =
+        '${_uri('/api/mainpage-info')}|${headers['Authorization'] ?? ''}';
+    final existing = _inFlightMainPageInfo[key];
+    if (existing != null) return existing;
 
-    _inFlightMainPageInfoFuture = _fetchMainPageInfo().whenComplete(() {
-      _inFlightMainPageInfoFuture = null;
+    late final Future<MainPageInfo> request;
+    request = _fetchMainPageInfo(headers: headers).whenComplete(() {
+      if (identical(_inFlightMainPageInfo[key], request)) {
+        _inFlightMainPageInfo.remove(key);
+      }
     });
-    return _inFlightMainPageInfoFuture!;
+    _inFlightMainPageInfo[key] = request;
+    return request;
   }
 
   Future<MainPageInfo> getAdminMainPageInfo() {
@@ -123,9 +154,11 @@ class MainPageInfoRepository {
     const path = '/api/mainpage-info/splash';
     final uri = _uri(path);
     final headers = await _splashHeaders('GET', uri);
-    final response = await _client
-        .get(uri, headers: headers)
-        .timeout(const Duration(seconds: 15));
+    final response = await ApiHttpClient.get(
+      uri,
+      client: _client,
+      headers: headers,
+    );
     if (response.statusCode != 200) {
       debugPrint('GET $path failed with HTTP ${response.statusCode}.');
       throw Exception('Unable to load splash screen (${response.statusCode}).');
@@ -143,14 +176,19 @@ class MainPageInfoRepository {
   }
 
   Future<MainPageInfo> _fetchMainPageInfo({
+    Map<String, String>? headers,
     bool requireAuthentication = false,
   }) async {
-    final headers = requireAuthentication
-        ? await AuthHeaders.requiredBearer()
-        : await AuthHeaders.bearer();
-    final response = await _client
-        .get(_uri('/api/mainpage-info'), headers: headers)
-        .timeout(const Duration(seconds: 15));
+    final requestHeaders =
+        headers ??
+        (requireAuthentication
+            ? await AuthHeaders.requiredBearer()
+            : await AuthHeaders.bearer());
+    final response = await ApiHttpClient.get(
+      _uri('/api/mainpage-info'),
+      client: _client,
+      headers: requestHeaders,
+    );
     if (response.statusCode != 200) {
       throw Exception('Failed to load MongoDB school configuration');
     }
@@ -206,7 +244,7 @@ class MainPageInfoRepository {
   }
 
   Future<MainPageInfo> updateMainPageInfo(MainPageInfo info) async {
-    final response = await http
+    final response = await _client
         .put(
           _uri('/api/mainpage-info'),
           headers: {'Content-Type': 'application/json'},

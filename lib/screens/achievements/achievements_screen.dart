@@ -34,11 +34,36 @@ class _AchievementsBody extends StatelessWidget {
     final gradeXStudents = config.gradeXTopper;
     final gradeXIIStudents = config.gradeXIITopper;
     final sports = config.sportsAchievements;
+    final showEmptyState =
+        !config.isAchievementsLoading && !config.hasAchievementsLoadError;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 16),
+        if (config.isAchievementsLoading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        if (config.hasAchievementsLoadError)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Column(
+              children: [
+                const Text(
+                  'Unable to load achievements. Check your connection and try again.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: config.retryRemoteLoad,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -53,12 +78,14 @@ class _AchievementsBody extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (gradeXStudents.isEmpty)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('No Grade X toppers added yet.'),
-                ),
-              )
+              showEmptyState
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Text('No Grade X toppers added yet.'),
+                      ),
+                    )
+                  : const SizedBox.shrink()
             else
               GridView.builder(
                 shrinkWrap: true,
@@ -97,12 +124,14 @@ class _AchievementsBody extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (gradeXIIStudents.isEmpty)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('No Grade XII toppers added yet.'),
-                ),
-              )
+              showEmptyState
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Text('No Grade XII toppers added yet.'),
+                      ),
+                    )
+                  : const SizedBox.shrink()
             else
               GridView.builder(
                 shrinkWrap: true,
@@ -138,10 +167,12 @@ class _AchievementsBody extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         if (sports.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Text('No sports achievements added yet.'),
-          )
+          showEmptyState
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('No sports achievements added yet.'),
+                )
+              : const SizedBox.shrink()
         else
           ...sports.map(
             (achievement) => Padding(

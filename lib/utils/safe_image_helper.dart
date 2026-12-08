@@ -103,23 +103,27 @@ class SafeImageHelper {
     BoxFit fit = BoxFit.cover,
     double? width,
     double? height,
+    int? cacheWidth,
+    int? cacheHeight,
     Alignment alignment = Alignment.center,
-    required Widget fallback,
     Widget? placeholder,
+    required Widget fallback,
   }) {
     if (source == null) return fallback;
     final trimmed = source.trim();
     if (trimmed.isEmpty) return fallback;
 
     if (isValidHttpUrl(trimmed)) {
-      return CachedNetworkImage(
+      return _RetryingCachedImage(
         imageUrl: trimmed,
         fit: fit,
         width: width,
         height: height,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
         alignment: alignment,
-        placeholder: (context, url) => placeholder ?? fallback,
-        errorWidget: (context, url, error) => fallback,
+        placeholder: placeholder ?? fallback,
+        fallback: fallback,
       );
     }
 
@@ -129,6 +133,8 @@ class SafeImageHelper {
         fit: fit,
         width: width,
         height: height,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
         alignment: alignment,
         errorBuilder: (context, error, stackTrace) => fallback,
       );
@@ -141,11 +147,98 @@ class SafeImageHelper {
         fit: fit,
         width: width,
         height: height,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
         alignment: alignment,
         errorBuilder: (context, error, stackTrace) => fallback,
       );
     }
 
     return fallback;
+  }
+}
+
+class _RetryingCachedImage extends StatefulWidget {
+  const _RetryingCachedImage({
+    required this.imageUrl,
+    required this.fit,
+    required this.alignment,
+    required this.placeholder,
+    required this.fallback,
+    this.width,
+    this.height,
+    this.cacheWidth,
+    this.cacheHeight,
+  });
+
+  final String imageUrl;
+  final BoxFit fit;
+  final Alignment alignment;
+  final Widget placeholder;
+  final Widget fallback;
+  final double? width;
+  final double? height;
+  final int? cacheWidth;
+  final int? cacheHeight;
+
+  @override
+  State<_RetryingCachedImage> createState() => _RetryingCachedImageState();
+}
+
+class _RetryingCachedImageState extends State<_RetryingCachedImage> {
+  static const _maxRetries = 2;
+  int _retryCount = 0;
+  bool _retryScheduled = false;
+
+  @override
+  void didUpdateWidget(covariant _RetryingCachedImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrl != widget.imageUrl) {
+      _retryCount = 0;
+      _retryScheduled = false;
+    }
+  }
+
+  void _scheduleRetry(Object error) {
+    if (_retryCount >= _maxRetries ||
+        _retryScheduled ||
+        _isPermanentHttpFailure(error)) {
+      return;
+    }
+
+    _retryScheduled = true;
+    final retryingUrl = widget.imageUrl;
+    Future<void>.delayed(Duration(milliseconds: 300 * (1 << _retryCount)), () {
+      if (!mounted || widget.imageUrl != retryingUrl) return;
+      setState(() {
+        _retryCount++;
+        _retryScheduled = false;
+      });
+    });
+  }
+
+  bool _isPermanentHttpFailure(Object error) => RegExp(
+    r'status(?:code)?\s*[:=]?\s*(400|401|403|404|410)\b',
+  ).hasMatch(error.toString().toLowerCase());
+
+  @override
+  Widget build(BuildContext context) {
+    return CachedNetworkImage(
+      key: ValueKey('${widget.imageUrl}:$_retryCount'),
+      imageUrl: widget.imageUrl,
+      fit: widget.fit,
+      width: widget.width,
+      height: widget.height,
+      alignment: widget.alignment,
+      memCacheWidth: widget.cacheWidth,
+      memCacheHeight: widget.cacheHeight,
+      maxWidthDiskCache: widget.cacheWidth,
+      maxHeightDiskCache: widget.cacheHeight,
+      placeholder: (context, url) => widget.placeholder,
+      errorWidget: (context, url, error) {
+        _scheduleRetry(error);
+        return _retryScheduled ? widget.placeholder : widget.fallback;
+      },
+    );
   }
 }

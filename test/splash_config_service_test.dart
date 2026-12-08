@@ -34,6 +34,49 @@ class _MemorySplashRepository extends MainPageInfoRepository {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('splash editor rejects invalid optional Since year', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = SplashConfigService(repository: _MemorySplashRepository());
+    await service.initialization;
+    addTearDown(service.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SplashConfigService>.value(
+        value: service,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SplashScreenEditor(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.labelText == 'Title',
+      ),
+      'School title',
+    );
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'Since (year, optional)',
+      ),
+      '12',
+    );
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(service.since, isEmpty);
+    expect(find.textContaining('Since must be a valid year'), findsOneWidget);
+  });
+
   testWidgets(
     'splash editor back button opens Main Edit when no route can pop',
     (tester) async {
@@ -87,6 +130,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Since '), findsNothing);
     await tester.enterText(
       find.byWidgetPredicate(
         (widget) =>

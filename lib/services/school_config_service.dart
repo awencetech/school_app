@@ -101,6 +101,8 @@ class SchoolConfigService extends ChangeNotifier {
   List<String> runningItems = const [];
   String? posterBase64;
   String? posterUrl;
+  bool _isRemoteLoading = true;
+  bool _remoteLoadFailed = false;
 
   SchoolConfigService() {
     _load();
@@ -110,6 +112,27 @@ class SchoolConfigService extends ChangeNotifier {
       _welcome.isNotEmpty ? _welcome : 'Welcome To $schoolName';
 
   String? get posterDisplaySource => posterUrl ?? posterBase64;
+  bool get isRunningContentLoading => _isRemoteLoading && runningItems.isEmpty;
+  bool get hasRunningContentLoadError =>
+      _remoteLoadFailed && runningItems.isEmpty;
+  bool get isAchievementsLoading =>
+      _isRemoteLoading &&
+      gradeXTopper.isEmpty &&
+      gradeXIITopper.isEmpty &&
+      sportsAchievements.isEmpty;
+  bool get hasAchievementsLoadError =>
+      _remoteLoadFailed &&
+      gradeXTopper.isEmpty &&
+      gradeXIITopper.isEmpty &&
+      sportsAchievements.isEmpty;
+
+  Future<void> retryRemoteLoad() async {
+    if (_isRemoteLoading) return;
+    _isRemoteLoading = true;
+    _remoteLoadFailed = false;
+    notifyListeners();
+    await _load();
+  }
 
   Future<void> _load() async {
     final cached = await PreferencesService.getStrings([
@@ -476,10 +499,12 @@ class SchoolConfigService extends ChangeNotifier {
       if (saved.hasGradePage) {
         _applyGradePage(saved.gradePage);
       }
-    } catch (_) {
-      // Keep the locally cached value if the backend is temporarily unavailable.
+    } catch (error) {
+      _remoteLoadFailed = true;
+      debugPrint('Unable to load school configuration (${error.runtimeType}).');
     }
 
+    _isRemoteLoading = false;
     notifyListeners();
   }
 

@@ -20,7 +20,8 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   Future<void> _openWebsite(String url) async {
-    final uri = Uri.parse(url);
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || (!uri.hasScheme && !uri.host.isNotEmpty)) return;
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -38,28 +39,37 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(0, 16, 0, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: double.infinity,
-            height: 220,
-            child: () {
-              final posterSource = context
-                  .watch<SchoolConfigService>()
-                  .posterDisplaySource;
-              return SafeImageHelper.buildImage(
-                source: posterSource,
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.only(top: 16),
+          sliver: SliverToBoxAdapter(
+            child: SizedBox(
+              width: double.infinity,
+              height: 220,
+              child: SafeImageHelper.buildImage(
+                source: context
+                    .watch<SchoolConfigService>()
+                    .posterDisplaySource,
                 fit: BoxFit.cover,
+                cacheWidth:
+                    (MediaQuery.sizeOf(context).width *
+                            MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                cacheHeight: (220 * MediaQuery.devicePixelRatioOf(context))
+                    .round(),
+                placeholder: Container(
+                  color: AppColors.divider,
+                  child: const Center(child: CircularProgressIndicator()),
+                ),
                 fallback: _posterUnavailable(),
-                placeholder: const Center(child: CircularProgressIndicator()),
-              );
-            }(),
+              ),
+            ),
           ),
-          const SizedBox(height: 16),
-          Padding(
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+        SliverToBoxAdapter(
+          child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: FutureBuilder<SchoolInfo>(
               future: DummyDataService.getSchoolInfo(),
@@ -109,6 +119,8 @@ class HomeScreen extends StatelessWidget {
                           .map((item) => NewsItem(title: item, description: ''))
                           .toList(),
                       height: 30,
+                      isLoading: config.isRunningContentLoading,
+                      hasError: config.hasRunningContentLoadError,
                     ),
                     if (displayWelcome.trim().isNotEmpty) ...[
                       const SizedBox(height: 12),
@@ -138,35 +150,31 @@ class HomeScreen extends StatelessWidget {
               },
             ),
           ),
-          const SizedBox(height: 18),
-          Builder(
-            builder: (context) {
-              final config = context.watch<SchoolConfigService>();
-              final sections = config.homeContent;
-              return sections.isNotEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (var i = 0; i < sections.length; i++) ...[
-                            _NewsNote(
-                              title: sections[i].title.isNotEmpty
-                                  ? sections[i].title
-                                  : sections[i].name,
-                              body: sections[i].description,
-                              imageData: sections[i].photoBase64,
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-                        ],
-                      ),
-                    )
-                  : const SizedBox.shrink();
-            },
-          ),
-        ],
-      ),
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 18)),
+        Consumer<SchoolConfigService>(
+          builder: (context, config, child) {
+            final sections = config.homeContent;
+            return SliverList(
+              delegate: SliverChildBuilderDelegate((context, index) {
+                if (index.isOdd) return const SizedBox(height: 14);
+                final section = sections[index ~/ 2];
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: _NewsNote(
+                    title: section.title.isNotEmpty
+                        ? section.title
+                        : section.name,
+                    body: section.description,
+                    imageData: section.photoBase64,
+                  ),
+                );
+              }, childCount: sections.length * 2),
+            );
+          },
+        ),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+      ],
     );
   }
 }
@@ -182,10 +190,12 @@ class _NewsNote extends StatelessWidget {
   final String body;
   final String imageData;
 
-  Widget _buildImage(String imageData) {
+  Widget _buildImage(BuildContext context, String imageData) {
     final trimmed = imageData.trim();
     if (trimmed.isEmpty) return const SizedBox.shrink();
 
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final imageWidth = (MediaQuery.sizeOf(context).width * pixelRatio).round();
     return Container(
       height: 180,
       decoration: BoxDecoration(
@@ -196,13 +206,15 @@ class _NewsNote extends StatelessWidget {
       child: SafeImageHelper.buildImage(
         source: trimmed,
         fit: BoxFit.cover,
+        cacheWidth: imageWidth,
+        cacheHeight: (180 * pixelRatio).round(),
+        placeholder: Container(color: AppColors.divider),
         fallback: Container(
           color: AppColors.divider,
           child: const Center(
             child: Icon(Icons.broken_image, color: AppColors.hintText),
           ),
         ),
-        placeholder: Container(color: AppColors.divider),
       ),
     );
   }
@@ -213,7 +225,7 @@ class _NewsNote extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (imageData.isNotEmpty) ...[
-          _buildImage(imageData),
+          _buildImage(context, imageData),
           const SizedBox(height: 8),
         ],
         Text(

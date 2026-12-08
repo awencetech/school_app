@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../../theme/app_colors.dart';
 import '../../models/management_member.dart';
 import '../../services/school_config_service.dart';
+import '../../utils/app_notifications.dart';
 import '../../utils/safe_image_helper.dart';
 import '../../widgets/admin_bottom_nav.dart';
 import '../../routes/app_routes.dart';
@@ -738,14 +739,11 @@ class _SchoolContentManagementScreenState
       setState(() {
         _hasUserEdited = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('School content saved successfully.')),
-      );
+      AppNotifications.showSaved(context);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to save school content. Please try again.'),
-        ),
+      AppNotifications.showError(
+        context,
+        'Unable to save school content. Please try again.',
       );
     }
   }
@@ -951,11 +949,12 @@ class _SchoolContentManagementScreenState
     final entries =
         <_LeadershipGridEntry>[
           for (final leader in _FixedLeader.values)
-            _LeadershipGridEntry(
-              order: _fixedLeaderMember(leader).order,
-              sequence: sequence++,
-              fixedLeader: leader,
-            ),
+            if (_hasMemberContent(_fixedLeaderMember(leader)))
+              _LeadershipGridEntry(
+                order: _fixedLeaderMember(leader).order,
+                sequence: sequence++,
+                fixedLeader: leader,
+              ),
           for (var index = 0; index < _managementMembers.length; index++)
             _LeadershipGridEntry(
               order: _managementMembers[index].order,

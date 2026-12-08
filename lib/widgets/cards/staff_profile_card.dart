@@ -55,7 +55,7 @@ class StaffProfileCard extends StatelessWidget {
         borderRadius: BorderRadius.zero,
         child: SafeImageHelper.buildImage(
           source: image,
-          fit: BoxFit.contain,
+          fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
           placeholder: Container(color: AppColors.divider),

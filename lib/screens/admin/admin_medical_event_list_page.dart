@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../../utils/app_notifications.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/medical_event.dart';
@@ -65,9 +67,9 @@ class _AdminMedicalEventListPageState extends State<AdminMedicalEventListPage> {
       await _service.delete(event.id!);
       if (!mounted) return;
       await _load();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Medical event deleted.')));
+      if (mounted) AppNotifications.showDeleted(context);
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      if (mounted) AppNotifications.showError(context, error.toString());
     }
   }
 
@@ -260,12 +262,11 @@ class _MedicalEventFormState extends State<_MedicalEventForm> {
       if (!mounted) {
         return;
       }
-      final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context, true);
-      messenger.showSnackBar(const SnackBar(content: Text('Medical event saved successfully.')));
+      AppNotifications.showSaved(context);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+        AppNotifications.showError(context, error.toString());
       }
     } finally {
       if (mounted) {

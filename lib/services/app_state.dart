@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/language_option.dart';
@@ -87,11 +89,14 @@ class AppState extends ChangeNotifier {
             final savedToken = results[5] as String?;
 
             final normalizedRole = savedRole?.trim().toLowerCase();
+            final hasValidToken =
+                (savedToken?.trim().isNotEmpty ?? false) &&
+                !_isTokenExpired(savedToken);
             final hasRestorableSession =
                 savedLoggedInState == true &&
                 (savedUserId?.trim().isNotEmpty ?? false) &&
                 supportedRoles.contains(normalizedRole) &&
-                (savedToken?.trim().isNotEmpty ?? false);
+                hasValidToken;
 
             _selectedLanguage = LanguageOptionX.fromCode(savedLanguageCode);
             _isLoggedIn = hasRestorableSession;
@@ -137,6 +142,23 @@ class AppState extends ChangeNotifier {
     _selectedLanguage = language;
     await PreferencesService.setString(_languageKey, language.code);
     notifyListeners();
+  }
+
+  static bool _isTokenExpired(String? token) {
+    if (token == null || token.trim().isEmpty) return true;
+    final parts = token.trim().split('.');
+    if (parts.length != 3) return false;
+    try {
+      final normalized = base64Url.normalize(parts[1]);
+      final payload = jsonDecode(utf8.decode(base64Url.decode(normalized)));
+      if (payload is Map && payload['exp'] is num) {
+        final expMs = (payload['exp'] as num).toInt() * 1000;
+        return DateTime.now().millisecondsSinceEpoch >= expMs;
+      }
+    } catch (_) {
+      return false;
+    }
+    return false;
   }
 
   Future<void> setLoggedIn(bool value) async {

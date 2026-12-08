@@ -118,9 +118,15 @@ class _MainPageInfoResponseService extends SchoolConfigService {
            baseUrl: ApiConfig.baseUrl,
            client:
                client ??
-               MockClient(
-                 (_) async => http.Response(jsonEncode(response), 200),
-               ),
+               MockClient((request) async {
+                 if (request.url.path == '/api/mainpage-info/achievements') {
+                   return http.Response(
+                     jsonEncode(response['gradePage'] ?? {}),
+                     200,
+                   );
+                 }
+                 return http.Response(jsonEncode(response), 200);
+               }),
          ),
        );
 }
@@ -147,13 +153,19 @@ void main() {
     expect(find.byType(SchoolApp), findsOneWidget);
   });
 
-  testWidgets('AchievementsScreen renders with school configuration', (
+  testWidgets('AchievementsScreen renders empty public categories', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       _withSchoolConfig(
         const AchievementsScreen(),
-        config: _MainPageInfoResponseService({}),
+        config: _MainPageInfoResponseService({
+          'gradePage': {
+            'grade10': {'students': []},
+            'grade12': {'students': []},
+            'sportsAchievements': [],
+          },
+        }),
       ),
     );
     await tester.pumpAndSettle();
@@ -161,12 +173,10 @@ void main() {
     expect(find.text('Grade X'), findsOneWidget);
     expect(find.text('Grade XII'), findsOneWidget);
     expect(find.text('Sports Achievements'), findsOneWidget);
-    expect(
-      find.text('Grade achievement data is currently unavailable.'),
-      findsOneWidget,
-    );
-    expect(find.widgetWithText(TextButton, 'Retry'), findsOneWidget);
-    expect(find.text('No Grade X toppers added yet.'), findsNothing);
+    expect(find.text('No Grade X toppers added yet.'), findsOneWidget);
+    expect(find.text('No Grade XII toppers added yet.'), findsOneWidget);
+    expect(find.text('No sports achievements added yet.'), findsOneWidget);
+    expect(find.text('Sign in to view student achievements.'), findsNothing);
   });
 
   testWidgets('AchievementsScreen displays records returned by the API', (
@@ -235,11 +245,9 @@ void main() {
     },
   );
 
-  testWidgets('Retry reloads grade data using the signed-in account', (
+  testWidgets('Retry reloads public grade data without authentication', (
     WidgetTester tester,
   ) async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.setString('auth_user_token', 'admin-token');
     var requestCount = 0;
     var requestPath = '';
     var authorizationHeader = '';
@@ -248,21 +256,20 @@ void main() {
       client: MockClient((request) async {
         requestPath = request.url.path;
         authorizationHeader = request.headers['authorization'] ?? '';
-        requestCount++;
-        if (requestCount == 1) {
+        if (requestPath != '/api/mainpage-info/achievements') {
           return http.Response('{}', 200);
         }
+        requestCount++;
+        if (requestCount == 1) return http.Response('{}', 400);
         return http.Response(
           jsonEncode({
-            'gradePage': {
-              'grade10': {
-                'students': [
-                  {'studentName': 'Reloaded Student', 'marks': '97%'},
-                ],
-              },
-              'grade12': {'students': []},
-              'sportsAchievements': [],
+            'grade10': {
+              'students': [
+                {'studentName': 'Reloaded Student', 'marks': '97%'},
+              ],
             },
+            'grade12': {'students': []},
+            'sportsAchievements': [],
           }),
           200,
         );
@@ -274,19 +281,23 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('Grade achievement data is currently unavailable.'),
+      find.text(
+        'Unable to load achievements. Check your connection and try again.',
+      ),
       findsOneWidget,
     );
 
     await tester.tap(find.widgetWithText(TextButton, 'Retry'));
     await tester.pumpAndSettle();
 
-    expect(requestPath, '/api/mainpage-info');
-    expect(authorizationHeader, 'Bearer admin-token');
+    expect(requestPath, '/api/mainpage-info/achievements');
+    expect(authorizationHeader, isEmpty);
     expect(requestCount, 2);
     expect(find.text('Reloaded Student'), findsOneWidget);
     expect(
-      find.text('Grade achievement data is currently unavailable.'),
+      find.text(
+        'Unable to load achievements. Check your connection and try again.',
+      ),
       findsNothing,
     );
   });

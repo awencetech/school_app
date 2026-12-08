@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -14,18 +13,8 @@ class ClassContentService {
     : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
-  static const _productionBaseUrl = ApiConfig.productionBaseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kIsWeb) return _productionBaseUrl;
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -322,9 +311,7 @@ class ClassContentService {
       if (url == null || url.isEmpty) {
         throw const FormatException('The uploaded image URL was missing.');
       }
-      return url
-          .replaceAll('http://localhost:3001', _baseUrl)
-          .replaceAll('http://10.0.2.2:3001', _baseUrl);
+      return ApiConfig.normalizeResourceUrl(url);
     } catch (e) {
       debugPrint('Error uploading news image: $e');
       rethrow;

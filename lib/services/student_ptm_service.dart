@@ -1,8 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/student_ptm.dart';
@@ -10,23 +8,12 @@ import 'auth_headers.dart';
 import '../config/api_config.dart';
 
 class StudentPtmService {
-  StudentPtmService({String? baseUrl}) : _baseUrl = baseUrl ?? _resolveBaseUrl();
+  StudentPtmService({String? baseUrl})
+    : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    if (kIsWeb) return 'http://localhost:3001';
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -35,7 +22,9 @@ class StudentPtmService {
         .get(_uri('/api/student-ptm'), headers: await AuthHeaders.bearer())
         .timeout(const Duration(seconds: 15));
     final payload = _decode(response);
-    if (response.statusCode != 200 || payload is! Map || payload['success'] != true) {
+    if (response.statusCode != 200 ||
+        payload is! Map ||
+        payload['success'] != true) {
       throw Exception(_message(payload, 'Unable to load PTMs.'));
     }
     final values = payload['data'];
@@ -60,14 +49,24 @@ class StudentPtmService {
     var imageUrl = '';
     if (image != null) {
       final bytes = await image.readAsBytes();
-      final request = http.MultipartRequest('POST', _uri('/api/upload/attachment'));
+      final request = http.MultipartRequest(
+        'POST',
+        _uri('/api/upload/attachment'),
+      );
       request.headers.addAll(await AuthHeaders.bearer());
-      request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: image.name));
-      final upload = await http.Response.fromStream(await request.send())
-          .timeout(const Duration(seconds: 30));
+      request.files.add(
+        http.MultipartFile.fromBytes('file', bytes, filename: image.name),
+      );
+      final upload = await http.Response.fromStream(
+        await request.send(),
+      ).timeout(const Duration(seconds: 30));
       final uploadPayload = _decode(upload);
-      if (upload.statusCode < 200 || upload.statusCode >= 300 || uploadPayload is! Map) {
-        throw Exception(_message(uploadPayload, 'Unable to upload PTM notice.'));
+      if (upload.statusCode < 200 ||
+          upload.statusCode >= 300 ||
+          uploadPayload is! Map) {
+        throw Exception(
+          _message(uploadPayload, 'Unable to upload PTM notice.'),
+        );
       }
       imageUrl = (uploadPayload['url'] ?? '').toString();
       if (imageUrl.isEmpty) throw Exception('Unable to upload PTM notice.');
@@ -91,8 +90,10 @@ class StudentPtmService {
         )
         .timeout(const Duration(seconds: 20));
     final payload = _decode(response);
-    if (response.statusCode < 200 || response.statusCode >= 300 ||
-        payload is! Map || payload['success'] != true) {
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        payload is! Map ||
+        payload['success'] != true) {
       throw Exception(_message(payload, 'Unable to publish PTM.'));
     }
   }

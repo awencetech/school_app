@@ -811,15 +811,7 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
     );
   }
 
-  String _resolveApiBaseUrl() {
-    if (kReleaseMode) return ApiConfig.releaseBaseUrl;
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    const production = ApiConfig.productionBaseUrl;
-    if (kIsWeb) return production;
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  String _resolveApiBaseUrl() => ApiConfig.baseUrl;
 
   String _toAbsoluteImageUrl(String rawPath) {
     final base = _resolveApiBaseUrl();
@@ -854,7 +846,7 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
 
     if (src.startsWith('http://') || src.startsWith('https://')) {
       return Image.network(
-        src,
+        ApiConfig.normalizeResourceUrl(src),
         fit: fit,
         width: width,
         height: height,
@@ -912,7 +904,7 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
           debugPrint('Failed to decode data URI: $e');
         }
       } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
-        imageProvider = NetworkImage(raw);
+        imageProvider = NetworkImage(ApiConfig.normalizeResourceUrl(raw));
       } else {
         // If it's a local file path that exists, use FileImage
         final f = File(raw);
@@ -994,7 +986,7 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
           debugPrint('Failed to decode data URI: $e');
         }
       } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
-        imageProvider = NetworkImage(raw);
+        imageProvider = NetworkImage(ApiConfig.normalizeResourceUrl(raw));
       } else {
         final f = File(raw);
         if (f.existsSync()) {

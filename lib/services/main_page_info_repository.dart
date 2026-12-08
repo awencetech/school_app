@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -16,62 +15,10 @@ class MainPageInfoRepository {
 
   final String _baseUrl;
   final http.Client _client;
-  static const _productionBaseUrl = ApiConfig.productionBaseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) {
-      return override;
-    }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
-    // Prefer the production host for web builds by default so deployed web/admin UI
-    // points to the production backend. Developers can still override with
-    // `--dart-define=API_BASE_URL=...` for local testing.
-    if (kIsWeb) {
-      return _productionBaseUrl;
-    }
-
-    if (kReleaseMode) {
-      return _productionBaseUrl;
-    }
-
-    if (Platform.isAndroid) {
-      return 'http://10.0.2.2:3001';
-    }
-
-    return 'http://localhost:3001';
-  }
-
-  String _normalizeUrl(String url) {
-    var normalized = url.trim();
-    if (normalized.isEmpty) return normalized;
-
-    if (normalized.startsWith('/')) {
-      normalized = Uri.parse(_baseUrl).resolve(normalized).toString();
-    }
-
-    var uri = Uri.tryParse(normalized);
-    if (uri == null) return normalized;
-
-    final baseUri = Uri.tryParse(_baseUrl);
-    if (baseUri != null &&
-        (uri.host == 'localhost' || uri.host == '10.0.2.2')) {
-      uri = uri.replace(
-        scheme: baseUri.scheme,
-        host: baseUri.host,
-        port: baseUri.hasPort ? baseUri.port : null,
-      );
-    } else if (baseUri != null &&
-        baseUri.scheme == 'https' &&
-        uri.scheme == 'http') {
-      uri = uri.replace(scheme: 'https');
-    }
-
-    return uri.toString();
-  }
+  String _normalizeUrl(String url) => ApiConfig.normalizeResourceUrl(url);
 
   dynamic _normalizePayload(dynamic value) {
     if (value is String) {

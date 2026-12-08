@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/event_celebration.dart';
@@ -15,19 +13,7 @@ class EventCelebrationService {
   final String _baseUrl;
   static const schoolId = 'default-school';
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    if (kIsWeb) return 'http://localhost:3001';
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -46,7 +32,9 @@ class EventCelebrationService {
     final decoded = jsonDecode(response.body);
     if (decoded is! List) return [];
     return decoded
-        .map((item) => EventCelebration.fromJson(Map<String, dynamic>.from(item)))
+        .map(
+          (item) => EventCelebration.fromJson(Map<String, dynamic>.from(item)),
+        )
         .toList();
   }
 
@@ -117,18 +105,18 @@ class EventCelebrationService {
     );
     final response = await request.send().timeout(const Duration(seconds: 30));
     final body = await response.stream.bytesToString();
-    if (response.statusCode != 200) throw Exception(_messageBody(response.statusCode, body));
+    if (response.statusCode != 200)
+      throw Exception(_messageBody(response.statusCode, body));
 
     final url = (jsonDecode(body) as Map<String, dynamic>)['url']?.toString();
     if (url == null || url.isEmpty) {
       throw Exception('The uploaded image URL was missing.');
     }
-    return url
-        .replaceAll('http://localhost:3001', _baseUrl)
-        .replaceAll('http://10.0.2.2:3001', _baseUrl);
+    return ApiConfig.normalizeResourceUrl(url);
   }
 
-  String _message(http.Response response) => _messageBody(response.statusCode, response.body);
+  String _message(http.Response response) =>
+      _messageBody(response.statusCode, response.body);
 
   String _messageBody(int statusCode, String body) {
     try {

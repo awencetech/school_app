@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -15,18 +14,8 @@ class GroupEventService {
     : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
-  static const _productionBaseUrl = ApiConfig.productionBaseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kIsWeb) return _productionBaseUrl;
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Future<List<GroupEvent>> getEventsForGroup(String groupId) async {
     final uri = Uri.parse(
@@ -107,9 +96,15 @@ class GroupEventService {
     final uri = Uri.parse(
       '$_baseUrl/api/groups/${Uri.encodeComponent(event.groupId)}/events/${Uri.encodeComponent(event.id)}',
     );
-    final response = await http.delete(uri, headers: await AuthHeaders.bearer()).timeout(const Duration(seconds: 15));
+    final response = await http
+        .delete(uri, headers: await AuthHeaders.bearer())
+        .timeout(const Duration(seconds: 15));
     if (response.statusCode != 204) {
-      throw ApiException(response.statusCode, 'Unable to delete event.', uri.toString());
+      throw ApiException(
+        response.statusCode,
+        'Unable to delete event.',
+        uri.toString(),
+      );
     }
   }
 
@@ -121,10 +116,12 @@ class GroupEventService {
   ) async {
     final encodedBody = jsonEncode(body);
     final response = method == 'POST'
-        ? await http.post(uri, headers: await AuthHeaders.json(), body: encodedBody)
-            .timeout(const Duration(seconds: 15))
-        : await http.put(uri, headers: await AuthHeaders.json(), body: encodedBody)
-            .timeout(const Duration(seconds: 15));
+        ? await http
+              .post(uri, headers: await AuthHeaders.json(), body: encodedBody)
+              .timeout(const Duration(seconds: 15))
+        : await http
+              .put(uri, headers: await AuthHeaders.json(), body: encodedBody)
+              .timeout(const Duration(seconds: 15));
     if (response.statusCode != expectedStatus) {
       throw ApiException(
         response.statusCode,
@@ -132,7 +129,9 @@ class GroupEventService {
         uri.toString(),
       );
     }
-    return GroupEvent.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return GroupEvent.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   String _errorMessage(String body) {

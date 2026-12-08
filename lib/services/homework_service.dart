@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
@@ -14,18 +12,8 @@ class HomeworkService {
   HomeworkService({String? baseUrl}) : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
-  static const _productionBaseUrl = ApiConfig.productionBaseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kIsWeb) return _productionBaseUrl;
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -35,16 +23,24 @@ class HomeworkService {
         .get(uri, headers: await AuthHeaders.bearer())
         .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
-      throw ApiException(response.statusCode, 'Unable to load Homework.', uri.toString());
+      throw ApiException(
+        response.statusCode,
+        'Unable to load Homework.',
+        uri.toString(),
+      );
     }
     final payload = jsonDecode(response.body);
     final list = payload is List
         ? payload
         : payload is Map && payload['data'] is List
-            ? payload['data'] as List
-            : <dynamic>[];
+        ? payload['data'] as List
+        : <dynamic>[];
     return list
-        .map((item) => TodayInClassRecord.fromJson(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) => TodayInClassRecord.fromJson(
+            Map<String, dynamic>.from(item as Map),
+          ),
+        )
         .toList();
   }
 
@@ -61,22 +57,22 @@ class HomeworkService {
     DateTime? dueDate,
     String priority = 'Medium',
   }) => _save(
-        method: 'POST',
-        uri: _uri('/api/groups/${Uri.encodeComponent(groupId)}/homework'),
-        body: {
-          'date': date.toIso8601String(),
-          'subject': subject,
-          'message': message,
-          'sendToStudents': sendToStudents,
-          'sendToTeachers': sendToTeachers,
-          'commentsAllowed': commentsAllowed,
-          'attachments': attachments,
-          'title': title,
-          'dueDate': dueDate?.toIso8601String(),
-          'priority': priority,
-        },
-        expectedStatus: 201,
-      );
+    method: 'POST',
+    uri: _uri('/api/groups/${Uri.encodeComponent(groupId)}/homework'),
+    body: {
+      'date': date.toIso8601String(),
+      'subject': subject,
+      'message': message,
+      'sendToStudents': sendToStudents,
+      'sendToTeachers': sendToTeachers,
+      'commentsAllowed': commentsAllowed,
+      'attachments': attachments,
+      'title': title,
+      'dueDate': dueDate?.toIso8601String(),
+      'priority': priority,
+    },
+    expectedStatus: 201,
+  );
 
   Future<TodayInClassRecord> updateRecord({
     required String groupId,
@@ -92,28 +88,38 @@ class HomeworkService {
     DateTime? dueDate,
     String priority = 'Medium',
   }) => _save(
-        method: 'PUT',
-        uri: _uri('/api/groups/${Uri.encodeComponent(groupId)}/homework/${Uri.encodeComponent(recordId)}'),
-        body: {
-          'date': date.toIso8601String(),
-          'subject': subject,
-          'message': message,
-          'sendToStudents': sendToStudents,
-          'sendToTeachers': sendToTeachers,
-          'commentsAllowed': commentsAllowed,
-          'attachments': attachments,
-          'title': title,
-          'dueDate': dueDate?.toIso8601String(),
-          'priority': priority,
-        },
-        expectedStatus: 200,
-      );
+    method: 'PUT',
+    uri: _uri(
+      '/api/groups/${Uri.encodeComponent(groupId)}/homework/${Uri.encodeComponent(recordId)}',
+    ),
+    body: {
+      'date': date.toIso8601String(),
+      'subject': subject,
+      'message': message,
+      'sendToStudents': sendToStudents,
+      'sendToTeachers': sendToTeachers,
+      'commentsAllowed': commentsAllowed,
+      'attachments': attachments,
+      'title': title,
+      'dueDate': dueDate?.toIso8601String(),
+      'priority': priority,
+    },
+    expectedStatus: 200,
+  );
 
   Future<void> deleteRecord(String groupId, String recordId) async {
-    final uri = _uri('/api/groups/${Uri.encodeComponent(groupId)}/homework/${Uri.encodeComponent(recordId)}');
-    final response = await http.delete(uri, headers: await AuthHeaders.bearer()).timeout(const Duration(seconds: 15));
+    final uri = _uri(
+      '/api/groups/${Uri.encodeComponent(groupId)}/homework/${Uri.encodeComponent(recordId)}',
+    );
+    final response = await http
+        .delete(uri, headers: await AuthHeaders.bearer())
+        .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200) {
-      throw ApiException(response.statusCode, 'Unable to delete Homework.', uri.toString());
+      throw ApiException(
+        response.statusCode,
+        'Unable to delete Homework.',
+        uri.toString(),
+      );
     }
   }
 
@@ -123,32 +129,57 @@ class HomeworkService {
     required Map<String, dynamic> body,
     required int expectedStatus,
   }) async {
-    final request = http.Request(method, uri)
-      ..body = jsonEncode(body);
+    final request = http.Request(method, uri)..body = jsonEncode(body);
     request.headers.addAll(await AuthHeaders.json());
-    final response = await http.Client().send(request).then(http.Response.fromStream).timeout(const Duration(seconds: 20));
+    final response = await http.Client()
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode != expectedStatus) {
-      throw ApiException(response.statusCode, _message(response.body, 'Unable to save Homework.'), uri.toString());
+      throw ApiException(
+        response.statusCode,
+        _message(response.body, 'Unable to save Homework.'),
+        uri.toString(),
+      );
     }
-    return TodayInClassRecord.fromJson(Map<String, dynamic>.from(jsonDecode(response.body) as Map));
+    return TodayInClassRecord.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body) as Map),
+    );
   }
 
-  Future<String> uploadAttachment(String fileName, List<int> bytes, {MediaType? contentType}) async {
-    final request = http.MultipartRequest('POST', _uri('/api/upload/attachment'));
+  Future<String> uploadAttachment(
+    String fileName,
+    List<int> bytes, {
+    MediaType? contentType,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      _uri('/api/upload/attachment'),
+    );
     request.headers.addAll(await AuthHeaders.bearer());
-    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName, contentType: contentType));
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: fileName,
+        contentType: contentType,
+      ),
+    );
     final response = await request.send().timeout(const Duration(seconds: 30));
     final body = await response.stream.bytesToString();
-    if (response.statusCode != 200) throw Exception('Unable to upload attachment.');
+    if (response.statusCode != 200)
+      throw Exception('Unable to upload attachment.');
     final payload = jsonDecode(body);
-    if (payload is Map && payload['url'] is String) return payload['url'] as String;
+    if (payload is Map && payload['url'] is String)
+      return payload['url'] as String;
     throw const FormatException('Invalid attachment upload response.');
   }
 
   String _message(String body, String fallback) {
     try {
       final payload = jsonDecode(body);
-      if (payload is Map && payload['message'] is String) return payload['message'] as String;
+      if (payload is Map && payload['message'] is String)
+        return payload['message'] as String;
     } catch (_) {}
     return fallback;
   }

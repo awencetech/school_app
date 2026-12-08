@@ -3,52 +3,21 @@ import 'package:school_app/config/api_config.dart';
 
 void main() {
   group('ApiConfig', () {
-    test('selects staging only when explicitly requested', () {
-      expect(
-        ApiConfig.resolveReleaseBaseUrl('staging'),
-        'https://school-backend-staging.onrender.com',
-      );
+    test('uses the single approved HTTPS base URL for every build mode', () {
+      expect(ApiConfig.baseUrl, 'https://school-backend-staging.onrender.com');
+      expect(Uri.parse(ApiConfig.baseUrl).scheme, 'https');
+      expect(ApiConfig.baseUrl.endsWith('/'), isFalse);
     });
 
-    test('selects the existing production backend explicitly', () {
+    test('resolves backend resource paths through the approved origin', () {
       expect(
-        ApiConfig.resolveReleaseBaseUrl('production'),
-        'https://school-app-1uep.onrender.com',
+        ApiConfig.normalizeResourceUrl('/api/images/poster'),
+        '${ApiConfig.baseUrl}/api/images/poster',
       );
-    });
-
-    test(
-      'staging and production URLs are HTTPS origins without trailing slashes',
-      () {
-        expect(
-          ApiConfig.stagingBaseUrl,
-          'https://school-backend-staging.onrender.com',
-        );
-        expect(ApiConfig.stagingBaseUrl, isNot(ApiConfig.productionBaseUrl));
-        expect(ApiConfig.stagingBaseUrl.endsWith('/'), isFalse);
-        expect(ApiConfig.productionBaseUrl.endsWith('/'), isFalse);
-      },
-    );
-
-    test('fails closed for missing or unknown release targets', () {
-      expect(() => ApiConfig.resolveReleaseBaseUrl(''), throwsStateError);
       expect(
-        () => ApiConfig.resolveReleaseBaseUrl('unknown'),
-        throwsStateError,
+        ApiConfig.normalizeResourceUrl('https://cdn.example.com/poster.jpg'),
+        'https://cdn.example.com/poster.jpg',
       );
-    });
-
-    test('release URL is selected only from the compile-time API_ENV', () {
-      final expectedUrl = switch (ApiConfig.releaseTarget) {
-        'staging' => ApiConfig.stagingBaseUrl,
-        'production' => ApiConfig.productionBaseUrl,
-        _ => null,
-      };
-      if (expectedUrl == null) {
-        expect(() => ApiConfig.releaseBaseUrl, throwsStateError);
-      } else {
-        expect(ApiConfig.releaseBaseUrl, expectedUrl);
-      }
     });
   });
 }

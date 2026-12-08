@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/class_timetable.dart';
 import 'group_service.dart';
@@ -11,17 +9,7 @@ class ClassTimetableService {
   ClassTimetableService({String? baseUrl})
     : _baseUrl = baseUrl ?? _resolveBaseUrl();
   final String _baseUrl;
-  static const _productionBaseUrl = ApiConfig.productionBaseUrl;
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kIsWeb) return _productionBaseUrl;
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String groupId, [String? id]) => Uri.parse(
     '$_baseUrl/api/groups/${Uri.encodeComponent(groupId)}/class-timetable${id == null ? '' : '/${Uri.encodeComponent(id)}'}',
@@ -78,7 +66,10 @@ class ClassTimetableService {
 
   Future<void> delete(String groupId, String id) async {
     final uri = _uri(groupId, id);
-    final response = await http.delete(uri, headers: await AuthHeaders.bearer());
+    final response = await http.delete(
+      uri,
+      headers: await AuthHeaders.bearer(),
+    );
     if (response.statusCode != 204) {
       throw ApiException(
         response.statusCode,

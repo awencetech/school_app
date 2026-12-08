@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
@@ -12,21 +10,11 @@ import '../config/api_config.dart';
 
 class StaffUploadHomeworkService {
   StaffUploadHomeworkService({String? baseUrl})
-      : _baseUrl = baseUrl ?? _resolveBaseUrl();
+    : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
-  static const _productionBaseUrl = ApiConfig.productionBaseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kIsWeb) return _productionBaseUrl;
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -46,27 +34,33 @@ class StaffUploadHomeworkService {
     required List<String> attachments,
   }) async {
     final uri = _uri('/api/staff-uploadhw');
-    final response = await http.post(
-      uri,
-      headers: await AuthHeaders.json(),
-      body: jsonEncode({
-        'groupId': groupId,
-        'groupName': groupName,
-        'schoolId': schoolId,
-        'date': date.toIso8601String(),
-        'subject': subject,
-        'message': message,
-        'title': title,
-        'dueDate': dueDate?.toIso8601String(),
-        'priority': priority,
-        'sendToStudents': sendToStudents,
-        'sendToTeachers': sendToTeachers,
-        'commentsAllowed': commentsAllowed,
-        'attachments': attachments,
-      }),
-    ).timeout(const Duration(seconds: 20));
+    final response = await http
+        .post(
+          uri,
+          headers: await AuthHeaders.json(),
+          body: jsonEncode({
+            'groupId': groupId,
+            'groupName': groupName,
+            'schoolId': schoolId,
+            'date': date.toIso8601String(),
+            'subject': subject,
+            'message': message,
+            'title': title,
+            'dueDate': dueDate?.toIso8601String(),
+            'priority': priority,
+            'sendToStudents': sendToStudents,
+            'sendToTeachers': sendToTeachers,
+            'commentsAllowed': commentsAllowed,
+            'attachments': attachments,
+          }),
+        )
+        .timeout(const Duration(seconds: 20));
     if (response.statusCode != 201) {
-      throw ApiException(response.statusCode, _message(response.body), uri.toString());
+      throw ApiException(
+        response.statusCode,
+        _message(response.body),
+        uri.toString(),
+      );
     }
     return TodayInClassRecord.fromJson(
       Map<String, dynamic>.from(jsonDecode(response.body) as Map),
@@ -78,28 +72,39 @@ class StaffUploadHomeworkService {
     List<int> bytes, {
     MediaType? contentType,
   }) async {
-    final request = http.MultipartRequest('POST', _uri('/api/upload/attachment'));
+    final request = http.MultipartRequest(
+      'POST',
+      _uri('/api/upload/attachment'),
+    );
     request.headers.addAll(await AuthHeaders.bearer());
-    request.files.add(http.MultipartFile.fromBytes(
-      'file',
-      bytes,
-      filename: fileName,
-      contentType: contentType,
-    ));
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: fileName,
+        contentType: contentType,
+      ),
+    );
     final response = await request.send().timeout(const Duration(seconds: 30));
     final body = await response.stream.bytesToString();
     if (response.statusCode != 200) {
-      throw ApiException(response.statusCode, 'Unable to upload attachment.', request.url.toString());
+      throw ApiException(
+        response.statusCode,
+        'Unable to upload attachment.',
+        request.url.toString(),
+      );
     }
     final payload = jsonDecode(body);
-    if (payload is Map && payload['url'] is String) return payload['url'] as String;
+    if (payload is Map && payload['url'] is String)
+      return payload['url'] as String;
     throw const FormatException('Invalid attachment upload response.');
   }
 
   String _message(String body) {
     try {
       final payload = jsonDecode(body);
-      if (payload is Map && payload['message'] is String) return payload['message'] as String;
+      if (payload is Map && payload['message'] is String)
+        return payload['message'] as String;
     } catch (_) {}
     return body.isEmpty ? 'Unable to save staff homework.' : body;
   }

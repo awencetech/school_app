@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:school_app/config/api_config.dart';
 import 'package:school_app/utils/safe_image_helper.dart';
 
 void main() {
@@ -26,9 +27,7 @@ void main() {
         isTrue,
       );
       expect(
-        SafeImageHelper.isValidHttpUrl(
-          'https://school-app-1uep.onrender.com/poster.jpg',
-        ),
+        SafeImageHelper.isValidHttpUrl('${ApiConfig.baseUrl}/poster.jpg'),
         isTrue,
       );
     });

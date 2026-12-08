@@ -1,22 +1,36 @@
 class ApiConfig {
   ApiConfig._();
 
-  static const productionBaseUrl = 'https://school-app-1uep.onrender.com';
-  static const stagingBaseUrl = 'https://school-backend-staging.onrender.com';
-  static const releaseTarget = String.fromEnvironment('API_ENV');
+  static const baseUrl = 'https://school-backend-staging.onrender.com';
 
-  static String get releaseBaseUrl => resolveReleaseBaseUrl(releaseTarget);
+  static String normalizeResourceUrl(String url) {
+    final normalized = url.trim();
+    if (normalized.isEmpty) return normalized;
 
-  static String resolveReleaseBaseUrl(String target) {
-    switch (target) {
-      case 'production':
-        return productionBaseUrl;
-      case 'staging':
-        return stagingBaseUrl;
-      default:
-        throw StateError(
-          'Release builds require --dart-define=API_ENV=staging or production.',
-        );
+    final uri = Uri.tryParse(normalized);
+    if (uri == null) return normalized;
+
+    final baseUri = Uri.parse(baseUrl);
+    if (uri.hasScheme &&
+        uri.host.isNotEmpty &&
+        (uri.path.startsWith('/api/') || uri.path.startsWith('/uploads/'))) {
+      return baseUri
+          .replace(
+            path: uri.path,
+            query: uri.hasQuery ? uri.query : null,
+            fragment: uri.hasFragment ? uri.fragment : null,
+          )
+          .toString();
     }
+
+    if (normalized.startsWith('/')) {
+      return baseUri.resolve(normalized).toString();
+    }
+
+    if (uri.scheme == 'http') {
+      return uri.replace(scheme: 'https').toString();
+    }
+
+    return normalized;
   }
 }

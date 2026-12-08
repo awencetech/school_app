@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'auth_headers.dart';
@@ -9,20 +7,11 @@ import '../config/api_config.dart';
 
 class OnlineAssignmentService {
   OnlineAssignmentService({String? baseUrl})
-      : _baseUrl = baseUrl ?? _resolveBaseUrl();
+    : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kIsWeb) return 'http://localhost:3001';
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -48,34 +37,34 @@ class OnlineAssignmentService {
     return decoded
         .whereType<Map>()
         .map((item) => Map<String, dynamic>.from(item))
-        .where((item) => allowedGroupIds.contains(
-              (item['groupId'] ?? '').toString().trim(),
-            ))
+        .where(
+          (item) => allowedGroupIds.contains(
+            (item['groupId'] ?? '').toString().trim(),
+          ),
+        )
         .toList(growable: false);
   }
 
   Future<Map<String, dynamic>> createAssignment({
     required String groupId,
     required Map<String, dynamic> assignment,
-  }) =>
-      _save(
-        method: 'POST',
-        path: '/api/online-assignment',
-        assignment: {...assignment, 'groupId': groupId},
-        expectedStatus: 201,
-      );
+  }) => _save(
+    method: 'POST',
+    path: '/api/online-assignment',
+    assignment: {...assignment, 'groupId': groupId},
+    expectedStatus: 201,
+  );
 
   Future<Map<String, dynamic>> updateAssignment({
     required String groupId,
     required String assignmentId,
     required Map<String, dynamic> assignment,
-  }) =>
-      _save(
-        method: 'PUT',
-        path: '/api/online-assignment/${Uri.encodeComponent(assignmentId)}',
-        assignment: {...assignment, 'groupId': groupId},
-        expectedStatus: 200,
-      );
+  }) => _save(
+    method: 'PUT',
+    path: '/api/online-assignment/${Uri.encodeComponent(assignmentId)}',
+    assignment: {...assignment, 'groupId': groupId},
+    expectedStatus: 200,
+  );
 
   Future<Map<String, dynamic>> _save({
     required String method,

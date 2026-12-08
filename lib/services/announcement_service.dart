@@ -1,30 +1,17 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/announcement.dart';
 import '../config/api_config.dart';
 
 class AnnouncementService {
-  AnnouncementService({String? baseUrl}) : _baseUrl = baseUrl ?? _resolveBaseUrl();
+  AnnouncementService({String? baseUrl})
+    : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    if (kIsWeb) return 'http://localhost:3001';
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -52,7 +39,9 @@ class AnnouncementService {
     if (response.statusCode != 200) {
       throw Exception(_messageBody(response.statusCode, response.body));
     }
-    return Announcement.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return Announcement.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   Future<Announcement> create(Announcement item) async {
@@ -66,7 +55,9 @@ class AnnouncementService {
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(_messageBody(response.statusCode, response.body));
     }
-    return Announcement.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return Announcement.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   Future<Announcement> update(String id, Announcement item) async {
@@ -80,7 +71,9 @@ class AnnouncementService {
     if (response.statusCode != 200) {
       throw Exception(_messageBody(response.statusCode, response.body));
     }
-    return Announcement.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return Announcement.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   Future<void> delete(String id) async {
@@ -92,7 +85,10 @@ class AnnouncementService {
     }
   }
 
-  Future<Map<String, dynamic>> toggleLike(String id, {required String userId}) async {
+  Future<Map<String, dynamic>> toggleLike(
+    String id, {
+    required String userId,
+  }) async {
     final response = await http
         .post(
           _uri('/api/announcement/${Uri.encodeComponent(id)}/like'),
@@ -129,7 +125,10 @@ class AnnouncementService {
     return Map<String, dynamic>.from(jsonDecode(response.body));
   }
 
-  Future<Map<String, dynamic>> addReminder(String id, {required String userId}) async {
+  Future<Map<String, dynamic>> addReminder(
+    String id, {
+    required String userId,
+  }) async {
     final response = await http
         .post(
           _uri('/api/announcement/${Uri.encodeComponent(id)}/remind'),

@@ -17,7 +17,11 @@ import '../student/student_menu_screen.dart';
 import '../../routes/app_routes.dart';
 
 class GroupInfoPage extends StatefulWidget {
-  const GroupInfoPage({super.key, required this.group, this.isViewOnly = false});
+  const GroupInfoPage({
+    super.key,
+    required this.group,
+    this.isViewOnly = false,
+  });
 
   final Group group;
   final bool isViewOnly;
@@ -172,26 +176,26 @@ class _GroupInfoPageState extends State<GroupInfoPage>
         actions: widget.isViewOnly
             ? const []
             : [
-          IconButton(
-            tooltip: 'Undo last change',
-            icon: const Icon(Icons.undo, color: AppColors.white),
-            onPressed: () async {
-              final ok = await _stateService.undoLastChange(_groupId);
-              if (ok) {
-                await _loadMembers();
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('Undo applied')));
-              } else {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Nothing to undo')),
-                );
-              }
-            },
-          ),
-        ],
+                IconButton(
+                  tooltip: 'Undo last change',
+                  icon: const Icon(Icons.undo, color: AppColors.white),
+                  onPressed: () async {
+                    final ok = await _stateService.undoLastChange(_groupId);
+                    if (ok) {
+                      await _loadMembers();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Undo applied')),
+                      );
+                    } else {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Nothing to undo')),
+                      );
+                    }
+                  },
+                ),
+              ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -271,15 +275,7 @@ class _GroupInfoPageState extends State<GroupInfoPage>
   }
 }
 
-String _resolveApiBaseUrl() {
-  if (kReleaseMode) return ApiConfig.releaseBaseUrl;
-  const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-  if (override.isNotEmpty) return override;
-  const production = ApiConfig.productionBaseUrl;
-  if (kIsWeb) return production;
-  if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-  return 'http://localhost:3001';
-}
+String _resolveApiBaseUrl() => ApiConfig.baseUrl;
 
 String _toAbsoluteImageUrl(String rawPath) {
   final base = _resolveApiBaseUrl();
@@ -469,7 +465,7 @@ class _MemberAvatar extends StatelessWidget {
           debugPrint('Failed to decode data URI in _MemberAvatar: $e');
         }
       } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
-        provider = NetworkImage(raw);
+        provider = NetworkImage(ApiConfig.normalizeResourceUrl(raw));
       } else {
         if (!kIsWeb) {
           final f = File(raw);

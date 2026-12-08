@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/newsletter.dart';
@@ -10,24 +8,12 @@ import '../config/api_config.dart';
 
 class NewsletterService {
   NewsletterService({String? baseUrl})
-      : _baseUrl = baseUrl ?? _resolveBaseUrl();
+    : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
   static const schoolId = 'default-school';
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    if (kIsWeb) return 'http://localhost:3001';
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -61,7 +47,9 @@ class NewsletterService {
     if (response.statusCode != 200) {
       throw Exception(_messageBody(response.statusCode, response.body));
     }
-    return Newsletter.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return Newsletter.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   Future<Newsletter> create(Newsletter item) async {
@@ -75,7 +63,9 @@ class NewsletterService {
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(_messageBody(response.statusCode, response.body));
     }
-    return Newsletter.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return Newsletter.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   Future<Newsletter> update(String id, Newsletter item) async {
@@ -89,7 +79,9 @@ class NewsletterService {
     if (response.statusCode != 200) {
       throw Exception(_messageBody(response.statusCode, response.body));
     }
-    return Newsletter.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return Newsletter.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   Future<void> delete(String id) async {
@@ -105,9 +97,14 @@ class NewsletterService {
   }
 
   Future<String> uploadImage(List<int> bytes, String fileName) async {
-    final request = http.MultipartRequest('POST', _uri('/api/upload/attachment'));
+    final request = http.MultipartRequest(
+      'POST',
+      _uri('/api/upload/attachment'),
+    );
     request.headers.addAll(await AuthHeaders.bearer());
-    request.files.add(http.MultipartFile.fromBytes('file', bytes, filename: fileName));
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: fileName),
+    );
     final response = await request.send().timeout(const Duration(seconds: 30));
     final body = await response.stream.bytesToString();
     if (response.statusCode != 200) {
@@ -118,9 +115,7 @@ class NewsletterService {
     if (url == null || url.isEmpty) {
       throw Exception('The uploaded image URL was missing.');
     }
-    return url
-        .replaceAll('http://localhost:3001', _baseUrl)
-        .replaceAll('http://10.0.2.2:3001', _baseUrl);
+    return ApiConfig.normalizeResourceUrl(url);
   }
 
   String _messageBody(int statusCode, String body) {

@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/demography.dart';
@@ -9,23 +7,12 @@ import 'auth_headers.dart';
 import '../config/api_config.dart';
 
 class DemographyService {
-  DemographyService({String? baseUrl}) : _baseUrl = baseUrl ?? _resolveBaseUrl();
+  DemographyService({String? baseUrl})
+    : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    if (kIsWeb) return 'http://localhost:3001';
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -73,7 +60,9 @@ class DemographyService {
     if (response.statusCode != 200 && response.statusCode != 201) {
       throw Exception(_messageBody(response.statusCode, response.body));
     }
-    return Demography.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return Demography.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   Future<Demography> updateDemography(String id, Demography item) async {
@@ -87,7 +76,9 @@ class DemographyService {
     if (response.statusCode != 200) {
       throw Exception(_messageBody(response.statusCode, response.body));
     }
-    return Demography.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return Demography.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   Future<void> deleteDemography(String id) async {

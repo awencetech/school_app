@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/staff_access.dart';
@@ -9,21 +7,12 @@ import 'auth_headers.dart';
 import '../config/api_config.dart';
 
 class StaffAccessService {
-  StaffAccessService({String? baseUrl}) : _baseUrl = baseUrl ?? _resolveBaseUrl();
+  StaffAccessService({String? baseUrl})
+    : _baseUrl = baseUrl ?? _resolveBaseUrl();
 
   final String _baseUrl;
-  static const _productionBaseUrl = ApiConfig.productionBaseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kIsWeb) return _productionBaseUrl;
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -36,7 +25,11 @@ class StaffAccessService {
     final values = payload is Map ? payload['data'] : payload;
     if (values is! List) return const [];
     return values
-        .map((item) => StaffAccessRecord.fromJson(Map<String, dynamic>.from(item as Map)))
+        .map(
+          (item) => StaffAccessRecord.fromJson(
+            Map<String, dynamic>.from(item as Map),
+          ),
+        )
         .toList();
   }
 

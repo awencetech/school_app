@@ -1,7 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/library_book.dart';
@@ -13,19 +11,7 @@ class LibraryService {
 
   final String _baseUrl;
 
-  static String _resolveBaseUrl() {
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    const override = String.fromEnvironment('API_BASE_URL', defaultValue: '');
-    if (override.isNotEmpty) return override;
-    if (kReleaseMode) {
-      return ApiConfig.releaseBaseUrl;
-    }
-    if (kIsWeb) return 'http://localhost:3001';
-    if (Platform.isAndroid) return 'http://10.0.2.2:3001';
-    return 'http://localhost:3001';
-  }
+  static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
   Uri _uri(String path) => Uri.parse('$_baseUrl$path');
 
@@ -36,12 +22,16 @@ class LibraryService {
     _check(response);
     final decoded = jsonDecode(response.body);
     if (decoded is! List) return const [];
-    return decoded.map((item) => LibraryBook.fromJson(Map<String, dynamic>.from(item))).toList();
+    return decoded
+        .map((item) => LibraryBook.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
   }
 
-  Future<LibraryBook> createBook(LibraryBook book) => _send('post', '/api/library', book);
+  Future<LibraryBook> createBook(LibraryBook book) =>
+      _send('post', '/api/library', book);
 
-  Future<LibraryBook> updateBook(String id, LibraryBook book) => _send('put', '/api/library/${Uri.encodeComponent(id)}', book);
+  Future<LibraryBook> updateBook(String id, LibraryBook book) =>
+      _send('put', '/api/library/${Uri.encodeComponent(id)}', book);
 
   Future<void> deleteBook(String id) async {
     final response = await http
@@ -53,13 +43,21 @@ class LibraryService {
     _check(response);
   }
 
-  Future<LibraryBook> _send(String method, String path, LibraryBook book) async {
+  Future<LibraryBook> _send(
+    String method,
+    String path,
+    LibraryBook book,
+  ) async {
     final request = http.Request(method, _uri(path))
       ..headers.addAll(await AuthHeaders.json())
       ..body = jsonEncode(book.toJson());
-    final response = await http.Client().send(request).then(http.Response.fromStream);
+    final response = await http.Client()
+        .send(request)
+        .then(http.Response.fromStream);
     _check(response);
-    return LibraryBook.fromJson(Map<String, dynamic>.from(jsonDecode(response.body)));
+    return LibraryBook.fromJson(
+      Map<String, dynamic>.from(jsonDecode(response.body)),
+    );
   }
 
   void _check(http.Response response) {
@@ -67,7 +65,8 @@ class LibraryService {
       var message = 'Request failed (${response.statusCode}).';
       try {
         final body = jsonDecode(response.body);
-        if (body is Map && body['message'] != null) message = body['message'].toString();
+        if (body is Map && body['message'] != null)
+          message = body['message'].toString();
       } catch (_) {}
       throw Exception(message);
     }

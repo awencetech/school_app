@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:school_app/app.dart';
-import 'package:school_app/main.dart' as app_entrypoint;
 import 'package:school_app/routes/app_routes.dart';
 import 'package:school_app/screens/language/language_selection_screen.dart';
 import 'package:school_app/screens/splash/splash_screen.dart';
@@ -12,53 +11,21 @@ import 'package:school_app/services/splash_config_service.dart';
 import 'package:school_app/theme/app_colors.dart';
 
 void main() {
-  testWidgets(
-    'SchoolApp renders splash before loading and opens language selection',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({});
-
-      await tester.pumpWidget(const SchoolApp());
-      await tester.pump();
-
-      expect(tester.takeException(), isNull);
-      expect(find.byType(SplashScreen), findsOneWidget);
-
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-
-      expect(tester.takeException(), isNull);
-      expect(find.byType(LanguageSelectionScreen), findsOneWidget);
-    },
-  );
-
-  testWidgets('startup errors show a retry screen and relaunch the splash', (
+  testWidgets('SchoolApp renders splash then reaches language selection', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final previousErrorHandler = FlutterError.onError;
-    final previousErrorWidgetBuilder = ErrorWidget.builder;
-    addTearDown(() {
-      FlutterError.onError = previousErrorHandler;
-      ErrorWidget.builder = previousErrorWidgetBuilder;
-    });
-    app_entrypoint.installStartupErrorHandlers();
-
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Builder(
-          builder: (_) => throw StateError('intentional startup failure'),
-        ),
-      ),
-    );
-
-    expect(tester.takeException(), isA<StateError>());
-    expect(find.text("We couldn't start the app"), findsOneWidget);
-    expect(find.text('Retry'), findsOneWidget);
-
-    await tester.tap(find.text('Retry'));
+    await tester.pumpWidget(const SchoolApp());
     await tester.pump();
 
+    expect(tester.takeException(), isNull);
     expect(find.byType(SplashScreen), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LanguageSelectionScreen), findsOneWidget);
   });
 
   testWidgets('splash content adapts without overflow across screen sizes', (

@@ -6,17 +6,12 @@ import 'package:flutter/material.dart';
 import 'app.dart';
 import 'firebase_options.dart';
 
-void installStartupErrorHandlers() {
-  FlutterError.onError = FlutterError.presentError;
-  ErrorWidget.builder = (_) => const _StartupErrorScreen();
-}
-
 Future<void> main() async {
-  installStartupErrorHandlers();
-
   runZonedGuarded(
     () {
       WidgetsFlutterBinding.ensureInitialized();
+      ErrorWidget.builder = (_) => const _StartupErrorScreen();
+
       runApp(const SchoolApp());
       unawaited(_initializeFirebase());
     },

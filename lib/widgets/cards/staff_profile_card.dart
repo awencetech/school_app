@@ -51,25 +51,16 @@ class StaffProfileCard extends StatelessWidget {
         border: Border.all(color: const Color(0xFFBDBDBD), width: 1),
         borderRadius: BorderRadius.zero,
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: double.infinity,
-            color: const Color(0xFF2F66D5),
-          ),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.zero,
-              child: SafeImageHelper.buildImage(
-                source: image,
-                fit: BoxFit.cover,
-                placeholder: Container(color: AppColors.divider),
-                fallback: _emptyProfileImage(),
-              ),
-            ),
-          ),
-        ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.zero,
+        child: SafeImageHelper.buildImage(
+          source: image,
+          fit: BoxFit.contain,
+          width: double.infinity,
+          height: double.infinity,
+          placeholder: Container(color: AppColors.divider),
+          fallback: _emptyProfileImage(),
+        ),
       ),
     );
 

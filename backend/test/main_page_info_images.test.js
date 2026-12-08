@@ -91,3 +91,18 @@ test('image data decoding validates image bytes and derives MIME types for legac
   assert.equal(parseBase64Image('not-an-image'), null);
   assert.equal(detectImageContentType(Buffer.from('not an image'), 'application/octet-stream'), 'application/octet-stream');
 });
+
+test('image lookup decodes a percent-encoded legacy data URI', () => {
+  const document = {
+    schoolContent: {
+      founder: {
+        photo: encodeURIComponent(`data:image/jpeg;base64,${jpegBase64}`),
+      },
+    },
+  };
+
+  assert.deepEqual(parseMainPageInfoImage(document, 'founder'), {
+    buffer: jpegBytes,
+    contentType: 'image/jpeg',
+  });
+});

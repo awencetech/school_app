@@ -2,6 +2,7 @@
 
 const { createHash } = require('node:crypto');
 const { parseBase64Image } = require('./image_optimizer');
+const { normalizeImageReference } = require('./main_page_info_normalization');
 
 const LARGE_PHOTO_CHARACTERS = 32 * 1024;
 const PROFILE_PHOTO_FIELDS = ['founder', 'secretary', 'headmaster'];
@@ -175,7 +176,7 @@ function getMainPageInfoImageField(key) {
 function parseMainPageInfoImage(document, key) {
   const field = getMainPageInfoImageField(key);
   if (!field || !document || typeof document !== 'object') return null;
-  return parseBase64Image(field.getValue(document));
+  return parseBase64Image(normalizeImageReference(field.getValue(document)));
 }
 
 module.exports = {

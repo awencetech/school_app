@@ -9,14 +9,6 @@ const {
   filterMainPageInfoForUser,
 } = require('../main_page_info_security');
 
-function normalizeRole(value) {
-  const role = String(value ?? '').trim().toLowerCase();
-  if (role === 'teacher' || role === 'teachers') return 'staff';
-  if (role === 'admins') return 'admin';
-  if (role === 'students') return 'student';
-  return role;
-}
-
 function startApp() {
   const app = express();
   app.use('/api/mainpage-info', createMainPageInfoCacheMiddleware());
@@ -72,19 +64,21 @@ test('conditional requests do not return a role-dependent 304 response', async (
   assert.equal(conditional.headers.etag, undefined);
 });
 
-test('role filtering remains unchanged for unauthenticated and non-admin users', () => {
+test('grade data is available to authenticated users and hidden from unauthenticated users', () => {
   const document = {
     title: 'Synthetic',
     gradePage: { adminOnly: true },
     schoolContent: { homeContent: [], gradePage: { adminOnly: true } },
   };
 
-  const admin = filterMainPageInfoForUser(document, { role: 'admin' }, normalizeRole);
-  assert.strictEqual(admin, document);
-  assert.deepEqual(admin, document);
+  for (const role of ['admin', 'staff', 'student']) {
+    const visible = filterMainPageInfoForUser(document, { userId: 'account-1', role });
+    assert.strictEqual(visible, document);
+    assert.deepEqual(visible, document);
+  }
 
-  for (const role of [undefined, 'staff', 'student']) {
-    const visible = filterMainPageInfoForUser(document, role ? { role } : undefined, normalizeRole);
+  for (const auth of [undefined, {}, { role: 'admin' }]) {
+    const visible = filterMainPageInfoForUser(document, auth);
     assert.equal(visible.gradePage, undefined);
     assert.equal(visible.schoolContent.gradePage, undefined);
     assert.deepEqual(visible.schoolContent.homeContent, []);

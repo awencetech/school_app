@@ -49,6 +49,9 @@ const {
   createMainPageInfoCacheMiddleware,
   filterMainPageInfoForUser,
 } = require('./main_page_info_security');
+const {
+  normalizeMainPageInfoDocument,
+} = require('./main_page_info_normalization');
 
 if (process.env.NODE_ENV !== 'production') {
   dotenv.config({ path: path.join(__dirname, 'env.development') });
@@ -7557,11 +7560,11 @@ async function readGridFsImageBuffer(file) {
 async function upsertMainPageDocument(payload) {
   const collection = await connectMongo();
   const now = new Date().toISOString();
-  const normalized = {
+  const normalized = normalizeMainPageInfoDocument({
     ...buildDefaultDocument(),
     ...payload,
     updatedAt: now,
-  };
+  });
 
   const result = await collection.findOneAndUpdate(
     {},
@@ -7795,8 +7798,10 @@ app.get('/api/mainpage-info', optionalAuthenticateUser, async (req, res) => {
       mainPageDocumentCache.invalidate();
       mainPageResponseCache.invalidate();
       const baseUrl = `${req.protocol}://${req.get('host')}/api/mainpage-info/image`;
-      const response = externalizeLargeSchoolPhotos(result.value || created, baseUrl);
-      return res.json(filterMainPageInfoForUser(response, req.auth, normalizeRole));
+      const response = normalizeMainPageInfoDocument(
+        externalizeLargeSchoolPhotos(result.value || created, baseUrl),
+      );
+      return res.json(filterMainPageInfoForUser(response, req.auth));
     }
 
     const hasTopLevelHomeContent = Array.isArray(doc.homeContent) && doc.homeContent.length > 0;
@@ -7818,8 +7823,10 @@ app.get('/api/mainpage-info', optionalAuthenticateUser, async (req, res) => {
     doc.homeContent = selectedHomeContent;
 
     const baseUrl = `${req.protocol}://${req.get('host')}/api/mainpage-info/image`;
-    const response = externalizeLargeSchoolPhotos(doc, baseUrl);
-    return res.json(filterMainPageInfoForUser(response, req.auth, normalizeRole));
+    const response = normalizeMainPageInfoDocument(
+      externalizeLargeSchoolPhotos(doc, baseUrl),
+    );
+    return res.json(filterMainPageInfoForUser(response, req.auth));
   } catch (error) {
     console.error('GET /api/mainpage-info failed:', error);
     return res.status(500).json({ message: 'Unable to load the school configuration.' });

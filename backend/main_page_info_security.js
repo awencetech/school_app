@@ -19,8 +19,8 @@ function createMainPageInfoCacheMiddleware() {
   };
 }
 
-function filterMainPageInfoForUser(doc, auth, normalizeRole) {
-  if (normalizeRole(auth?.role) === 'admin') return doc;
+function filterMainPageInfoForUser(doc, auth) {
+  if (String(auth?.userId ?? '').trim()) return doc;
 
   const visible = { ...doc };
   delete visible.gradePage;

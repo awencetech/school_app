@@ -19,5 +19,11 @@ void main() {
         'https://cdn.example.com/poster.jpg',
       );
     });
+
+    test('preserves raw Base64 JPEG values that begin with /9j/', () {
+      const jpegBase64 = '/9j/AAECAwQFBgcICQ==';
+
+      expect(ApiConfig.normalizeResourceUrl(jpegBase64), jpegBase64);
+    });
   });
 }

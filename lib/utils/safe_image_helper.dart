@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 class SafeImageHelper {
   SafeImageHelper._();
 
+  static const _legacyBase64ImageHosts = {'school-app-1uep.onrender.com'};
+
   /// Validates whether [url] is a valid HTTP or HTTPS URL with a non-empty host.
   static bool isValidHttpUrl(String? url) {
     if (url == null) return false;
@@ -72,6 +74,25 @@ class SafeImageHelper {
     }
   }
 
+  static Uint8List? _legacyJpegBytesFromUrl(String source) {
+    final uri = Uri.tryParse(source);
+    if (!isValidHttpUrl(source) ||
+        uri == null ||
+        !_legacyBase64ImageHosts.contains(uri.host.toLowerCase())) {
+      return null;
+    }
+
+    final bytes = safeBase64Decode(uri.path);
+    if (bytes == null ||
+        bytes.length < 3 ||
+        bytes[0] != 0xff ||
+        bytes[1] != 0xd8 ||
+        bytes[2] != 0xff) {
+      return null;
+    }
+    return bytes;
+  }
+
   /// Returns an [ImageProvider] for [source] if valid, or [fallback] if not.
   static ImageProvider? safeImageProvider(
     String? source, {
@@ -80,6 +101,9 @@ class SafeImageHelper {
     if (source == null) return fallback;
     final trimmed = source.trim();
     if (trimmed.isEmpty) return fallback;
+
+    final legacyJpegBytes = _legacyJpegBytesFromUrl(trimmed);
+    if (legacyJpegBytes != null) return MemoryImage(legacyJpegBytes);
 
     if (isValidHttpUrl(trimmed)) {
       return CachedNetworkImageProvider(trimmed);
@@ -113,6 +137,20 @@ class SafeImageHelper {
     if (source == null) return fallback;
     final trimmed = source.trim();
     if (trimmed.isEmpty) return fallback;
+
+    final legacyJpegBytes = _legacyJpegBytesFromUrl(trimmed);
+    if (legacyJpegBytes != null) {
+      return Image.memory(
+        legacyJpegBytes,
+        fit: fit,
+        width: width,
+        height: height,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
+        alignment: alignment,
+        errorBuilder: (context, error, stackTrace) => fallback,
+      );
+    }
 
     if (isValidHttpUrl(trimmed)) {
       return _RetryingCachedImage(

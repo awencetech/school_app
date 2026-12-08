@@ -1,10 +1,8 @@
-import 'dart:convert';
-
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/app_colors.dart';
+import '../../utils/safe_image_helper.dart';
 
 /// Compact student achievement card used in the 3-per-row achievements grid.
 class StudentAchievementCard extends StatelessWidget {
@@ -16,76 +14,24 @@ class StudentAchievementCard extends StatelessWidget {
     this.fit = BoxFit.cover,
   });
 
-  final String image;
+  final String? image;
   final String studentName;
   final String marks;
   final BoxFit fit;
 
-  Widget _buildImage(String image) {
-    final trimmed = image.trim();
-    if (trimmed.isEmpty) {
-      return const Center(
-        child: Icon(
-          Icons.image_outlined,
-          color: AppColors.hintText,
-        ),
-      );
-    }
+  Widget _buildImage() {
+    const fallback = Center(
+      child: Icon(Icons.image_outlined, color: AppColors.hintText),
+    );
 
-    final uri = Uri.tryParse(trimmed);
-    if (uri != null && uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https')) {
-      return CachedNetworkImage(
-        imageUrl: trimmed,
-        width: double.infinity,
-        height: double.infinity,
-        fit: fit,
-        placeholder: (context, url) => Container(color: AppColors.divider),
-        errorWidget: (context, url, error) {
-          return const Center(
-            child: Icon(
-              Icons.image_outlined,
-              color: AppColors.hintText,
-            ),
-          );
-        },
-      );
-    }
-
-    UriData? uriData;
-    try {
-      uriData = UriData.parse(trimmed);
-    } catch (_) {
-      uriData = null;
-    }
-    if (uriData != null && uriData.contentAsBytes().isNotEmpty) {
-      return Image.memory(
-        uriData.contentAsBytes(),
-        width: double.infinity,
-        height: double.infinity,
-        fit: fit,
-      );
-    }
-
-    final normalized = trimmed.toLowerCase().startsWith('data:')
-        ? trimmed.substring(trimmed.indexOf(',') + 1).replaceAll(RegExp(r'\s+'), '')
-        : trimmed.replaceAll(RegExp(r'\s+'), '');
-
-    try {
-      final bytes = base64Decode(normalized);
-      return Image.memory(
-        bytes,
-        width: double.infinity,
-        height: double.infinity,
-        fit: fit,
-      );
-    } catch (_) {
-      return const Center(
-        child: Icon(
-          Icons.image_outlined,
-          color: AppColors.hintText,
-        ),
-      );
-    }
+    return SafeImageHelper.buildImage(
+      source: image,
+      fit: fit,
+      width: double.infinity,
+      height: double.infinity,
+      placeholder: Container(color: AppColors.divider),
+      fallback: fallback,
+    );
   }
 
   @override
@@ -100,17 +46,7 @@ class StudentAchievementCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(6),
             child: AspectRatio(
               aspectRatio: 4 / 5,
-              child: Container(
-                color: AppColors.white,
-                child: image.isEmpty
-                    ? const Center(
-                        child: Icon(
-                          Icons.image_outlined,
-                          color: AppColors.hintText,
-                        ),
-                      )
-                    : _buildImage(image),
-              ),
+              child: Container(color: AppColors.white, child: _buildImage()),
             ),
           ),
         ),

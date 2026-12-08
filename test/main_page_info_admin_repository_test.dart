@@ -23,6 +23,11 @@ void main() {
             'grade10': {
               'students': [
                 {'studentName': 'A Student', 'marks': '98'},
+                {
+                  'photo': '/9j/AAECAwQFBgcICQ==',
+                  'studentName': 'JPEG Student',
+                  'marks': '97',
+                },
               ],
             },
           },
@@ -37,7 +42,8 @@ void main() {
     ).getAuthenticatedMainPageInfo();
 
     expect(result.hasGradePage, isTrue);
-    expect(result.gradePage.grade10.students.single.studentName, 'A Student');
+    expect(result.gradePage.grade10.students[0].studentName, 'A Student');
+    expect(result.gradePage.grade10.students[1].photo, '/9j/AAECAwQFBgcICQ==');
   });
 
   test('authenticated grade fetch requires a token', () async {

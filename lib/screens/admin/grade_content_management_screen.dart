@@ -12,6 +12,7 @@ import '../../models/sports_achievement_entry.dart';
 import '../../models/topper_entry.dart';
 import '../../services/school_config_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_notifications.dart';
 import '../../utils/safe_image_helper.dart';
 import '../../widgets/admin_bottom_nav.dart';
 import '../../routes/app_routes.dart';
@@ -607,16 +608,13 @@ class _GradeContentManagementScreenState
     if (!mounted) return;
     if (saved) {
       _loadSavedData();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Grade Page Updated Successfully')),
-      );
+      AppNotifications.showSaved(context);
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Unable to save grade page. Please try again.'),
-      ),
+    AppNotifications.showError(
+      context,
+      'Unable to save grade page. Please try again.',
     );
   }
 

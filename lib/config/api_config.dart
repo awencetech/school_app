@@ -7,6 +7,10 @@ class ApiConfig {
     final normalized = url.trim();
     if (normalized.isEmpty) return normalized;
 
+    if (RegExp(r'^/9j/[A-Za-z0-9+/=\r\n]+$').hasMatch(normalized)) {
+      return normalized;
+    }
+
     final uri = Uri.tryParse(normalized);
     if (uri == null) return normalized;
 

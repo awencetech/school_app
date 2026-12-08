@@ -5,6 +5,7 @@ import '../../theme/app_colors.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/school_config_service.dart';
+import '../../utils/app_notifications.dart';
 import '../../utils/safe_image_helper.dart';
 import '../../widgets/admin_bottom_nav.dart';
 import '../../routes/app_routes.dart';
@@ -118,9 +119,7 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
     );
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('School poster saved successfully')),
-    );
+    AppNotifications.showSaved(context);
   }
 
   @override

@@ -9,39 +9,36 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
-    'authenticated grade fetch preserves grade field presence',
-    () async {
-      SharedPreferences.setMockInitialValues({
-        'auth_user_token': 'signed-in-token',
-      });
-      final client = MockClient((request) async {
-        expect(request.method, 'GET');
-        expect(request.url.path, '/api/mainpage-info');
-        expect(request.headers['authorization'], 'Bearer signed-in-token');
-        return http.Response(
-          jsonEncode({
-            'gradePage': {
-              'grade10': {
-                'students': [
-                  {'studentName': 'A Student', 'marks': '98'},
-                ],
-              },
+  test('authenticated grade fetch preserves grade field presence', () async {
+    SharedPreferences.setMockInitialValues({
+      'auth_user_token': 'signed-in-token',
+    });
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/api/mainpage-info');
+      expect(request.headers['authorization'], 'Bearer signed-in-token');
+      return http.Response(
+        jsonEncode({
+          'gradePage': {
+            'grade10': {
+              'students': [
+                {'studentName': 'A Student', 'marks': '98'},
+              ],
             },
-          }),
-          200,
-        );
-      });
+          },
+        }),
+        200,
+      );
+    });
 
-      final result = await MainPageInfoRepository(
-        baseUrl: 'https://school-app.example',
-        client: client,
-      ).getAuthenticatedMainPageInfo();
+    final result = await MainPageInfoRepository(
+      baseUrl: 'https://school-app.example',
+      client: client,
+    ).getAuthenticatedMainPageInfo();
 
-      expect(result.hasGradePage, isTrue);
-      expect(result.gradePage.grade10.students.single.studentName, 'A Student');
-    },
-  );
+    expect(result.hasGradePage, isTrue);
+    expect(result.gradePage.grade10.students.single.studentName, 'A Student');
+  });
 
   test('authenticated grade fetch requires a token', () async {
     SharedPreferences.setMockInitialValues({});
@@ -54,9 +51,58 @@ void main() {
       }),
     );
 
-    await expectLater(repository.getAuthenticatedMainPageInfo(), throwsStateError);
+    await expectLater(
+      repository.getAuthenticatedMainPageInfo(),
+      throwsStateError,
+    );
 
     expect(requestSent, isFalse);
+  });
+
+  test('public achievements fetch does not require authentication', () async {
+    SharedPreferences.setMockInitialValues({});
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/api/mainpage-info/achievements');
+      expect(request.headers['authorization'], isNull);
+      return http.Response(
+        jsonEncode({
+          'grade10': {
+            'students': [
+              {
+                'photo':
+                    'https://school-app-1uep.onrender.com/api/images/507f1f77bcf86cd799439011',
+                'studentName': 'Approved Student',
+                'marks': '98%',
+                'imageFit': 'cover',
+              },
+            ],
+          },
+          'grade12': {'students': []},
+          'sportsAchievements': [
+            {
+              'image': '',
+              'studentName': 'Approved Athlete',
+              'achievementDescription': 'Won a medal',
+            },
+          ],
+        }),
+        200,
+      );
+    });
+
+    final result = await MainPageInfoRepository(
+      baseUrl: 'https://school-backend-staging.onrender.com',
+      client: client,
+    ).getPublicAchievements();
+
+    expect(result.grade10.students.single.studentName, 'Approved Student');
+    expect(
+      result.grade10.students.single.photo,
+      'https://school-backend-staging.onrender.com/api/images/507f1f77bcf86cd799439011',
+    );
+    expect(result.grade12.students, isEmpty);
+    expect(result.sportsAchievements.single.studentName, 'Approved Athlete');
   });
 
   test('grade update requires auth', () async {

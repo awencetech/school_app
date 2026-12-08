@@ -7,6 +7,7 @@ const express = require('express');
 const {
   createMainPageInfoCacheMiddleware,
   filterMainPageInfoForUser,
+  projectPublicAchievements,
 } = require('../main_page_info_security');
 
 function startApp() {
@@ -84,4 +85,62 @@ test('grade data is available to authenticated users and hidden from unauthentic
     assert.deepEqual(visible.schoolContent.homeContent, []);
     assert.equal(visible.title, 'Synthetic');
   }
+});
+
+test('public achievement projection exposes only admin-curated display fields', () => {
+  const result = projectPublicAchievements({
+    grade10: {
+      students: [
+        {
+          photo: 'data:image/jpeg;base64,public-image',
+          studentName: 'Public Student',
+          marks: '98%',
+          imageFit: 'cover',
+          cropData: { privateNote: 'not public' },
+          phoneNumber: 'private-phone',
+          address: 'private-address',
+          credentials: 'private-credential',
+        },
+        null,
+      ],
+    },
+    grade12: { students: [] },
+    sportsAchievements: [
+      {
+        image: 'data:image/png;base64,public-image',
+        studentName: 'Public Athlete',
+        achievementDescription: 'Won a medal',
+        email: 'private-email',
+        guardianPhone: 'private-phone',
+      },
+      'malformed-record',
+    ],
+    privateAdminNotes: 'not public',
+  });
+
+  assert.deepEqual(result, {
+    grade10: {
+      students: [
+        {
+          photo: 'data:image/jpeg;base64,public-image',
+          studentName: 'Public Student',
+          marks: '98%',
+          imageFit: 'cover',
+        },
+      ],
+    },
+    grade12: { students: [] },
+    sportsAchievements: [
+      {
+        image: 'data:image/png;base64,public-image',
+        studentName: 'Public Athlete',
+        achievementDescription: 'Won a medal',
+      },
+    ],
+  });
+  assert.deepEqual(projectPublicAchievements(null), {
+    grade10: { students: [] },
+    grade12: { students: [] },
+    sportsAchievements: [],
+  });
 });

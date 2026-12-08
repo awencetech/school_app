@@ -145,6 +145,27 @@ class MainPageInfoRepository {
     return _fetchMainPageInfo(requireAuthentication: true);
   }
 
+  Future<GradePageModel> getPublicAchievements() async {
+    const path = '/api/mainpage-info/achievements';
+    final response = await ApiHttpClient.get(_uri(path), client: _client);
+    if (response.statusCode != 200) {
+      if (kDebugMode) {
+        debugPrint('$path failed with HTTP ${response.statusCode}.');
+      }
+      throw Exception('GET $path failed with HTTP ${response.statusCode}.');
+    }
+
+    final payload = jsonDecode(response.body);
+    if (payload is! Map<String, dynamic>) {
+      throw const FormatException('Invalid public achievements payload');
+    }
+    return GradePageModel.fromJson(
+      Map<String, dynamic>.from(
+        _normalizePayload(payload) as Map<String, dynamic>,
+      ),
+    );
+  }
+
   Future<MainPageInfo> getSplashScreen() async {
     const path = '/api/mainpage-info/splash';
     final uri = _uri(path);

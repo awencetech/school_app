@@ -51,6 +51,7 @@ const {
 const {
   createMainPageInfoCacheMiddleware,
   filterMainPageInfoForUser,
+  projectPublicAchievements,
 } = require('./main_page_info_security');
 const {
   normalizeImageReference,
@@ -7604,6 +7605,20 @@ app.get('/ready', createMongoReadinessHandler(
   () => mongoInitialized ? client : null,
   mongoDatabase,
 ));
+
+app.get('/api/mainpage-info/achievements', async (req, res) => {
+  try {
+    const document = await getMainPageDocument();
+    const publicAchievements = projectPublicAchievements(document?.gradePage);
+    const imageBaseUrl = `${req.protocol}://${req.get('host')}/api/mainpage-info/image`;
+    return res.json(
+      rebaseLegacyBackendImageReferences(publicAchievements, imageBaseUrl),
+    );
+  } catch (error) {
+    console.error('GET /api/mainpage-info/achievements failed:', error);
+    return res.status(500).json({ message: 'Unable to load public achievements.' });
+  }
+});
 
 app.post('/api/auth/check-email', async (req, res) => {
   try {

@@ -31,7 +31,40 @@ function filterMainPageInfoForUser(doc, auth) {
   return visible;
 }
 
+// The admin-only gradePage is the school's curated public achievements source.
+function projectPublicAchievements(gradePage) {
+  const page = gradePage && typeof gradePage === 'object' && !Array.isArray(gradePage)
+    ? gradePage
+    : {};
+  const projectFields = (record, fields) => {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return null;
+    return Object.fromEntries(
+      fields
+        .filter((field) => typeof record[field] === 'string')
+        .map((field) => [field, record[field]]),
+    );
+  };
+  const projectStudents = (group) => ({
+    students: Array.isArray(group?.students)
+      ? group.students
+          .map((record) => projectFields(record, ['photo', 'studentName', 'marks', 'imageFit']))
+          .filter(Boolean)
+      : [],
+  });
+
+  return {
+    grade10: projectStudents(page.grade10),
+    grade12: projectStudents(page.grade12),
+    sportsAchievements: Array.isArray(page.sportsAchievements)
+      ? page.sportsAchievements
+          .map((record) => projectFields(record, ['image', 'studentName', 'achievementDescription']))
+          .filter(Boolean)
+      : [],
+  };
+}
+
 module.exports = {
   createMainPageInfoCacheMiddleware,
   filterMainPageInfoForUser,
+  projectPublicAchievements,
 };

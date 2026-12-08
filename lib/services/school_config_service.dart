@@ -114,6 +114,7 @@ class SchoolConfigService extends ChangeNotifier {
   String? posterUrl;
   bool _isRemoteLoading = true;
   bool _remoteLoadFailed = false;
+  bool _achievementsLoadFailed = false;
   bool _gradePageUnavailable = false;
 
   String get welcome =>
@@ -129,7 +130,7 @@ class SchoolConfigService extends ChangeNotifier {
       gradeXIITopper.isEmpty &&
       sportsAchievements.isEmpty;
   bool get hasAchievementsLoadError =>
-      (_remoteLoadFailed || _gradePageUnavailable) &&
+      (_achievementsLoadFailed || _gradePageUnavailable) &&
       gradeXTopper.isEmpty &&
       gradeXIITopper.isEmpty &&
       sportsAchievements.isEmpty;
@@ -234,6 +235,8 @@ class SchoolConfigService extends ChangeNotifier {
   }
 
   Future<void> _load() async {
+    _achievementsLoadFailed = false;
+    _gradePageUnavailable = false;
     final cached = await PreferencesService.getStrings([
       _nameKey,
       _quoteKey,
@@ -602,17 +605,17 @@ class SchoolConfigService extends ChangeNotifier {
         _homeContentKey,
         jsonEncode(homeContent.map((e) => e.toJson()).toList()),
       );
-
-      // Grade content is authenticated; only apply it when the API includes
-      // the field, and do not persist it across user sessions.
-      if (saved.hasGradePage) {
-        _applyGradePage(saved.gradePage);
-      } else {
-        _gradePageUnavailable = true;
-      }
     } catch (error) {
       _remoteLoadFailed = true;
       debugPrint('Unable to load school configuration: $error');
+    }
+
+    try {
+      final publicAchievements = await _repository.getPublicAchievements();
+      _applyGradePage(publicAchievements);
+    } catch (error) {
+      _achievementsLoadFailed = true;
+      debugPrint('Unable to load public achievements: $error');
     }
 
     _isRemoteLoading = false;
@@ -642,6 +645,7 @@ class SchoolConfigService extends ChangeNotifier {
   }
 
   void _applyGradePage(GradePageModel gradePage) {
+    _achievementsLoadFailed = false;
     _gradePageUnavailable = false;
     gradeXTopper = gradePage.grade10.students
         .map(
@@ -678,13 +682,8 @@ class SchoolConfigService extends ChangeNotifier {
   }
 
   Future<void> refreshGradePage() async {
-    final saved = await _repository.getAuthenticatedMainPageInfo();
-    if (!saved.hasGradePage) {
-      _gradePageUnavailable = true;
-      throw StateError('Grade achievement data is currently unavailable.');
-    }
-
-    _applyGradePage(saved.gradePage);
+    final publicAchievements = await _repository.getPublicAchievements();
+    _applyGradePage(publicAchievements);
     notifyListeners();
   }
 
@@ -692,15 +691,15 @@ class SchoolConfigService extends ChangeNotifier {
     if (_isRemoteLoading) return;
 
     _isRemoteLoading = true;
-    _remoteLoadFailed = false;
+    _achievementsLoadFailed = false;
     _gradePageUnavailable = false;
     notifyListeners();
 
     try {
       await refreshGradePage();
     } catch (error) {
-      _remoteLoadFailed = true;
-      debugPrint('Unable to reload achievement data (${error.runtimeType}).');
+      _achievementsLoadFailed = true;
+      debugPrint('Unable to reload public achievements: $error');
     } finally {
       _isRemoteLoading = false;
       notifyListeners();

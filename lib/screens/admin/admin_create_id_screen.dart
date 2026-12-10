@@ -17,7 +17,6 @@ class AdminCreateIdScreen extends StatefulWidget {
 
 class _AdminCreateIdScreenState extends State<AdminCreateIdScreen> {
   final List<User> _admins = [];
-  String? _selectedAdminId;
   final UserService _userService = UserService();
   bool _isLoading = false;
 
@@ -52,28 +51,6 @@ class _AdminCreateIdScreenState extends State<AdminCreateIdScreen> {
     });
   }
 
-  void _resetPassword() {
-    if (_selectedAdminId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select an admin first')),
-      );
-      return;
-    }
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Force Reset Password'),
-        content: const Text('Password reset link has been sent to the admin.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -84,29 +61,22 @@ class _AdminCreateIdScreenState extends State<AdminCreateIdScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Wrap(
-              alignment: WrapAlignment.start,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _addAdmin,
-                  icon: const Icon(Icons.person_add, size: 18),
-                  label: const Text('Add User'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _addAdmin,
+                icon: const Icon(Icons.person_add_outlined, size: 18),
+                label: const Text('Add User'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.topBar,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                OutlinedButton.icon(
-                  onPressed: _resetPassword,
-                  icon: const Icon(Icons.vpn_key, size: 18),
-                  label: const Text('Force reset of Password'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           Expanded(
@@ -143,17 +113,80 @@ class _AdminCreateIdScreenState extends State<AdminCreateIdScreen> {
                         itemCount: _admins.length,
                         itemBuilder: (context, index) {
                           final admin = _admins[index];
+                          final isSuperAdmin =
+                              admin.role.toLowerCase() == 'superadmin';
                           return Card(
-                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            elevation: 1.5,
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 6,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
                             child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              leading: CircleAvatar(
+                                backgroundColor: isSuperAdmin
+                                    ? Colors.deepPurple.shade50
+                                    : Colors.blue.shade50,
+                                child: Icon(
+                                  isSuperAdmin
+                                      ? Icons.verified_user_outlined
+                                      : Icons.admin_panel_settings_outlined,
+                                  color: isSuperAdmin
+                                      ? Colors.deepPurple.shade700
+                                      : AppColors.topBar,
+                                ),
+                              ),
                               onTap: () async {
-                                final updated = await Navigator.of(context).push(MaterialPageRoute(
-                                  builder: (_) => UpdateUserScreen(userId: admin.id!),
-                                ));
+                                final updated = await Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        UpdateUserScreen(userId: admin.id!),
+                                  ),
+                                );
                                 if (updated == true) _loadAdmins();
                               },
-                              title: Text('${index + 1}. User ID: ${admin.userId}'),
-                              subtitle: Text('Email: ${admin.email}'),
+                              title: Text(
+                                '${index + 1}. User ID: ${admin.userId}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 2),
+                                  Text('Email: ${admin.email}'),
+                                  const SizedBox(height: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isSuperAdmin
+                                          ? Colors.deepPurple.shade50
+                                          : Colors.blue.shade50,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      isSuperAdmin ? 'Super Admin' : 'Admin',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: isSuperAdmin
+                                            ? Colors.deepPurple.shade700
+                                            : AppColors.topBar,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                               trailing: const Icon(Icons.chevron_right),
                             ),
                           );

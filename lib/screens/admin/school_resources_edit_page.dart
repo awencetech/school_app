@@ -391,6 +391,8 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
+        backgroundColor: AppColors.topBar,
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
         label: const Text('Add Resource'),
       ),

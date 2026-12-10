@@ -17,7 +17,6 @@ class StaffCreateIdScreen extends StatefulWidget {
 
 class _StaffCreateIdScreenState extends State<StaffCreateIdScreen> {
   final List<User> _staff = [];
-  String? _selectedStaffId;
   final UserService _userService = UserService();
   bool _isLoading = false;
 
@@ -52,28 +51,6 @@ class _StaffCreateIdScreenState extends State<StaffCreateIdScreen> {
     });
   }
 
-  void _resetPassword() {
-    if (_selectedStaffId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a staff member first')),
-      );
-      return;
-    }
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Force Reset Password'),
-        content: const Text('Password reset link has been sent to the staff member.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -92,15 +69,6 @@ class _StaffCreateIdScreenState extends State<StaffCreateIdScreen> {
                   onPressed: _addStaff,
                   icon: const Icon(Icons.person_add, size: 18),
                   label: const Text('Add User'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: _resetPassword,
-                  icon: const Icon(Icons.vpn_key, size: 18),
-                  label: const Text('Force reset of Password'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),

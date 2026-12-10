@@ -255,6 +255,18 @@ test('admins can provision and manage users without exposing password hashes', a
       true,
     );
 
+    const unchangedEmail = await fetch(
+      `${baseUrl}/api/users/${accounts.otherStudent.userId}`,
+      {
+        method: 'PUT',
+        headers: headers(accounts.admin.userId, 'admin'),
+        body: JSON.stringify({ email: accounts.otherStudent.email }),
+      },
+    );
+    assert.equal(unchangedEmail.status, 200);
+    const unchangedEmailResult = await unchangedEmail.json();
+    assert.equal(unchangedEmailResult.email, accounts.otherStudent.email);
+
     const remove = await fetch(
       `${baseUrl}/api/users/${accounts.otherStudent.userId}`,
       {

@@ -536,10 +536,6 @@ class _StudentManagementPageState extends State<StudentManagementPage> {
                                       student.imageUrl,
                                     ),
                                     backgroundColor: const Color(0xFF7A7A7A),
-                                    child: const Icon(
-                                      Icons.person_outline,
-                                      color: Colors.white,
-                                    ),
                                   ),
                                 const SizedBox(width: 12),
                                 Expanded(

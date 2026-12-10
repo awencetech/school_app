@@ -21,6 +21,12 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
   bool _isLoading = false;
   bool _isSaving = false;
   bool _isDeleting = false;
+  bool _isSuperAdmin = false;
+  bool _canRead = true;
+  bool _canWrite = true;
+  bool _canCreate = true;
+  bool _canUpdate = true;
+  bool _canDelete = false;
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -125,55 +131,238 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : Padding(
+          : SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: [
-                  TextField(
-                    controller: TextEditingController(
-                      text: _user?.userId ?? '',
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: Card(
+                    elevation: 2,
+                    color: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    readOnly: true,
-                    decoration: const InputDecoration(labelText: 'User ID'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Password (leave empty to keep existing)',
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ElevatedButton(
-                        onPressed: _isSaving ? null : _save,
-                        child: const Text('Save / Update'),
-                      ),
-                      const SizedBox(width: 12),
-                      OutlinedButton(
-                        onPressed: _isSaving
-                            ? null
-                            : () => Navigator.pop(context, false),
-                        child: const Text('Cancel'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                      ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Account Details',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.topBar,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: TextEditingController(
+                              text: _user?.userId ?? '',
+                            ),
+                            readOnly: true,
+                            decoration: InputDecoration(
+                              labelText: 'User ID',
+                              prefixIcon: const Icon(Icons.badge_outlined),
+                              filled: true,
+                              fillColor: Colors.grey.shade100,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: InputDecoration(
+                              labelText: 'Email',
+                              prefixIcon: const Icon(Icons.email_outlined),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: _passwordController,
+                            obscureText: true,
+                            decoration: InputDecoration(
+                              labelText:
+                                  'Password (leave empty to keep existing)',
+                              prefixIcon: const Icon(Icons.lock_outline),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                          if ((_user?.role ?? '').toLowerCase() == 'admin' ||
+                              (_user?.role ?? '').toLowerCase() ==
+                                  'superadmin') ...[
+                            const SizedBox(height: 18),
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.grey.shade300),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.admin_panel_settings_outlined,
+                                        size: 18,
+                                        color: AppColors.topBar,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Admin Access',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.topBar,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  SegmentedButton<bool>(
+                                    segments: const [
+                                      ButtonSegment<bool>(
+                                        value: true,
+                                        label: Text('Super Admin'),
+                                        icon: Icon(Icons.verified_user_outlined, size: 16),
+                                      ),
+                                      ButtonSegment<bool>(
+                                        value: false,
+                                        label: Text('Admin'),
+                                        icon: Icon(Icons.manage_accounts_outlined, size: 16),
+                                      ),
+                                    ],
+                                    selected: {_isSuperAdmin},
+                                    onSelectionChanged: (selection) {
+                                      setState(() {
+                                        _isSuperAdmin = selection.first;
+                                        if (_isSuperAdmin) {
+                                          _canRead = true;
+                                          _canWrite = true;
+                                          _canCreate = true;
+                                          _canUpdate = true;
+                                          _canDelete = true;
+                                        }
+                                      });
+                                    },
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    _isSuperAdmin
+                                        ? 'Super Admin can create new admins and grant access to others.'
+                                        : 'Permissions (Read / Write / CRUD)',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    children: [
+                                      FilterChip(
+                                        label: const Text('Read'),
+                                        selected: _canRead,
+                                        onSelected: _isSuperAdmin
+                                            ? null
+                                            : (v) => setState(() => _canRead = v),
+                                      ),
+                                      FilterChip(
+                                        label: const Text('Write'),
+                                        selected: _canWrite,
+                                        onSelected: _isSuperAdmin
+                                            ? null
+                                            : (v) => setState(() => _canWrite = v),
+                                      ),
+                                      FilterChip(
+                                        label: const Text('Create'),
+                                        selected: _canCreate,
+                                        onSelected: _isSuperAdmin
+                                            ? null
+                                            : (v) => setState(() => _canCreate = v),
+                                      ),
+                                      FilterChip(
+                                        label: const Text('Update'),
+                                        selected: _canUpdate,
+                                        onSelected: _isSuperAdmin
+                                            ? null
+                                            : (v) => setState(() => _canUpdate = v),
+                                      ),
+                                      FilterChip(
+                                        label: const Text('Delete'),
+                                        selected: _canDelete,
+                                        onSelected: _isSuperAdmin
+                                            ? null
+                                            : (v) => setState(() => _canDelete = v),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 22),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: _isSaving ? null : _save,
+                                  icon: const Icon(Icons.save_outlined, size: 18),
+                                  label: const Text('Save / Update'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.topBar,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: _isSaving
+                                      ? null
+                                      : () => Navigator.pop(context, false),
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  child: const Text('Cancel'),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red.shade700,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            label: const Text('Delete User'),
                       onPressed: (_isSaving || _isDeleting)
                           ? null
                           : () async {
@@ -242,19 +431,12 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                                 }
                               }
                             },
-                      child: _isDeleting
-                          ? const SizedBox(
-                              height: 16,
-                              width: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Delete User'),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ],
+                ),
               ),
             ),
     );

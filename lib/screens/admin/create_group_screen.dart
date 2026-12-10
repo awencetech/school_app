@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/group.dart';
+import '../../routes/app_routes.dart';
 import '../../services/group_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
@@ -240,7 +241,14 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
         title: const Text('Create Group'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: AppColors.white),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop();
+            } else {
+              navigator.pushReplacementNamed(AppRoutes.adminDashboard);
+            }
+          },
         ),
       ),
       body: SafeArea(
@@ -455,40 +463,117 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${index + 1}. ${group.name}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.blueButton,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'ID: ${group.id}',
-                          style: GoogleFonts.poppins(fontSize: 12),
-                        ),
-                        Text(
-                          'Status: ${group.status}',
-                          style: GoogleFonts.poppins(fontSize: 12),
-                        ),
-                        Text(
-                          'Year: ${group.year}',
-                          style: GoogleFonts.poppins(fontSize: 12),
-                        ),
-                        const SizedBox(height: 10),
                         Row(
                           children: [
-                            TextButton.icon(
+                            Expanded(
+                              child: Text(
+                                '${index + 1}. ${group.name}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.topBar,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color:
+                                    group.status.toLowerCase() == 'active'
+                                        ? Colors.green.shade50
+                                        : Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                group.status,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color:
+                                      group.status.toLowerCase() == 'active'
+                                          ? Colors.green.shade800
+                                          : Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 6,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.badge_outlined,
+                                  size: 15,
+                                  color: Colors.grey.shade600,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'ID: ${group.id}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Year: ${group.year}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        const Divider(height: 1),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            OutlinedButton.icon(
                               onPressed: () => _prepareEdit(group),
-                              icon: const Icon(Icons.edit, size: 16),
+                              icon: const Icon(Icons.edit_outlined, size: 16),
                               label: const Text('Edit'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.topBar,
+                                side: BorderSide(color: AppColors.topBar),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 8),
-                            TextButton.icon(
+                            OutlinedButton.icon(
                               onPressed: () => _deleteGroup(group),
                               icon: const Icon(Icons.delete_outline, size: 16),
                               label: const Text('Delete'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.red.shade700,
+                                side: BorderSide(color: Colors.red.shade300),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
                             ),
                           ],
                         ),

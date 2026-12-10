@@ -265,6 +265,31 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
                         height: 180,
                         width: double.infinity,
                         fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          height: 180,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xffeef2f7),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 36,
+                                  color: Colors.grey,
+                                ),
+                                SizedBox(height: 6),
+                                Text(
+                                  'Cover image unavailable',
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
                     )
                   else

@@ -271,6 +271,13 @@ function createUserManagementRouter({ express, authenticate, repository, bcrypt 
       }
 
       if (Object.keys(updates).length === 0) {
+        if (Object.prototype.hasOwnProperty.call(body, 'email') &&
+            Object.keys(body).length === 1) {
+          const oldEmail = String(existing.email || existing.emailAddress || '').toLowerCase();
+          if (body.email.trim().toLowerCase() === oldEmail) {
+            return res.json(safeUser(existing));
+          }
+        }
         return res.status(422).json({ message: 'No updatable fields provided.' });
       }
       if (updates.email) {

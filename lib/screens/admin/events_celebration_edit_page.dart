@@ -237,17 +237,33 @@ class _EventsCelebrationEditPageState extends State<EventsCelebrationEditPage> {
                                         const SizedBox(height: 12),
                                         Row(
                                           children: [
-                                            TextButton(
+                                            OutlinedButton.icon(
                                               onPressed: () => Navigator.of(context).pushNamed(
                                                 AppRoutes.adminKnowYourSchoolEventsCelebrationEditEditEvent,
                                                 arguments: item,
                                               ).then((_) => _loadEvents()),
-                                              child: const Text('Edit'),
+                                              icon: const Icon(Icons.edit_outlined, size: 16),
+                                              label: const Text('Edit'),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: AppColors.topBar,
+                                                side: BorderSide(color: AppColors.topBar),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(8),
+                                                ),
+                                              ),
                                             ),
-                                            const SizedBox(width: 12),
-                                            TextButton(
+                                            const SizedBox(width: 10),
+                                            OutlinedButton.icon(
                                               onPressed: () => _deleteEvent(item),
-                                              child: const Text('Delete'),
+                                              icon: const Icon(Icons.delete_outline, size: 16),
+                                              label: const Text('Delete'),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: Colors.red.shade700,
+                                                side: BorderSide(color: Colors.red.shade300),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius: BorderRadius.circular(8),
+                                                ),
+                                              ),
                                             ),
                                           ],
                                         ),

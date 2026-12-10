@@ -17,7 +17,6 @@ class StudentCreateIdScreen extends StatefulWidget {
 
 class _StudentCreateIdScreenState extends State<StudentCreateIdScreen> {
   final List<User> _students = [];
-  String? _selectedStudentId;
   final UserService _userService = UserService();
   bool _isLoading = false;
 
@@ -54,33 +53,22 @@ class _StudentCreateIdScreenState extends State<StudentCreateIdScreen> {
     });
   }
 
-  void _resetPassword() {
-    if (_selectedStudentId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a student first')),
-      );
-      return;
-    }
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Force Reset Password'),
-        content: const Text('Password reset link has been sent to the student.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.topBar,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            if (navigator.canPop()) {
+              navigator.pop();
+            } else {
+              navigator.pushReplacementNamed(AppRoutes.adminDashboard);
+            }
+          },
+        ),
         title: const Text('Student Create ID'),
       ),
       body: Column(
@@ -94,15 +82,6 @@ class _StudentCreateIdScreenState extends State<StudentCreateIdScreen> {
                   onPressed: _addStudent,
                   icon: const Icon(Icons.person_add, size: 18),
                   label: const Text('Add User'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: _resetPassword,
-                  icon: const Icon(Icons.vpn_key, size: 18),
-                  label: const Text('Force reset of Password'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   ),

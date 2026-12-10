@@ -456,48 +456,143 @@ class _CreateClassesScreenState extends State<CreateClassesScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          '${index + 1}. ${item.name}',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.blueButton,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'ID: ${item.id}',
-                          style: GoogleFonts.poppins(fontSize: 13),
-                        ),
-                        Text(
-                          'Type: ${item.type}',
-                          style: GoogleFonts.poppins(fontSize: 13),
-                        ),
-                        Text(
-                          'Description: ${item.description}',
-                          style: GoogleFonts.poppins(fontSize: 13),
-                        ),
-                        Text(
-                          'Status: ${item.status}',
-                          style: GoogleFonts.poppins(fontSize: 13),
-                        ),
-                        Text(
-                          'Year: ${item.year}',
-                          style: GoogleFonts.poppins(fontSize: 13),
-                        ),
-                        const SizedBox(height: 10),
                         Row(
                           children: [
-                            TextButton.icon(
+                            Expanded(
+                              child: Text(
+                                '${index + 1}. ${item.name}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.topBar,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: item.status.toLowerCase() == 'active'
+                                    ? Colors.green.shade50
+                                    : Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                item.status,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: item.status.toLowerCase() == 'active'
+                                      ? Colors.green.shade800
+                                      : Colors.grey.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 16,
+                          runSpacing: 6,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.badge_outlined,
+                                  size: 15,
+                                  color: Colors.grey.shade600,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'ID: ${item.id}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.category_outlined,
+                                  size: 15,
+                                  color: Colors.grey.shade600,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Type: ${item.type}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 14,
+                                  color: Colors.grey.shade600,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Year: ${item.year}',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: Colors.grey.shade800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        if (item.description.trim().isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            item.description,
+                            style: GoogleFonts.poppins(
+                              fontSize: 12,
+                              color: Colors.grey.shade700,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        const Divider(height: 1),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            OutlinedButton.icon(
                               onPressed: () => _prepareEdit(item),
-                              icon: const Icon(Icons.edit, size: 16),
+                              icon: const Icon(Icons.edit_outlined, size: 16),
                               label: const Text('Edit'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.topBar,
+                                side: BorderSide(color: AppColors.topBar),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 8),
-                            TextButton.icon(
+                            OutlinedButton.icon(
                               onPressed: () => _deleteGroup(item),
                               icon: const Icon(Icons.delete_outline, size: 16),
                               label: const Text('Delete'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.red.shade700,
+                                side: BorderSide(color: Colors.red.shade300),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
                             ),
                           ],
                         ),

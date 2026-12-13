@@ -1,28 +1,33 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import '../../routes/app_routes.dart';
 
 import '../../models/staff_handbook.dart';
 import '../../services/staff_handbook_service.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/admin_bottom_nav.dart';
+import '../../utils/app_notifications.dart';
+import '../../widgets/know_your_school_editor_shell.dart';
 
 class SchoolHandbookEditPage extends StatefulWidget {
-  const SchoolHandbookEditPage({super.key});
+  const SchoolHandbookEditPage({super.key, this.service});
+
+  final StaffHandbookService? service;
+
   @override
   State<SchoolHandbookEditPage> createState() => _SchoolHandbookEditPageState();
 }
 
 class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
-  final _service = StaffHandbookService();
+  late final StaffHandbookService _service;
   final List<_SectionDraft> _sections = [];
   String? _handbookId;
   bool _loading = true;
   bool _saving = false;
+  bool _loadSucceeded = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _service = widget.service ?? StaffHandbookService();
     _load();
   }
 
@@ -30,6 +35,7 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
     if (mounted) {
       setState(() {
         _loading = true;
+        _loadSucceeded = false;
         _error = null;
       });
     }
@@ -41,12 +47,8 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
       }
       _sections.clear();
       _sections.addAll(handbook.sections.map(_SectionDraft.fromModel));
+      _loadSucceeded = true;
     } catch (_) {
-      _handbookId = null;
-      for (final section in _sections) {
-        section.dispose();
-      }
-      _sections.clear();
       _error = 'Handbook data is temporarily unavailable.';
     }
     if (mounted) {
@@ -77,23 +79,51 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('Delete'),
           ),
         ],
       ),
     );
-    if (confirmed == true) {
-      setState(() {
-        _sections[index].dispose();
-        _sections.removeAt(index);
-      });
+    if (confirmed != true || index < 0 || index >= _sections.length) return;
+
+    final removed = _sections[index];
+    setState(() => _sections.removeAt(index));
+    final handbook = StaffHandbook(
+      schoolId: StaffHandbookService.schoolId,
+      id: _handbookId,
+      sections: _sections
+          .asMap()
+          .entries
+          .map((entry) => entry.value.toModel(entry.key + 1))
+          .toList(),
+    );
+
+    try {
+      final saved = await _service.save(handbook);
+      if (!mounted) return;
+      _handbookId = saved.id ?? _handbookId;
+      removed.dispose();
+      AppNotifications.showDeleted(
+        context,
+        message: 'Section deleted successfully!',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _sections.insert(index, removed));
+      AppNotifications.showError(
+        context,
+        'Unable to delete the section. Please try again.',
+      );
     }
   }
 
   Future<void> _editSection(int index) async {
     final section = _sections[index];
     final headingController = TextEditingController(text: section.heading.text);
+    var imageUrl = section.imageUrl;
+    var uploading = false;
     final subDrafts = section.subSections
         .map(
           (sub) => _SubSectionDraft(
@@ -105,56 +135,163 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
 
     final result = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Edit Section ${index + 1}'),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: headingController,
-                  decoration: const InputDecoration(labelText: 'Heading *'),
-                ),
-                const SizedBox(height: 12),
-                ...subDrafts.asMap().entries.map(
-                  (entry) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Sub Heading ${entry.key + 1}'),
-                        const SizedBox(height: 6),
-                        TextField(
-                          controller: entry.value.heading,
-                          decoration: const InputDecoration(labelText: 'Sub Heading *'),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 24,
+          ),
+          title: Text('Edit Section ${index + 1}'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: headingController,
+                    decoration: const InputDecoration(labelText: 'Heading *'),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Section Image',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 8),
+                  if (_hasNetworkImage(imageUrl))
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        imageUrl,
+                        height: 150,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          height: 150,
+                          alignment: Alignment.center,
+                          color: Colors.grey.shade200,
+                          child: const Icon(Icons.broken_image_outlined),
                         ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: entry.value.content,
-                          maxLines: 4,
-                          decoration: const InputDecoration(labelText: 'Content *'),
+                      ),
+                    ),
+                  if (_hasNetworkImage(imageUrl)) const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: uploading
+                            ? null
+                            : () async {
+                                final files = await FilePicker.pickFiles(
+                                  type: FileType.image,
+                                );
+                                if (files.isEmpty) return;
+                                final file = files.first;
+                                setDialogState(() => uploading = true);
+                                try {
+                                  final bytes = await file.readAsBytes();
+                                  if (bytes.isEmpty) {
+                                    throw Exception(
+                                      'Image data is unavailable.',
+                                    );
+                                  }
+                                  final uploaded = await _service.upload(
+                                    bytes,
+                                    file.name,
+                                  );
+                                  if (!context.mounted) return;
+                                  setDialogState(() => imageUrl = uploaded);
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    AppNotifications.showError(
+                                      context,
+                                      'Unable to upload the section image.',
+                                    );
+                                  }
+                                } finally {
+                                  if (context.mounted) {
+                                    setDialogState(() => uploading = false);
+                                  }
+                                }
+                              },
+                        icon: uploading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.add_photo_alternate_outlined),
+                        label: Text(
+                          uploading
+                              ? 'Uploading...'
+                              : imageUrl.isEmpty
+                              ? 'Add Image'
+                              : 'Change Image',
                         ),
-                      ],
+                      ),
+                      if (imageUrl.isNotEmpty)
+                        TextButton(
+                          onPressed: () => setDialogState(() => imageUrl = ''),
+                          child: const Text('Remove'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  ...subDrafts.asMap().entries.map(
+                    (entry) => Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Sub Heading ${entry.key + 1}',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: entry.value.heading,
+                            decoration: const InputDecoration(
+                              labelText: 'Sub Heading *',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: entry.value.content,
+                            maxLines: 4,
+                            decoration: const InputDecoration(
+                              labelText: 'Content *',
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: uploading
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
 
@@ -168,7 +305,12 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
 
     setState(() {
       section.heading.text = headingController.text.trim();
-      for (var i = 0; i < section.subSections.length && i < subDrafts.length; i++) {
+      section.imageUrl = imageUrl;
+      for (
+        var i = 0;
+        i < section.subSections.length && i < subDrafts.length;
+        i++
+      ) {
         section.subSections[i].heading.text = subDrafts[i].heading.text.trim();
         section.subSections[i].content.text = subDrafts[i].content.text.trim();
       }
@@ -181,6 +323,14 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
   }
 
   Future<void> _save() async {
+    if (_loading || !_loadSucceeded) {
+      _snack(
+        'Handbook data is not ready. Retry loading before saving.',
+        error: true,
+      );
+      return;
+    }
+
     final invalid = _sections.any(
       (section) =>
           section.heading.text.trim().isEmpty ||
@@ -211,9 +361,7 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
       final saved = await _service.save(handbook);
       if (!mounted) return;
       _handbookId = saved.id ?? _handbookId;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('School Handbook saved successfully.')),
-      );
+      AppNotifications.showSaved(context);
     } catch (_) {
       if (mounted) {
         _snack(
@@ -228,80 +376,64 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
     }
   }
 
-  void _snack(String message, {bool error = false}) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: error ? Colors.red.shade700 : null,
-        ),
-      );
+  void _snack(String message, {bool error = false}) {
+    if (error) {
+      AppNotifications.showError(context, message);
+    } else {
+      AppNotifications.showSaved(context, message: message);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-    final children = <Widget>[
-      const Text(
-        'School Handbook Sections',
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 6),
-      const Text('Create and manage handbook sections.'),
-      const SizedBox(height: 20),
-      if (_sections.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 30),
-          child: Center(
-            child: Text('No sections yet. Add your first section.'),
-          ),
-        ),
-      ..._sections.asMap().entries.map(
-        (entry) => _sectionCard(entry.key, entry.value),
-      ),
-      OutlinedButton.icon(
-        onPressed: _addSection,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Section'),
-      ),
-    ];
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          onPressed: () => navigateBack(context),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Back',
-        ),
-        title: const Text('School Handbook Edit'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 110),
-        children: [
-          if (_error != null)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Colors.orange.shade50,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Row(
-                children: [
-                  Expanded(child: Text(_error!)),
-                  TextButton(onPressed: _load, child: const Text('Retry')),
-                ],
-              ),
+    return KnowYourSchoolEditorShell(
+      title: 'School Handbook',
+      icon: Icons.menu_book_outlined,
+      description: 'Create and manage handbook sections.',
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                if (_error != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.orange.shade200),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(_error!)),
+                        TextButton(
+                          onPressed: _load,
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_sections.isEmpty)
+                  const EditorSurface(
+                    child: SizedBox(
+                      height: 180,
+                      child: Center(
+                        child: Text('No sections yet. Add your first section.'),
+                      ),
+                    ),
+                  ),
+                ..._sections.asMap().entries.map(
+                  (entry) => _sectionCard(entry.key, entry.value),
+                ),
+                const SizedBox(height: 4),
+                OutlinedButton.icon(
+                  onPressed: _addSection,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add Section'),
+                ),
+              ],
             ),
-          ...children,
-        ],
-      ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (_) {},
-      ),
       bottomSheet: _saveBar(),
     );
   }
@@ -309,19 +441,14 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
   bool _hasNetworkImage(String value) =>
       value.startsWith('http://') || value.startsWith('https://');
 
-  Widget _saveBar() => SafeArea(
-    child: Container(
-      color: Colors.white,
-      padding: const EdgeInsets.all(12),
-      child: SizedBox(
-        width: double.infinity,
-        child: FilledButton.icon(
-          onPressed: _saving ? null : _save,
-          icon: const Icon(Icons.save_outlined),
-          label: Text(_saving ? 'Saving...' : 'Save Changes'),
-        ),
+  Widget _saveBar() => EditorActionBar(
+    children: [
+      FilledButton.icon(
+        onPressed: _saving || _loading || !_loadSucceeded ? null : _save,
+        icon: const Icon(Icons.save_outlined),
+        label: Text(_saving ? 'Saving...' : 'Save Changes'),
       ),
-    ),
+    ],
   );
 
   Widget _sectionCard(int index, _SectionDraft section) {
@@ -392,11 +519,7 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
                   label: const Text('Edit'),
                 ),
               ),
-              Container(
-                width: 1,
-                height: 18,
-                color: Colors.grey.shade300,
-              ),
+              Container(width: 1, height: 18, color: Colors.grey.shade300),
               Expanded(
                 child: TextButton.icon(
                   onPressed: () => _deleteSection(index),
@@ -410,7 +533,6 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
       ),
     );
   }
-
 }
 
 class _SectionDraft {
@@ -438,6 +560,7 @@ class _SectionDraft {
       subSections: subSectionModels,
     );
   }
+
   void dispose() {
     heading.dispose();
     for (final sub in subSections) {
@@ -447,9 +570,11 @@ class _SectionDraft {
 }
 
 class _SubSectionDraft {
-  _SubSectionDraft({TextEditingController? heading, TextEditingController? content})
-    : heading = heading ?? TextEditingController(),
-      content = content ?? TextEditingController();
+  _SubSectionDraft({
+    TextEditingController? heading,
+    TextEditingController? content,
+  }) : heading = heading ?? TextEditingController(),
+       content = content ?? TextEditingController();
   _SubSectionDraft.fromModel(HandbookSubSection value)
     : heading = TextEditingController(text: value.subHeading),
       content = TextEditingController(text: value.content);

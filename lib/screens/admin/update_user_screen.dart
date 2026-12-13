@@ -44,6 +44,7 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
       setState(() {
         _user = u;
         _emailController.text = u.email;
+        _isSuperAdmin = u.role.toLowerCase() == 'superadmin';
       });
     } catch (e) {
       if (mounted) {
@@ -234,12 +235,18 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                                       ButtonSegment<bool>(
                                         value: true,
                                         label: Text('Super Admin'),
-                                        icon: Icon(Icons.verified_user_outlined, size: 16),
+                                        icon: Icon(
+                                          Icons.verified_user_outlined,
+                                          size: 16,
+                                        ),
                                       ),
                                       ButtonSegment<bool>(
                                         value: false,
                                         label: Text('Admin'),
-                                        icon: Icon(Icons.manage_accounts_outlined, size: 16),
+                                        icon: Icon(
+                                          Icons.manage_accounts_outlined,
+                                          size: 16,
+                                        ),
                                       ),
                                     ],
                                     selected: {_isSuperAdmin},
@@ -276,35 +283,43 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                                         selected: _canRead,
                                         onSelected: _isSuperAdmin
                                             ? null
-                                            : (v) => setState(() => _canRead = v),
+                                            : (v) =>
+                                                  setState(() => _canRead = v),
                                       ),
                                       FilterChip(
                                         label: const Text('Write'),
                                         selected: _canWrite,
                                         onSelected: _isSuperAdmin
                                             ? null
-                                            : (v) => setState(() => _canWrite = v),
+                                            : (v) =>
+                                                  setState(() => _canWrite = v),
                                       ),
                                       FilterChip(
                                         label: const Text('Create'),
                                         selected: _canCreate,
                                         onSelected: _isSuperAdmin
                                             ? null
-                                            : (v) => setState(() => _canCreate = v),
+                                            : (v) => setState(
+                                                () => _canCreate = v,
+                                              ),
                                       ),
                                       FilterChip(
                                         label: const Text('Update'),
                                         selected: _canUpdate,
                                         onSelected: _isSuperAdmin
                                             ? null
-                                            : (v) => setState(() => _canUpdate = v),
+                                            : (v) => setState(
+                                                () => _canUpdate = v,
+                                              ),
                                       ),
                                       FilterChip(
                                         label: const Text('Delete'),
                                         selected: _canDelete,
                                         onSelected: _isSuperAdmin
                                             ? null
-                                            : (v) => setState(() => _canDelete = v),
+                                            : (v) => setState(
+                                                () => _canDelete = v,
+                                              ),
                                       ),
                                     ],
                                   ),
@@ -318,7 +333,10 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                               Expanded(
                                 child: ElevatedButton.icon(
                                   onPressed: _isSaving ? null : _save,
-                                  icon: const Icon(Icons.save_outlined, size: 18),
+                                  icon: const Icon(
+                                    Icons.save_outlined,
+                                    size: 18,
+                                  ),
                                   label: const Text('Save / Update'),
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.topBar,
@@ -363,74 +381,78 @@ class _UpdateUserScreenState extends State<UpdateUserScreen> {
                             ),
                             icon: const Icon(Icons.delete_outline, size: 18),
                             label: const Text('Delete User'),
-                      onPressed: (_isSaving || _isDeleting)
-                          ? null
-                          : () async {
-                              // confirmation
-                              final should = await showDialog<bool>(
-                                context: context,
-                                builder: (BuildContext dialogContext) =>
-                                    AlertDialog(
-                                      title: const Text(
-                                        'Delete Login Credential?',
-                                      ),
-                                      content: Text(
-                                        'This removes this user\'s MMHS login credential only. It does not delete a Firebase identity, student/staff profile, school records, uploaded files, or other related data. Confirm that related records may be retained before continuing.\n\nUser ID: ${_user?.userId ?? ''}\nEmail: ${_user?.email ?? ''}',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () => Navigator.of(
-                                            dialogContext,
-                                          ).pop(false),
-                                          child: const Text('Cancel'),
-                                        ),
-                                        TextButton(
-                                          onPressed: () => Navigator.of(
-                                            dialogContext,
-                                          ).pop(true),
-                                          child: const Text(
-                                            'Delete',
-                                            style: TextStyle(color: Colors.red),
+                            onPressed: (_isSaving || _isDeleting)
+                                ? null
+                                : () async {
+                                    // confirmation
+                                    final should = await showDialog<bool>(
+                                      context: context,
+                                      builder: (BuildContext dialogContext) =>
+                                          AlertDialog(
+                                            title: const Text(
+                                              'Delete Login Credential?',
+                                            ),
+                                            content: Text(
+                                              'This removes this user\'s MMHS login credential only. It does not delete a Firebase identity, student/staff profile, school records, uploaded files, or other related data. Confirm that related records may be retained before continuing.\n\nUser ID: ${_user?.userId ?? ''}\nEmail: ${_user?.email ?? ''}',
+                                            ),
+                                            actions: [
+                                              TextButton(
+                                                onPressed: () => Navigator.of(
+                                                  dialogContext,
+                                                ).pop(false),
+                                                child: const Text('Cancel'),
+                                              ),
+                                              TextButton(
+                                                onPressed: () => Navigator.of(
+                                                  dialogContext,
+                                                ).pop(true),
+                                                child: const Text(
+                                                  'Delete',
+                                                  style: TextStyle(
+                                                    color: Colors.red,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                    );
+
+                                    final navigator = Navigator.of(context);
+                                    final messenger = ScaffoldMessenger.maybeOf(
+                                      context,
+                                    );
+
+                                    if (!mounted || should != true) return;
+
+                                    setState(() => _isDeleting = true);
+
+                                    try {
+                                      await _userService.deleteUser(
+                                        widget.userId,
+                                      );
+                                      if (!mounted || messenger == null) return;
+                                      messenger.showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'User login credential deleted',
                                           ),
                                         ),
-                                      ],
-                                    ),
-                              );
-
-                              final navigator = Navigator.of(context);
-                              final messenger = ScaffoldMessenger.maybeOf(
-                                context,
-                              );
-
-                              if (!mounted || should != true) return;
-
-                              setState(() => _isDeleting = true);
-
-                              try {
-                                await _userService.deleteUser(widget.userId);
-                                if (!mounted || messenger == null) return;
-                                messenger.showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'User login credential deleted',
-                                    ),
-                                  ),
-                                );
-                                if (navigator.canPop()) {
-                                  navigator.pop(true);
-                                }
-                              } catch (e) {
-                                if (mounted) {
-                                  _showError(
-                                    'Failed to delete user: ${e.toString()}',
-                                  );
-                                }
-                              } finally {
-                                if (mounted) {
-                                  setState(() => _isDeleting = false);
-                                }
-                              }
-                            },
+                                      );
+                                      if (navigator.canPop()) {
+                                        navigator.pop(true);
+                                      }
+                                    } catch (e) {
+                                      if (mounted) {
+                                        _showError(
+                                          'Failed to delete user: ${e.toString()}',
+                                        );
+                                      }
+                                    } finally {
+                                      if (mounted) {
+                                        setState(() => _isDeleting = false);
+                                      }
+                                    }
+                                  },
                           ),
                         ],
                       ),

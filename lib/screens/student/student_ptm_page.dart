@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/student_ptm.dart';
 import '../../routes/app_routes.dart';
+import '../../services/class_service.dart';
 import '../../services/preferences_service.dart';
 import '../../services/student_ptm_service.dart';
 import '../../services/student_service.dart';
@@ -39,6 +40,7 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
   PlatformFile? _selectedImage;
   bool _loading = true;
   bool _publishing = false;
+  bool _showCreateForm = false;
   String? _error;
 
   @override
@@ -71,6 +73,13 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
       if (widget.staffMode) {
         final students = await StudentService().getStudents();
         _classOptions = _optionsFromStudents(students);
+        if (_classOptions.isEmpty) {
+          final classes = await ClassService().getClasses();
+          _classOptions = classes
+              .where((c) => c.name.trim().isNotEmpty)
+              .map((c) => _ClassOption(c.id, c.name.trim()))
+              .toList();
+        }
       }
       _ptms = await _service.getPtms();
     } catch (error) {
@@ -188,13 +197,41 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(16),
                 children: [
                   Text(widget.staffMode ? 'PTM' : 'PTM List', style: const TextStyle(fontSize: 16, color: Color(0xff1d3557), fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
                   if (_error != null) _ErrorBanner(message: _error!),
                   if (widget.staffMode) ...[
-                    _buildForm(),
-                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () =>
+                            setState(() => _showCreateForm = !_showCreateForm),
+                        icon: Icon(
+                          _showCreateForm
+                              ? Icons.close
+                              : Icons.add_circle_outline,
+                          size: 18,
+                        ),
+                        label: Text(
+                          _showCreateForm ? 'Close Form' : 'Create PTM',
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xff34395f),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_showCreateForm) ...[
+                      const SizedBox(height: 12),
+                      _buildForm(),
+                    ],
+                    const SizedBox(height: 14),
                     const Text('Published PTMs', style: TextStyle(fontSize: 13, color: Color(0xff1d3557), fontWeight: FontWeight.w600)),
                   ],
                   if (_ptms.isEmpty && _error == null)
@@ -296,9 +333,11 @@ class _PtmDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        child: SizedBox(
+          width: double.infinity,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(ptm.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 10),
             Text(ptm.message),
@@ -307,6 +346,7 @@ class _PtmDetails extends StatelessWidget {
             if (ptm.instructions.isNotEmpty) ...[const SizedBox(height: 10), Text('Instructions: ${ptm.instructions}')],
             if (ptm.imageUrl.isNotEmpty) ...[const SizedBox(height: 12), Image.network(ptm.imageUrl, errorBuilder: (_, _, _) => const SizedBox.shrink())],
           ]),
+          ),
         ),
       );
 }

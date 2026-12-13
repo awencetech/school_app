@@ -9,6 +9,7 @@ import '../../models/news_item.dart';
 import '../../models/group.dart';
 import '../../generated/l10n/app_localizations.dart';
 import '../../routes/app_routes.dart';
+import '../admin/news_letter_page.dart';
 import '../../services/app_state.dart';
 import '../../services/class_service.dart';
 import '../../services/school_config_service.dart';
@@ -385,7 +386,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                     child: DashboardExtraQuickAccess(
-                      crossAxisCount: 5,
+                      crossAxisCount: 4,
                       leadingItems: [
                         _QuickAction(
                           icon: Icons.message,
@@ -547,78 +548,86 @@ class _StaffDashboardState extends State<StaffDashboard> {
                         const SizedBox(height: 8),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: DashboardIconGrid(
-                            children: [
-                              _InfoChip(
-                                icon: Icons.info,
-                                label: 'Staff Info',
-                                iconColor: Color(0xFF22C8C8),
-                                onTap: () => Navigator.of(
-                                  context,
-                                ).pushNamed(AppRoutes.staffInfo),
-                              ),
-                              _InfoChip(
-                                icon: Icons.beach_access,
-                                label: 'Apply Leave',
-                                iconColor: Color(0xFFF57C00),
-                                onTap: () => Navigator.of(
-                                  context,
-                                ).pushNamed(AppRoutes.staffApplyLeave),
-                              ),
-                              _InfoChip(
-                                icon: Icons.swipe,
-                                label: 'SwipeAttendance',
-                                iconColor: Color(0xFF2E7D32),
-                                onTap: () => Navigator.of(
-                                  context,
-                                ).pushNamed(AppRoutes.staffSwipeAttendance),
-                              ),
-                              _InfoChip(
-                                icon: Icons.meeting_room,
-                                label: 'Meeting',
-                                iconColor: Color(0xFFD32F2F),
-                                onTap: () => Navigator.of(
-                                  context,
-                                ).pushNamed(AppRoutes.staffMeeting),
-                              ),
-                              _InfoChip(
-                                icon: Icons.folder,
-                                label: 'Staff Resources',
-                                iconColor: Color(0xFF8D6E63),
-                                onTap: () => Navigator.of(
-                                  context,
-                                ).pushNamed(AppRoutes.staffResources),
-                              ),
-                              _InfoChip(
-                                icon: Icons.menu_book,
-                                label: 'Staff Handbook',
-                                iconColor: Color(0xFFF4B400),
-                                onTap: () => Navigator.of(
-                                  context,
-                                ).pushNamed(AppRoutes.staffHandbook),
-                              ),
-                              _InfoChip(
-                                icon: Icons.task,
-                                label: 'To Do Tasks',
-                                iconColor: Color(0xFF0288D1),
-                                onTap: () => Navigator.of(
-                                  context,
-                                ).pushNamed(AppRoutes.staffTodoTasks),
-                              ),
-                              _InfoChip(
-                                icon: Icons.edit_note,
-                                label: 'Student Diary Edit',
-                                iconColor: Color(0xFF7B1FA2),
-                                onTap: () => Navigator.of(context).pushNamed(
-                                  AppRoutes.teacherDiarySummary,
-                                  arguments: Group(
-                                    id: 'grade-10-c',
-                                    name: 'Grade 10 C',
-                                    year: '2026-27',
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              return DashboardIconGrid(
+                                crossAxisCount: constraints.maxWidth < 600
+                                    ? 4
+                                    : 5,
+                                children: [
+                                  _InfoChip(
+                                    icon: Icons.info,
+                                    label: 'Staff Info',
+                                    iconColor: Color(0xFF22C8C8),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.staffInfo),
                                   ),
-                                ),
-                              ),
-                            ],
+                                  _InfoChip(
+                                    icon: Icons.beach_access,
+                                    label: 'Apply Leave',
+                                    iconColor: Color(0xFFF57C00),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.staffApplyLeave),
+                                  ),
+                                  _InfoChip(
+                                    icon: Icons.swipe,
+                                    label: 'Swipe\nAttendance',
+                                    iconColor: Color(0xFF2E7D32),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.staffSwipeAttendance),
+                                  ),
+                                  _InfoChip(
+                                    icon: Icons.meeting_room,
+                                    label: 'Meeting',
+                                    iconColor: Color(0xFFD32F2F),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.staffMeeting),
+                                  ),
+                                  _InfoChip(
+                                    icon: Icons.folder,
+                                    label: 'Staff Resources',
+                                    iconColor: Color(0xFF8D6E63),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.staffResources),
+                                  ),
+                                  _InfoChip(
+                                    icon: Icons.menu_book,
+                                    label: 'Staff Handbook',
+                                    iconColor: Color(0xFFF4B400),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.staffHandbook),
+                                  ),
+                                  _InfoChip(
+                                    icon: Icons.task,
+                                    label: 'To Do Tasks',
+                                    iconColor: Color(0xFF0288D1),
+                                    onTap: () => Navigator.of(
+                                      context,
+                                    ).pushNamed(AppRoutes.staffTodoTasks),
+                                  ),
+                                  _InfoChip(
+                                    icon: Icons.edit_note,
+                                    label: 'Student Diary Edit',
+                                    iconColor: Color(0xFF7B1FA2),
+                                    onTap: () =>
+                                        Navigator.of(context).pushNamed(
+                                          AppRoutes.teacherDiarySummary,
+                                          arguments: Group(
+                                            id: 'grade-10-c',
+                                            name: 'Grade 10 C',
+                                            year: '2026-27',
+                                          ),
+                                        ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -652,36 +661,45 @@ class _StaffDashboardState extends State<StaffDashboard> {
                             children: [
                               _assignedClassTitle(),
                               const SizedBox(height: 12),
-                              DashboardIconGrid(
-                                children: [
-                                  _ClassAction(
-                                    icon: Icons.message,
-                                    label: 'Write Group\nMessages',
-                                    color: Color(0xFF4CAF50),
-                                    onTap: () =>
-                                        Navigator.of(context).pushNamed(
-                                          AppRoutes.staffWriteGroupMessage,
+                              LayoutBuilder(
+                                builder: (context, constraints) {
+                                  return DashboardIconGrid(
+                                    crossAxisCount: constraints.maxWidth < 600
+                                        ? 3
+                                        : 5,
+                                    children: [
+                                      _ClassAction(
+                                        icon: Icons.message,
+                                        label: 'Write Group\nMessages',
+                                        color: Color(0xFF4CAF50),
+                                        onTap: () =>
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.staffWriteGroupMessage,
+                                            ),
+                                      ),
+                                      _ClassAction(
+                                        icon: Icons.upload_file,
+                                        label: 'Upload\nHW,CW',
+                                        color: Color(0xFFD32F2F),
+                                        onTap: () =>
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.staffUploadHomework,
+                                            ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () =>
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.studentMoreOptions,
+                                            ),
+                                        child: const _ClassAction(
+                                          icon: Icons.more_horiz,
+                                          label: 'More Options',
+                                          color: Color(0xFF1976D2),
                                         ),
-                                  ),
-                                  _ClassAction(
-                                    icon: Icons.upload_file,
-                                    label: 'Upload\nHW,CW',
-                                    color: Color(0xFFD32F2F),
-                                    onTap: () => Navigator.of(
-                                      context,
-                                    ).pushNamed(AppRoutes.staffUploadHomework),
-                                  ),
-                                  GestureDetector(
-                                    onTap: () => Navigator.of(
-                                      context,
-                                    ).pushNamed(AppRoutes.studentMoreOptions),
-                                    child: const _ClassAction(
-                                      icon: Icons.more_horiz,
-                                      label: 'More Options',
-                                      color: Color(0xFF1976D2),
-                                    ),
-                                  ),
-                                ],
+                                      ),
+                                    ],
+                                  );
+                                },
                               ),
                             ],
                           ),
@@ -696,106 +714,115 @@ class _StaffDashboardState extends State<StaffDashboard> {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        DashboardIconGrid(
-                          children: [
-                            _SchoolLinkChip(
-                              icon: Icons.language,
-                              label: l10n.website,
-                              color: Color(0xFF4CAF50),
-                              onTap: () => _openWebsite(context),
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.school,
-                              label: l10n.schoolHandbook,
-                              color: Color(0xFFFFC107),
-                              routeName: AppRoutes.staffHandbook,
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.event,
-                              label: l10n.eventsCalendar,
-                              color: Color(0xFFF44336),
-                              routeName: AppRoutes.staffEventsCelebration,
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.folder_copy_outlined,
-                              label: l10n.schoolResources,
-                              color: Color(0xFF8D6E63),
-                              routeName: AppRoutes.schoolResources,
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.newspaper,
-                              label: l10n.newsletter,
-                              color: Color(0xFF5C84C3),
-                              onTap: () => Navigator.of(
-                                context,
-                              ).pushNamed(AppRoutes.adminDashboardNewsletter),
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.announcement,
-                              label: l10n.announcement,
-                              color: Color(0xFF43A047),
-                              routeName: AppRoutes.staffAnnouncements,
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.people,
-                              label: l10n.demography,
-                              color: Color(0xFF388E3C),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ClassDemographyPage(
-                                    group: Group(
-                                      id: 'grade-10-c',
-                                      name: 'Grade 10 C',
-                                      year: '2026-27',
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            return DashboardIconGrid(
+                              crossAxisCount: constraints.maxWidth < 600
+                                  ? 4
+                                  : 5,
+                              children: [
+                                _SchoolLinkChip(
+                                  icon: Icons.language,
+                                  label: l10n.website,
+                                  color: Color(0xFF4CAF50),
+                                  onTap: () => _openWebsite(context),
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.school,
+                                  label: l10n.schoolHandbook,
+                                  color: Color(0xFFFFC107),
+                                  routeName: AppRoutes.staffHandbook,
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.event,
+                                  label: l10n.eventsCalendar,
+                                  color: Color(0xFFF44336),
+                                  routeName: AppRoutes.staffEventsCelebration,
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.folder_copy_outlined,
+                                  label: l10n.schoolResources,
+                                  color: Color(0xFF8D6E63),
+                                  routeName: AppRoutes.schoolResources,
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.newspaper,
+                                  label: l10n.newsletter,
+                                  color: Color(0xFF5C84C3),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const NewsLetterPage(),
                                     ),
-                                    isStaffView: true,
                                   ),
                                 ),
-                              ),
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.facebook,
-                              label: l10n.facebook,
-                              color: Color(0xFF3B5998),
-                              onTap: () => _openSocialUrl(
-                                context,
-                                SocialUrlService().getFacebookUrl,
-                                'Facebook link is not available.',
-                              ),
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.ondemand_video,
-                              label: l10n.youtube,
-                              color: Color(0xFFD32F2F),
-                              onTap: () => _openSocialUrl(
-                                context,
-                                SocialUrlService().getYoutubeUrl,
-                                'YouTube link is not available.',
-                              ),
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.chat,
-                              label: l10n.whatsapp,
-                              color: Color(0xFF25D366),
-                              onTap: () => _openWhatsapp(context),
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.camera_alt,
-                              label: l10n.instagram,
-                              color: Color(0xFFE1306C),
-                              onTap: () => _openSocialUrl(
-                                context,
-                                SocialUrlService().getInstagramUrl,
-                                'Instagram link is not available.',
-                              ),
-                            ),
-                            _SchoolLinkChip(
-                              icon: Icons.library_books,
-                              label: l10n.library,
-                              color: Color(0xFF795548),
-                              onTap: () => AppRoutes.openLibrary(context),
-                            ),
-                          ],
+                                _SchoolLinkChip(
+                                  icon: Icons.announcement,
+                                  label: l10n.announcement,
+                                  color: Color(0xFF43A047),
+                                  routeName: AppRoutes.staffAnnouncements,
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.people,
+                                  label: l10n.demography,
+                                  color: Color(0xFF388E3C),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => ClassDemographyPage(
+                                        group: Group(
+                                          id: 'grade-10-c',
+                                          name: 'Grade 10 C',
+                                          year: '2026-27',
+                                        ),
+                                        isStaffView: true,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.facebook,
+                                  label: l10n.facebook,
+                                  color: Color(0xFF3B5998),
+                                  onTap: () => _openSocialUrl(
+                                    context,
+                                    SocialUrlService().getFacebookUrl,
+                                    'Facebook link is not available.',
+                                  ),
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.ondemand_video,
+                                  label: l10n.youtube,
+                                  color: Color(0xFFD32F2F),
+                                  onTap: () => _openSocialUrl(
+                                    context,
+                                    SocialUrlService().getYoutubeUrl,
+                                    'YouTube link is not available.',
+                                  ),
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.chat,
+                                  label: l10n.whatsapp,
+                                  color: Color(0xFF25D366),
+                                  onTap: () => _openWhatsapp(context),
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.camera_alt,
+                                  label: l10n.instagram,
+                                  color: Color(0xFFE1306C),
+                                  onTap: () => _openSocialUrl(
+                                    context,
+                                    SocialUrlService().getInstagramUrl,
+                                    'Instagram link is not available.',
+                                  ),
+                                ),
+                                _SchoolLinkChip(
+                                  icon: Icons.library_books,
+                                  label: l10n.library,
+                                  color: Color(0xFF795548),
+                                  onTap: () => AppRoutes.openLibrary(context),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -913,7 +940,8 @@ class _InfoChip extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             maxLines: 3,
-            overflow: TextOverflow.ellipsis,
+            softWrap: true,
+            overflow: TextOverflow.visible,
             style: GoogleFonts.poppins(
               fontSize: 10,
               fontWeight: FontWeight.w400,

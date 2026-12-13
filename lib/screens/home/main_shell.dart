@@ -46,7 +46,9 @@ class MainShell extends StatelessWidget {
               ],
             ),
           ),
-          bottomNavigationBar: const AppBottomNavigation(),
+          bottomNavigationBar: const AppBottomNavigation(
+            lastItemOpensLogin: true,
+          ),
         );
       },
     );

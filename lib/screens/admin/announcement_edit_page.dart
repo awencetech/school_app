@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../routes/app_routes.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/announcement.dart';
 import '../../services/announcement_service.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/admin_bottom_nav.dart';
+import '../../utils/app_notifications.dart';
+import '../../widgets/know_your_school_editor_shell.dart';
 
 class AnnouncementEditPage extends StatefulWidget {
   const AnnouncementEditPage({super.key});
@@ -127,10 +126,18 @@ class _AnnouncementEditPageState extends State<AnnouncementEditPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Announcement?'),
-        content: const Text('Are you sure you want to delete this announcement?'),
+        content: const Text(
+          'Are you sure you want to delete this announcement?',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -140,117 +147,108 @@ class _AnnouncementEditPageState extends State<AnnouncementEditPage> {
     try {
       await _service.delete(item.id!);
       if (!mounted) return;
-      setState(() => _announcements.removeWhere((entry) => entry.id == item.id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Announcement deleted successfully.')),
+      setState(
+        () => _announcements.removeWhere((entry) => entry.id == item.id),
       );
+      AppNotifications.showDeleted(context);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to delete the announcement.')),
-      );
+      AppNotifications.showError(context, 'Unable to delete the announcement.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          onPressed: () => navigateBack(context),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: const Text('Announcement Edit'),
-      ),
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () => _openForm(),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add Announcement'),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Expanded(
-                      child: _announcements.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'No announcements available.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 16),
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: _announcements.length,
-                              itemBuilder: (context, index) {
-                                final item = _announcements[index];
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+    return KnowYourSchoolEditorShell(
+      title: 'Announcements',
+      icon: Icons.campaign_outlined,
+      description: 'Create and manage school announcements.',
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _openForm(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add Announcement'),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: _announcements.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No announcements available.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 16),
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: _announcements.length,
+                          itemBuilder: (context, index) {
+                            final item = _announcements[index];
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.subject,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Created On: ${item.createdOn?.isNotEmpty == true ? item.createdOn : '—'}',
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'From: ${item.fromName.isNotEmpty ? item.fromName : '—'}',
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'To: ${item.to.isEmpty ? '—' : item.to.join(', ')}',
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Row(
                                       children: [
-                                        Text(
-                                          item.subject,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w700,
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _openForm(announcement: item),
+                                            icon: const Icon(Icons.edit),
+                                            label: const Text('Edit'),
                                           ),
                                         ),
-                                        const SizedBox(height: 6),
-                                        Text('Created On: ${item.createdOn?.isNotEmpty == true ? item.createdOn : '—'}'),
-                                        const SizedBox(height: 6),
-                                        Text('From: ${item.fromName.isNotEmpty ? item.fromName : '—'}'),
-                                        const SizedBox(height: 6),
-                                        Text('To: ${item.to.isEmpty ? '—' : item.to.join(', ')}'),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: OutlinedButton.icon(
-                                                onPressed: () => _openForm(announcement: item),
-                                                icon: const Icon(Icons.edit),
-                                                label: const Text('Edit'),
-                                              ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _deleteAnnouncement(item),
+                                            icon: const Icon(
+                                              Icons.delete_outline,
                                             ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: OutlinedButton.icon(
-                                                onPressed: () => _deleteAnnouncement(item),
-                                                icon: const Icon(Icons.delete_outline),
-                                                label: const Text('Delete'),
-                                              ),
-                                            ),
-                                          ],
+                                            label: const Text('Delete'),
+                                          ),
                                         ),
                                       ],
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                 ),
-              ),
-      ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (_) {},
-      ),
+              ],
+            ),
     );
   }
 }
@@ -277,7 +275,8 @@ class _AnnouncementFormDialog extends StatefulWidget {
   final VoidCallback onDatePicked;
 
   @override
-  State<_AnnouncementFormDialog> createState() => _AnnouncementFormDialogState();
+  State<_AnnouncementFormDialog> createState() =>
+      _AnnouncementFormDialogState();
 }
 
 class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
@@ -299,7 +298,11 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
     final createdOn = widget.createdOnController.text.trim();
     final selectedTo = _normalizeSelectedTo();
 
-    if (subject.isEmpty || fromName.isEmpty || content.isEmpty || createdOn.isEmpty || selectedTo.isEmpty) {
+    if (subject.isEmpty ||
+        fromName.isEmpty ||
+        content.isEmpty ||
+        createdOn.isEmpty ||
+        selectedTo.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please complete all required fields.')),
       );
@@ -324,14 +327,10 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Announcement saved successfully.')),
-      );
+      AppNotifications.showSaved(context);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to save announcement.')),
-      );
+      AppNotifications.showError(context, 'Unable to save announcement.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -347,6 +346,7 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
       content: SizedBox(
         width: 520,
         child: SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 6),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -390,7 +390,10 @@ class _AnnouncementFormDialogState extends State<_AnnouncementFormDialog> {
                 }).toList(),
               ),
               const SizedBox(height: 8),
-              Text(toText, style: const TextStyle(fontSize: 12, color: Color(0xff4b5563))),
+              Text(
+                toText,
+                style: const TextStyle(fontSize: 12, color: Color(0xff4b5563)),
+              ),
               const SizedBox(height: 12),
               TextField(
                 controller: widget.createdOnController,

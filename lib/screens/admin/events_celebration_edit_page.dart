@@ -8,13 +8,16 @@ import '../../models/event_celebration.dart';
 import '../../routes/app_routes.dart';
 import '../../services/event_celebration_service.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_notifications.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/know_your_school_editor_shell.dart';
 
 class EventsCelebrationEditPage extends StatefulWidget {
   const EventsCelebrationEditPage({super.key});
 
   @override
-  State<EventsCelebrationEditPage> createState() => _EventsCelebrationEditPageState();
+  State<EventsCelebrationEditPage> createState() =>
+      _EventsCelebrationEditPageState();
 }
 
 class _EventsCelebrationEditPageState extends State<EventsCelebrationEditPage> {
@@ -49,6 +52,25 @@ class _EventsCelebrationEditPageState extends State<EventsCelebrationEditPage> {
     }
   }
 
+  Future<void> _openEventForm({EventCelebration? event}) async {
+    final saved = await Navigator.of(context).pushNamed(
+      event == null
+          ? AppRoutes.adminKnowYourSchoolEventsCelebrationEditAddEvent
+          : AppRoutes.adminKnowYourSchoolEventsCelebrationEditEditEvent,
+      arguments: event,
+    );
+    if (!mounted) return;
+    await _loadEvents();
+    if (saved == true && mounted) {
+      AppNotifications.showSaved(
+        context,
+        message: event == null
+            ? 'Event added successfully!'
+            : 'Event updated successfully!',
+      );
+    }
+  }
+
   Future<void> _deleteEvent(EventCelebration event) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -61,6 +83,7 @@ class _EventsCelebrationEditPageState extends State<EventsCelebrationEditPage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Delete'),
           ),
@@ -74,231 +97,217 @@ class _EventsCelebrationEditPageState extends State<EventsCelebrationEditPage> {
       await _service.delete(event.id!);
       if (!mounted) return;
       setState(() => _events.removeWhere((item) => item.id == event.id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Event deleted successfully.')),
+      AppNotifications.showDeleted(
+        context,
+        message: 'Event deleted successfully!',
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to delete the event.')),
-      );
+      AppNotifications.showError(context, 'Unable to delete the event.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          onPressed: () => navigateBack(context),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: const Text('Events & Celebrations Edit'),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Events & Celebrations',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Manage school events and celebrations.',
-                style: TextStyle(fontSize: 13),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => Navigator.of(context).pushNamed(
-                    AppRoutes.adminKnowYourSchoolEventsCelebrationEditAddEvent,
-                  ).then((_) => _loadEvents()),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add Event'),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: _loading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _events.isEmpty
-                    ? Center(
+    return KnowYourSchoolEditorShell(
+      title: 'Events & Celebrations',
+      icon: Icons.event_available_outlined,
+      description: 'Manage school events and celebrations.',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => _openEventForm(),
+              icon: const Icon(Icons.add),
+              label: const Text('Add Event'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _events.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'No events available.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Create your first school event or celebration.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              onPressed: () => _openEventForm(),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Add Event'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: _events.length,
+                    itemBuilder: (context, index) {
+                      final item = _events[index];
+                      final dateText = item.eventDate == null
+                          ? ''
+                          : DateFormat('d MMMM yyyy').format(item.eventDate!);
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
                         child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'No events available.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
+                              if (item.imageUrl.isNotEmpty)
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Image.network(
+                                    item.imageUrl,
+                                    width: 90,
+                                    height: 90,
+                                    fit: BoxFit.cover,
+                                    errorBuilder:
+                                        (context, error, stackTrace) =>
+                                            Container(
+                                              width: 90,
+                                              height: 90,
+                                              color: const Color(0xffe5e7eb),
+                                              child: const Icon(
+                                                Icons.broken_image_outlined,
+                                              ),
+                                            ),
+                                  ),
+                                )
+                              else
+                                Container(
+                                  width: 90,
+                                  height: 90,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xffe5e7eb),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(
+                                    Icons.event,
+                                    size: 40,
+                                    color: Color(0xff6b7280),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                'Create your first school event or celebration.',
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 16),
-                              SizedBox(
-                                width: double.infinity,
-                                child: FilledButton.icon(
-                                  onPressed: () => Navigator.of(context).pushNamed(
-                                    AppRoutes.adminKnowYourSchoolEventsCelebrationEditAddEvent,
-                                  ).then((_) => _loadEvents()),
-                                  icon: const Icon(Icons.add),
-                                  label: const Text('Add Event'),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.heading,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      item.subHeading,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    if (dateText.isNotEmpty)
+                                      Text(
+                                        dateText,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xff4b5563),
+                                        ),
+                                      ),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _openEventForm(event: item),
+                                            icon: const Icon(
+                                              Icons.edit_outlined,
+                                              size: 16,
+                                            ),
+                                            label: const Text('Edit'),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: AppColors.topBar,
+                                              side: BorderSide(
+                                                color: AppColors.topBar,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () => _deleteEvent(item),
+                                            icon: const Icon(
+                                              Icons.delete_outline,
+                                              size: 16,
+                                            ),
+                                            label: const Text('Delete'),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor:
+                                                  Colors.red.shade700,
+                                              side: BorderSide(
+                                                color: Colors.red.shade300,
+                                              ),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      )
-                    : ListView.builder(
-                        itemCount: _events.length,
-                        itemBuilder: (context, index) {
-                          final item = _events[index];
-                          final dateText = item.eventDate == null
-                              ? ''
-                              : DateFormat('d MMMM yyyy').format(item.eventDate!);
-
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (item.imageUrl.isNotEmpty)
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: Image.network(
-                                        item.imageUrl,
-                                        width: 90,
-                                        height: 90,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (context, error, stackTrace) => Container(
-                                          width: 90,
-                                          height: 90,
-                                          color: const Color(0xffe5e7eb),
-                                          child: const Icon(Icons.broken_image_outlined),
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    Container(
-                                      width: 90,
-                                      height: 90,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xffe5e7eb),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(
-                                        Icons.event,
-                                        size: 40,
-                                        color: Color(0xff6b7280),
-                                      ),
-                                    ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.heading,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          item.subHeading,
-                                          style: const TextStyle(fontSize: 12),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        if (dateText.isNotEmpty)
-                                          Text(
-                                            dateText,
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: Color(0xff4b5563),
-                                            ),
-                                          ),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            OutlinedButton.icon(
-                                              onPressed: () => Navigator.of(context).pushNamed(
-                                                AppRoutes.adminKnowYourSchoolEventsCelebrationEditEditEvent,
-                                                arguments: item,
-                                              ).then((_) => _loadEvents()),
-                                              icon: const Icon(Icons.edit_outlined, size: 16),
-                                              label: const Text('Edit'),
-                                              style: OutlinedButton.styleFrom(
-                                                foregroundColor: AppColors.topBar,
-                                                side: BorderSide(color: AppColors.topBar),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 10),
-                                            OutlinedButton.icon(
-                                              onPressed: () => _deleteEvent(item),
-                                              icon: const Icon(Icons.delete_outline, size: 16),
-                                              label: const Text('Delete'),
-                                              style: OutlinedButton.styleFrom(
-                                                foregroundColor: Colors.red.shade700,
-                                                side: BorderSide(color: Colors.red.shade300),
-                                                shape: RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.circular(8),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-              ),
-            ],
+                      );
+                    },
+                  ),
           ),
-        ),
-      ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (_) {},
+        ],
       ),
     );
   }
 }
 
 class EventCelebrationFormPage extends StatefulWidget {
-  const EventCelebrationFormPage({
-    super.key,
-    this.event,
-  });
+  const EventCelebrationFormPage({super.key, this.event});
 
   final EventCelebration? event;
 
   @override
-  State<EventCelebrationFormPage> createState() => _EventCelebrationFormPageState();
+  State<EventCelebrationFormPage> createState() =>
+      _EventCelebrationFormPageState();
 }
 
 class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
@@ -323,7 +332,9 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
       _imageUrl = event.imageUrl;
       _tag = event.category;
       if (event.eventDate != null) {
-        _dateController.text = DateFormat('yyyy-MM-dd').format(event.eventDate!);
+        _dateController.text = DateFormat(
+          'yyyy-MM-dd',
+        ).format(event.eventDate!);
       }
     }
   }
@@ -390,7 +401,9 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
     final content = _contentController.text.trim();
     if (heading.isEmpty || subHeading.isEmpty || content.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Heading, Sub Heading, and Content are required.')),
+        const SnackBar(
+          content: Text('Heading, Sub Heading, and Content are required.'),
+        ),
       );
       return;
     }
@@ -416,15 +429,10 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
         await _service.update(widget.event!.id!, model);
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Event saved successfully.')),
-      );
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to save the event.')),
-      );
+      AppNotifications.showError(context, 'Unable to save the event.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -453,57 +461,102 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
             children: [
               Text(
                 isEditing ? 'Edit Event' : 'Add Event',
-                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 8),
-              const Text('admin / other-options / know-your-school / events-celebration-edit / add-event'),
+              const Text(
+                'admin / other-options / know-your-school / events-celebration-edit / add-event',
+              ),
               const SizedBox(height: 20),
               TextField(
                 controller: _headingController,
-                decoration: const InputDecoration(labelText: 'Heading'),
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'Heading *'),
               ),
               const SizedBox(height: 16),
-              const Text('Event Image', style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text(
+                'Event Image',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
               const SizedBox(height: 8),
-              if (_imageUrl.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      _imageUrl,
-                      height: 180,
-                      width: double.infinity,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
+              Container(
+                height: 180,
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFD1D5DB)),
                 ),
-              Row(
+                child: _imageUrl.isEmpty
+                    ? const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.add_photo_alternate_outlined,
+                            size: 40,
+                            color: Color(0xFF6B7280),
+                          ),
+                          SizedBox(height: 8),
+                          Text(
+                            'Add an event image',
+                            style: TextStyle(color: Color(0xFF6B7280)),
+                          ),
+                        ],
+                      )
+                    : Image.network(
+                        _imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Center(
+                          child: Icon(Icons.broken_image_outlined),
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   OutlinedButton.icon(
                     onPressed: _uploading ? null : _pickImage,
-                    icon: const Icon(Icons.upload_file),
-                    label: Text(_imageUrl.isEmpty ? 'Upload Image' : 'Change Image'),
-                  ),
-                  if (_imageUrl.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    TextButton(
-                      onPressed: () => setState(() => _imageUrl = ''),
-                      child: const Text('Remove Image'),
+                    icon: _uploading
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.add_photo_alternate_outlined),
+                    label: Text(
+                      _uploading
+                          ? 'Uploading...'
+                          : _imageUrl.isEmpty
+                          ? 'Add Image'
+                          : 'Change Image',
                     ),
-                  ],
+                  ),
+                  if (_imageUrl.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => setState(() => _imageUrl = ''),
+                      icon: const Icon(Icons.delete_outline, size: 18),
+                      label: const Text('Remove'),
+                    ),
                 ],
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _subHeadingController,
-                decoration: const InputDecoration(labelText: 'Sub Heading'),
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'Sub Heading *'),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _contentController,
                 maxLines: 6,
-                decoration: const InputDecoration(labelText: 'Event Content'),
+                decoration: const InputDecoration(labelText: 'Event Content *'),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -519,16 +572,24 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
               DropdownButtonFormField<String>(
                 initialValue: _tag,
                 decoration: const InputDecoration(labelText: 'Event Category'),
-                items: const [
-                  'Event',
-                  'Celebration',
-                  'Competition',
-                  'Cultural Program',
-                  'Sports',
-                  'National Day',
-                  'School Activity',
-                  'Other',
-                ].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+                items:
+                    const [
+                          'Event',
+                          'Celebration',
+                          'Competition',
+                          'Cultural Program',
+                          'Sports',
+                          'National Day',
+                          'School Activity',
+                          'Other',
+                        ]
+                        .map(
+                          (value) => DropdownMenuItem(
+                            value: value,
+                            child: Text(value),
+                          ),
+                        )
+                        .toList(),
                 onChanged: (value) => setState(() => _tag = value ?? 'Event'),
               ),
               const SizedBox(height: 24),
@@ -542,9 +603,25 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: FilledButton(
+                    child: FilledButton.icon(
                       onPressed: _saving ? null : _save,
-                      child: Text(_saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Save Event'),
+                      icon: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.save_outlined),
+                      label: Text(
+                        _saving
+                            ? 'Saving...'
+                            : isEditing
+                            ? 'Save Changes'
+                            : 'Save Event',
+                      ),
                     ),
                   ),
                 ],

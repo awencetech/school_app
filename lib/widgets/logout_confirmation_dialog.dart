@@ -5,10 +5,7 @@ import '../routes/app_routes.dart';
 import '../services/app_state.dart';
 
 class LogoutConfirmationDialog extends StatefulWidget {
-  const LogoutConfirmationDialog({
-    super.key,
-    required this.onConfirm,
-  });
+  const LogoutConfirmationDialog({super.key, required this.onConfirm});
 
   final Future<void> Function() onConfirm;
 
@@ -182,12 +179,7 @@ Future<void> confirmAndLogout(BuildContext context) async {
     onConfirm: appState.logout,
   );
   if (!confirmed || !context.mounted) return;
-  // AppState.logout() resets the navigation index to the public Home tab as
-  // part of its existing cleanup. Select the existing Login tab explicitly so
-  // the user is not left looking at the public home screen after logout.
-  appState.setBottomNavIndex(4);
-  Navigator.of(context).pushNamedAndRemoveUntil(
-    AppRoutes.main,
-    (route) => false,
-  );
+  Navigator.of(
+    context,
+  ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
 }

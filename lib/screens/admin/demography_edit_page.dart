@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../routes/app_routes.dart';
-
 import '../../models/demography.dart';
 import '../../services/demography_service.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/admin_bottom_nav.dart';
+import '../../utils/app_notifications.dart';
+import '../../widgets/know_your_school_editor_shell.dart';
 
 class DemographyEditPage extends StatefulWidget {
   const DemographyEditPage({super.key});
@@ -65,10 +63,18 @@ class _DemographyEditPageState extends State<DemographyEditPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Demography?'),
-        content: const Text('This will remove the demography record permanently.'),
+        content: const Text(
+          'This will remove the demography record permanently.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -79,117 +85,98 @@ class _DemographyEditPageState extends State<DemographyEditPage> {
       await _service.deleteDemography(item.id!);
       if (!mounted) return;
       setState(() => _items.removeWhere((entry) => entry.id == item.id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Demography deleted successfully.')),
-      );
+      AppNotifications.showDeleted(context);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to delete demography.')),
-      );
+      AppNotifications.showError(context, 'Unable to delete demography.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          onPressed: () => navigateBack(context),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: const Text('Demography Edit'),
-      ),
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Manage Demography',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () => _openForm(),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add Demography'),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    Expanded(
-                      child: _items.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'No demography records available.',
-                                textAlign: TextAlign.center,
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: _items.length,
-                              itemBuilder: (context, index) {
-                                final item = _items[index];
-                                return Card(
-                                  margin: const EdgeInsets.only(bottom: 12),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+    return KnowYourSchoolEditorShell(
+      title: 'Demography',
+      icon: Icons.groups_outlined,
+      description: 'Maintain class and staff demographic records.',
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => _openForm(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add Demography'),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Expanded(
+                  child: _items.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No demography records available.',
+                            textAlign: TextAlign.center,
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: _items.length,
+                          itemBuilder: (context, index) {
+                            final item = _items[index];
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              child: Padding(
+                                padding: const EdgeInsets.all(12),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.groupName,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text('Teachers: ${item.teachers.length}'),
+                                    Text(
+                                      'Other Teachers: ${item.otherTeachers.length}',
+                                    ),
+                                    Text('Students: ${item.students.length}'),
+                                    const SizedBox(height: 12),
+                                    Row(
                                       children: [
-                                        Text(
-                                          item.groupName,
-                                          style: const TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w700,
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _openForm(item: item),
+                                            icon: const Icon(Icons.edit),
+                                            label: const Text('Edit'),
                                           ),
                                         ),
-                                        const SizedBox(height: 8),
-                                        Text('Teachers: ${item.teachers.length}'),
-                                        Text('Other Teachers: ${item.otherTeachers.length}'),
-                                        Text('Students: ${item.students.length}'),
-                                        const SizedBox(height: 12),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: OutlinedButton.icon(
-                                                onPressed: () => _openForm(item: item),
-                                                icon: const Icon(Icons.edit),
-                                                label: const Text('Edit'),
-                                              ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () =>
+                                                _deleteDemography(item),
+                                            icon: const Icon(
+                                              Icons.delete_outline,
                                             ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: OutlinedButton.icon(
-                                                onPressed: () => _deleteDemography(item),
-                                                icon: const Icon(Icons.delete_outline),
-                                                label: const Text('Delete'),
-                                              ),
-                                            ),
-                                          ],
+                                            label: const Text('Delete'),
+                                          ),
                                         ),
                                       ],
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                 ),
-              ),
-      ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (_) {},
-      ),
+              ],
+            ),
     );
   }
 }
@@ -218,21 +205,35 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
     _groupNameController.text = item?.groupName ?? '';
     _teachers.addAll(
       (item?.teachers ?? const []).map(
-        (member) => _TeacherEntry(nameController: TextEditingController(text: member.name), idController: TextEditingController(text: member.staffId)),
+        (member) => _TeacherEntry(
+          nameController: TextEditingController(text: member.name),
+          idController: TextEditingController(text: member.staffId),
+        ),
       ),
     );
     _otherTeachers.addAll(
       (item?.otherTeachers ?? const []).map(
-        (member) => _TeacherEntry(nameController: TextEditingController(text: member.name), idController: TextEditingController(text: member.staffId)),
+        (member) => _TeacherEntry(
+          nameController: TextEditingController(text: member.name),
+          idController: TextEditingController(text: member.staffId),
+        ),
       ),
     );
     _students.addAll(
       (item?.students ?? const []).map(
-        (member) => _TeacherEntry(nameController: TextEditingController(text: member.name), idController: TextEditingController(text: member.studentId)),
+        (member) => _TeacherEntry(
+          nameController: TextEditingController(text: member.name),
+          idController: TextEditingController(text: member.studentId),
+        ),
       ),
     );
     if (_students.isEmpty) {
-      _students.add(_TeacherEntry(nameController: TextEditingController(), idController: TextEditingController()));
+      _students.add(
+        _TeacherEntry(
+          nameController: TextEditingController(),
+          idController: TextEditingController(),
+        ),
+      );
     }
   }
 
@@ -252,7 +253,14 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
   }
 
   void _addTeacher(List<_TeacherEntry> list) {
-    setState(() => list.add(_TeacherEntry(nameController: TextEditingController(), idController: TextEditingController())));
+    setState(
+      () => list.add(
+        _TeacherEntry(
+          nameController: TextEditingController(),
+          idController: TextEditingController(),
+        ),
+      ),
+    );
   }
 
   void _removeTeacher(List<_TeacherEntry> list, int index) {
@@ -265,12 +273,14 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
 
   Future<void> _save() async {
     final groupName = _groupNameController.text.trim();
-    final validStudents = _students.where((entry) => entry.nameController.text.trim().isNotEmpty).toList();
+    final validStudents = _students
+        .where((entry) => entry.nameController.text.trim().isNotEmpty)
+        .toList();
 
     if (groupName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Group Name is required.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Group Name is required.')));
       return;
     }
 
@@ -283,7 +293,9 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
 
     final payload = Demography(
       id: widget.existing?.id,
-      groupId: widget.existing?.groupId ?? 'group-${DateTime.now().millisecondsSinceEpoch}',
+      groupId:
+          widget.existing?.groupId ??
+          'group-${DateTime.now().millisecondsSinceEpoch}',
       groupName: groupName,
       teachers: _teachers
           .where((entry) => entry.nameController.text.trim().isNotEmpty)
@@ -322,14 +334,10 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Demography saved successfully.')),
-      );
+      AppNotifications.showSaved(context);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
+      AppNotifications.showError(context, error.toString());
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -352,7 +360,10 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
                     const Expanded(
                       child: Text(
                         'Demography',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     IconButton(
@@ -371,13 +382,17 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
                 ),
                 const SizedBox(height: 18),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Teachers', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Expanded(
+                      child: Text(
+                        'Teachers',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                     TextButton.icon(
                       onPressed: () => _addTeacher(_teachers),
-                      icon: const Icon(Icons.add),
-                      label: const Text('+ Add Teacher'),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add Teacher'),
                     ),
                   ],
                 ),
@@ -394,12 +409,18 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
                             children: [
                               TextField(
                                 controller: entry.nameController,
-                                decoration: const InputDecoration(labelText: 'Teacher Name', border: OutlineInputBorder()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Teacher Name',
+                                  border: OutlineInputBorder(),
+                                ),
                               ),
                               const SizedBox(height: 8),
                               TextField(
                                 controller: entry.idController,
-                                decoration: const InputDecoration(labelText: 'Staff ID (Optional)', border: OutlineInputBorder()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Staff ID (Optional)',
+                                  border: OutlineInputBorder(),
+                                ),
                               ),
                             ],
                           ),
@@ -414,13 +435,17 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
                 }),
                 const SizedBox(height: 18),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Other Teachers', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Expanded(
+                      child: Text(
+                        'Other Teachers',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
                     TextButton.icon(
                       onPressed: () => _addTeacher(_otherTeachers),
-                      icon: const Icon(Icons.add),
-                      label: const Text('+ Add Other Teacher'),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add Other Teacher'),
                     ),
                   ],
                 ),
@@ -437,18 +462,25 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
                             children: [
                               TextField(
                                 controller: entry.nameController,
-                                decoration: const InputDecoration(labelText: 'Teacher Name', border: OutlineInputBorder()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Teacher Name',
+                                  border: OutlineInputBorder(),
+                                ),
                               ),
                               const SizedBox(height: 8),
                               TextField(
                                 controller: entry.idController,
-                                decoration: const InputDecoration(labelText: 'Staff ID (Optional)', border: OutlineInputBorder()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Staff ID (Optional)',
+                                  border: OutlineInputBorder(),
+                                ),
                               ),
                             ],
                           ),
                         ),
                         IconButton(
-                          onPressed: () => _removeTeacher(_otherTeachers, index),
+                          onPressed: () =>
+                              _removeTeacher(_otherTeachers, index),
                           icon: const Icon(Icons.delete_outline),
                         ),
                       ],
@@ -459,7 +491,10 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Students', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Text(
+                      'Students',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     TextButton.icon(
                       onPressed: () => _addTeacher(_students),
                       icon: const Icon(Icons.add),
@@ -480,12 +515,18 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
                             children: [
                               TextField(
                                 controller: entry.nameController,
-                                decoration: const InputDecoration(labelText: 'Student Name', border: OutlineInputBorder()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Student Name',
+                                  border: OutlineInputBorder(),
+                                ),
                               ),
                               const SizedBox(height: 8),
                               TextField(
                                 controller: entry.idController,
-                                decoration: const InputDecoration(labelText: 'Student ID (Optional)', border: OutlineInputBorder()),
+                                decoration: const InputDecoration(
+                                  labelText: 'Student ID (Optional)',
+                                  border: OutlineInputBorder(),
+                                ),
                               ),
                             ],
                           ),
@@ -504,7 +545,9 @@ class _DemographyFormDialogState extends State<_DemographyFormDialog> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.of(context).pop(false),
                         child: const Text('Cancel'),
                       ),
                     ),

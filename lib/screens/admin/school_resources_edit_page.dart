@@ -1,19 +1,21 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import '../../routes/app_routes.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/admin_bottom_nav.dart';
+import '../../utils/app_notifications.dart';
+import '../../widgets/know_your_school_editor_shell.dart';
 
 class SchoolResourcesEditPage extends StatefulWidget {
   const SchoolResourcesEditPage({super.key});
 
   @override
-  State<SchoolResourcesEditPage> createState() => _SchoolResourcesEditPageState();
+  State<SchoolResourcesEditPage> createState() =>
+      _SchoolResourcesEditPageState();
 }
 
 class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
@@ -60,6 +62,13 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
 
     if (result == true) {
       await _loadResources();
+      if (!mounted) return;
+      AppNotifications.showSaved(
+        context,
+        message: resource == null
+            ? 'Resource added successfully!'
+            : 'Resource updated successfully!',
+      );
     }
   }
 
@@ -75,6 +84,7 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Delete'),
           ),
@@ -82,20 +92,21 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
       ),
     );
 
-    if (confirmed != true || resource.id == null || resource.id!.isEmpty) return;
+    if (confirmed != true || resource.id == null || resource.id!.isEmpty) {
+      return;
+    }
 
     try {
       await _service.deleteResource(resource.id!);
       if (!mounted) return;
       setState(() => _resources.removeWhere((item) => item.id == resource.id));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Resource deleted successfully.')),
+      AppNotifications.showDeleted(
+        context,
+        message: 'Resource deleted successfully!',
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to delete the resource.')),
-      );
+      AppNotifications.showError(context, 'Unable to delete the resource.');
     }
   }
 
@@ -103,13 +114,18 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
     final url = resource.imageUrl.trim();
     if (url.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No resource URL is available for download.')),
+        const SnackBar(
+          content: Text('No resource URL is available for download.'),
+        ),
       );
       return;
     }
 
     final uri = Uri.tryParse(url);
-    if (uri == null || (!uri.hasScheme || (!uri.scheme.startsWith('http') && !uri.scheme.startsWith('https')))) {
+    if (uri == null ||
+        (!uri.hasScheme ||
+            (!uri.scheme.startsWith('http') &&
+                !uri.scheme.startsWith('https')))) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('The resource URL is invalid.')),
       );
@@ -148,7 +164,10 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
               children: [
                 Text(
                   resource.heading,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 if (resource.imageUrl.trim().isNotEmpty)
@@ -207,7 +226,10 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _InfoRow(label: 'Description / Resource Name', value: resource.resourceName),
+              _InfoRow(
+                label: 'Description / Resource Name',
+                value: resource.resourceName,
+              ),
               _InfoRow(label: 'Loaded By', value: 'Not available'),
               _InfoRow(
                 label: 'Created On',
@@ -215,7 +237,10 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
                     ? DateFormat('dd-MMM-yyyy').format(resource.createdAt!)
                     : _formatDate(resource.date),
               ),
-              _InfoRow(label: 'Resource URL', value: resource.imageUrl.isNotEmpty ? resource.imageUrl : 'N/A'),
+              _InfoRow(
+                label: 'Resource URL',
+                value: resource.imageUrl.isNotEmpty ? resource.imageUrl : 'N/A',
+              ),
             ],
           ),
         ),
@@ -237,21 +262,23 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          onPressed: () => navigateBack(context),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: const Text('School Resources Edit'),
-      ),
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
+    return KnowYourSchoolEditorShell(
+      title: 'School Resources',
+      icon: Icons.folder_copy_outlined,
+      description: 'Organize downloadable school resources.',
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton.icon(
+            onPressed: () => _openForm(),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Resource'),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -270,135 +297,175 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
                     ),
                   )
                 : _resources.isEmpty
-                    ? const Center(child: Text('No resources available'))
-                    : ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _resources.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final resource = _resources[index];
-                          return Card(
-                            margin: EdgeInsets.zero,
-                            child: Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (resource.imageUrl.trim().isNotEmpty)
-                                    ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: CachedNetworkImage(
-                                        imageUrl: resource.imageUrl,
-                                        width: 70,
-                                        height: 70,
-                                        fit: BoxFit.cover,
-                                        placeholder: (_, _) => const SizedBox(
-                                          width: 70,
-                                          height: 70,
-                                          child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                                        ),
-                                        errorWidget: (_, _, _) => Container(
-                                          width: 70,
-                                          height: 70,
-                                          color: const Color(0xffeef2f7),
-                                          child: const Icon(Icons.broken_image_outlined),
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    Container(
+                ? const Center(child: Text('No resources available'))
+                : ListView.separated(
+                    padding: EdgeInsets.zero,
+                    itemCount: _resources.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      final resource = _resources[index];
+                      return Card(
+                        margin: EdgeInsets.zero,
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (resource.imageUrl.trim().isNotEmpty)
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: CachedNetworkImage(
+                                    imageUrl: resource.imageUrl,
+                                    width: 70,
+                                    height: 70,
+                                    fit: BoxFit.cover,
+                                    placeholder: (_, _) => const SizedBox(
                                       width: 70,
                                       height: 70,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xffeef2f7),
-                                        borderRadius: BorderRadius.circular(10),
+                                      child: Center(
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
                                       ),
-                                      child: const Icon(Icons.insert_drive_file_outlined),
                                     ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                    errorWidget: (_, _, _) => Container(
+                                      width: 70,
+                                      height: 70,
+                                      color: const Color(0xffeef2f7),
+                                      child: const Icon(
+                                        Icons.broken_image_outlined,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Container(
+                                  width: 70,
+                                  height: 70,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xffeef2f7),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Icon(
+                                    Icons.insert_drive_file_outlined,
+                                  ),
+                                ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      resource.heading,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _formatDate(resource.date),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xff4b5563),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      resource.resourceName,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 12),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text(
-                                          resource.heading,
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
+                                        IconButton(
+                                          tooltip: 'View',
+                                          visualDensity: VisualDensity.compact,
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 32,
+                                            minHeight: 32,
                                           ),
+                                          onPressed: () =>
+                                              _showPreviewDialog(resource),
+                                          icon: const Icon(Icons.visibility, size: 20),
+                                          color: AppColors.primary,
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          _formatDate(resource.date),
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Color(0xff4b5563),
+                                        IconButton(
+                                          tooltip: 'Information',
+                                          visualDensity: VisualDensity.compact,
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 32,
+                                            minHeight: 32,
                                           ),
+                                          onPressed: () =>
+                                              _showInfoDialog(resource),
+                                          icon: const Icon(Icons.info_outline, size: 20),
+                                          color: AppColors.primary,
                                         ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          resource.resourceName,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 12),
+                                        IconButton(
+                                          tooltip: 'Delete',
+                                          visualDensity: VisualDensity.compact,
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 32,
+                                            minHeight: 32,
+                                          ),
+                                          onPressed: () =>
+                                              _deleteResource(resource),
+                                          icon: const Icon(
+                                            Icons.delete_outline,
+                                            size: 20,
+                                          ),
+                                          color: Colors.red.shade700,
                                         ),
-                                        const SizedBox(height: 10),
-                                        Wrap(
-                                          spacing: 8,
-                                          runSpacing: 4,
-                                          children: [
-                                            IconButton(
-                                              tooltip: 'View',
-                                              onPressed: () => _showPreviewDialog(resource),
-                                              icon: const Icon(Icons.visibility),
-                                              color: AppColors.primary,
-                                            ),
-                                            IconButton(
-                                              tooltip: 'Information',
-                                              onPressed: () => _showInfoDialog(resource),
-                                              icon: const Icon(Icons.info_outline),
-                                              color: AppColors.primary,
-                                            ),
-                                            IconButton(
-                                              tooltip: 'Delete',
-                                              onPressed: () => _deleteResource(resource),
-                                              icon: const Icon(Icons.delete_outline),
-                                              color: Colors.red.shade700,
-                                            ),
-                                            IconButton(
-                                              tooltip: 'Edit',
-                                              onPressed: () => _openForm(resource: resource),
-                                              icon: const Icon(Icons.edit_outlined),
-                                              color: AppColors.primary,
-                                            ),
-                                            IconButton(
-                                              tooltip: 'Download',
-                                              onPressed: () => _downloadResource(resource),
-                                              icon: const Icon(Icons.download_outlined),
-                                              color: AppColors.primary,
-                                            ),
-                                          ],
+                                        IconButton(
+                                          tooltip: 'Edit',
+                                          visualDensity: VisualDensity.compact,
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 32,
+                                            minHeight: 32,
+                                          ),
+                                          onPressed: () =>
+                                              _openForm(resource: resource),
+                                          icon: const Icon(Icons.edit_outlined, size: 20),
+                                          color: AppColors.primary,
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Download',
+                                          visualDensity: VisualDensity.compact,
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(
+                                            minWidth: 32,
+                                            minHeight: 32,
+                                          ),
+                                          onPressed: () =>
+                                              _downloadResource(resource),
+                                          icon: const Icon(
+                                            Icons.download_outlined,
+                                            size: 20,
+                                          ),
+                                          color: AppColors.primary,
                                         ),
                                       ],
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          );
-                        },
-                      ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(),
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Add Resource'),
-      ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (_) {},
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -435,7 +502,8 @@ class _SchoolResourceFormDialog extends StatefulWidget {
   final SchoolResource? resource;
 
   @override
-  State<_SchoolResourceFormDialog> createState() => _SchoolResourceFormDialogState();
+  State<_SchoolResourceFormDialog> createState() =>
+      _SchoolResourceFormDialogState();
 }
 
 class _SchoolResourceFormDialogState extends State<_SchoolResourceFormDialog> {
@@ -444,6 +512,7 @@ class _SchoolResourceFormDialogState extends State<_SchoolResourceFormDialog> {
   final _imageUrlController = TextEditingController();
   final _dateController = TextEditingController();
   bool _saving = false;
+  bool _uploading = false;
 
   @override
   void initState() {
@@ -478,6 +547,31 @@ class _SchoolResourceFormDialogState extends State<_SchoolResourceFormDialog> {
     _dateController.text = DateFormat('yyyy-MM-dd').format(picked);
   }
 
+  Future<void> _pickImage() async {
+    final files = await FilePicker.pickFiles(type: FileType.image);
+    if (files.isEmpty) return;
+
+    final file = files.first;
+    setState(() => _uploading = true);
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
+        throw Exception('Image data is unavailable.');
+      }
+      final url = await SchoolResourceService().uploadImage(bytes, file.name);
+      if (!mounted) return;
+      setState(() => _imageUrlController.text = url);
+    } catch (_) {
+      if (!mounted) return;
+      AppNotifications.showError(
+        context,
+        'Unable to upload the resource image.',
+      );
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Future<void> _save() async {
     final heading = _headingController.text.trim();
     final resourceName = _resourceNameController.text.trim();
@@ -485,7 +579,9 @@ class _SchoolResourceFormDialogState extends State<_SchoolResourceFormDialog> {
 
     if (heading.isEmpty || resourceName.isEmpty || date.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Heading, Date, and Resource Name are required.')),
+        const SnackBar(
+          content: Text('Heading, Date, and Resource Name are required.'),
+        ),
       );
       return;
     }
@@ -504,26 +600,16 @@ class _SchoolResourceFormDialogState extends State<_SchoolResourceFormDialog> {
 
       if (widget.resource == null) {
         await service.createResource(payload);
-      } else if (widget.resource!.id != null && widget.resource!.id!.isNotEmpty) {
+      } else if (widget.resource!.id != null &&
+          widget.resource!.id!.isNotEmpty) {
         await service.updateResource(widget.resource!.id!, payload);
       }
 
       if (!mounted) return;
       Navigator.of(context).pop(true);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.resource == null
-                ? 'Resource saved successfully.'
-                : 'Resource updated successfully.',
-          ),
-        ),
-      );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to save the resource.')),
-      );
+      AppNotifications.showError(context, 'Unable to save the resource.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -545,7 +631,10 @@ class _SchoolResourceFormDialogState extends State<_SchoolResourceFormDialog> {
               children: [
                 Text(
                   isEditing ? 'Edit Resource' : 'Add Resource',
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 TextField(
@@ -565,27 +654,122 @@ class _SchoolResourceFormDialogState extends State<_SchoolResourceFormDialog> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: _resourceNameController,
-                  decoration: const InputDecoration(labelText: 'Resource Name *'),
+                  decoration: const InputDecoration(
+                    labelText: 'Resource Name *',
+                  ),
                 ),
                 const SizedBox(height: 16),
-                TextField(
-                  controller: _imageUrlController,
-                  decoration: const InputDecoration(labelText: 'Image URL'),
+                const Text(
+                  'Resource Image',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 150,
+                  width: double.infinity,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F4F6),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFD1D5DB)),
+                  ),
+                  child: _imageUrlController.text.trim().isEmpty
+                      ? const Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.add_photo_alternate_outlined,
+                              size: 36,
+                              color: Color(0xFF6B7280),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'Add a resource image',
+                              style: TextStyle(color: Color(0xFF6B7280)),
+                            ),
+                          ],
+                        )
+                      : CachedNetworkImage(
+                          imageUrl: _imageUrlController.text.trim(),
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) => const Center(
+                            child: Icon(Icons.broken_image_outlined),
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _uploading || _saving ? null : _pickImage,
+                      icon: _uploading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.add_photo_alternate_outlined),
+                      label: Text(
+                        _uploading
+                            ? 'Uploading...'
+                            : _imageUrlController.text.trim().isEmpty
+                            ? 'Add Image'
+                            : 'Change Image',
+                      ),
+                    ),
+                    if (_imageUrlController.text.trim().isNotEmpty)
+                      TextButton.icon(
+                        onPressed: _uploading
+                            ? null
+                            : () => setState(() => _imageUrlController.clear()),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: const Text('Remove'),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 24),
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: const Text('Cancel'),
+                      child: SizedBox(
+                        height: 48,
+                        child: OutlinedButton(
+                          onPressed: _saving
+                              ? null
+                              : () => Navigator.of(context).pop(false),
+                          child: const Text('Cancel'),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(
-                      child: FilledButton(
-                        onPressed: _saving ? null : _save,
-                        child: Text(_saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Save Resource'),
+                      child: SizedBox(
+                        height: 48,
+                        child: FilledButton.icon(
+                          onPressed: _saving || _uploading ? null : _save,
+                          icon: _saving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.save_outlined, size: 19),
+                          label: Text(
+                            _saving
+                                ? 'Saving...'
+                                : isEditing
+                                ? 'Save Changes'
+                                : 'Save Resource',
+                            maxLines: 1,
+                            overflow: TextOverflow.visible,
+                          ),
+                        ),
                       ),
                     ),
                   ],

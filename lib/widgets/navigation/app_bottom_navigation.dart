@@ -9,7 +9,9 @@ import '../logout_confirmation_dialog.dart';
 
 /// Bottom navigation used on the main area screens.
 class AppBottomNavigation extends StatelessWidget {
-  const AppBottomNavigation({super.key});
+  const AppBottomNavigation({super.key, this.lastItemOpensLogin = false});
+
+  final bool lastItemOpensLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -49,8 +51,10 @@ class AppBottomNavigation extends StatelessWidget {
         label: supportLabel,
       ),
       BottomNavigationBarItem(
-        icon: Icon(isLoggedIn ? Icons.logout : Icons.login),
-        label: isLoggedIn ? logoutLabel : loginLabel,
+        icon: Icon(
+          isLoggedIn && !lastItemOpensLogin ? Icons.logout : Icons.login,
+        ),
+        label: isLoggedIn && !lastItemOpensLogin ? logoutLabel : loginLabel,
       ),
     ];
 
@@ -63,7 +67,7 @@ class AppBottomNavigation extends StatelessWidget {
       unselectedFontSize: 10,
       currentIndex: state?.bottomNavIndex ?? 0,
       onTap: (index) async {
-        if (index == 4 && isLoggedIn) {
+        if (index == 4 && isLoggedIn && !lastItemOpensLogin) {
           await confirmAndLogout(context);
           return;
         }

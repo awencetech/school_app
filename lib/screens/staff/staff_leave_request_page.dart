@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/app_state.dart';
 import '../../services/staff_leave_service.dart';
+import '../../utils/app_notifications.dart';
 import '../../widgets/dashboard_bottom_nav.dart';
 import '../../widgets/quick_access_app_bar.dart';
 
@@ -73,7 +74,10 @@ class _StaffLeaveRequestPageState extends State<StaffLeaveRequestPage> {
       _reasonController.clear();
       _notesController.clear();
       setState(() { _startDate = null; _endDate = null; _sending = false; });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Leave request sent successfully')));
+      AppNotifications.showSaved(
+        context,
+        message: 'Leave request sent successfully!',
+      );
     } catch (error) {
       if (mounted) setState(() { _sending = false; _error = error.toString().replaceFirst('Exception: ', ''); });
     }

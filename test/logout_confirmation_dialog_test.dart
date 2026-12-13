@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:school_app/routes/app_routes.dart';
+import 'package:school_app/services/app_state.dart';
 import 'package:school_app/widgets/logout_confirmation_dialog.dart';
 
 void main() {
@@ -101,4 +105,51 @@ void main() {
       expect(find.text('Yes, Logout'), findsOneWidget);
     },
   );
+
+  testWidgets('confirmed logout opens the Login tab', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final appState = AppState();
+    await appState.initialization;
+    await appState.setAuthenticatedUser(
+      userId: 'fixture-user',
+      email: 'fixture@example.test',
+      role: 'student',
+    );
+    addTearDown(appState.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: appState,
+        child: MaterialApp(
+          initialRoute: AppRoutes.main,
+          onGenerateRoute: (settings) => MaterialPageRoute<void>(
+            settings: settings,
+            builder: (context) => Scaffold(
+              body: Builder(
+                builder: (context) => Column(
+                  children: [
+                    Text(appState.bottomNavIndex == 4 ? 'Login' : 'Home'),
+                    ElevatedButton(
+                      onPressed: () => confirmAndLogout(context),
+                      child: const Text('Logout'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Logout'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes, Logout'));
+    await tester.pumpAndSettle();
+
+    expect(appState.isLoggedIn, isFalse);
+    expect(appState.bottomNavIndex, 4);
+    expect(find.text('Login'), findsOneWidget);
+    expect(find.text('Home'), findsNothing);
+  });
 }

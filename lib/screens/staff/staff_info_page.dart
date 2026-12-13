@@ -38,13 +38,13 @@ class _StaffInfoPageState extends State<StaffInfoPage> {
   Future<void> _loadStaff() async {
     setState(() => _loading = true);
     try {
-      final staffList = await StaffService().getStaff();
-      if (!mounted || staffList.isEmpty) return;
-      final currentUserId = context.read<AppState>().currentUserId?.trim().toLowerCase();
-      final matchingStaff = currentUserId == null || currentUserId.isEmpty
-          ? null
-          : staffList.where((item) => item.employeeId.trim().toLowerCase() == currentUserId).firstOrNull;
-      setState(() => _staff = matchingStaff);
+      final appState = context.read<AppState>();
+      await appState.initialization;
+      final token = appState.currentAuthToken?.trim() ?? '';
+      if (token.isEmpty) return;
+
+      final staff = await StaffService().getCurrentProfile(token: token);
+      if (mounted) setState(() => _staff = staff);
     } catch (_) {
       // Keep the legacy fallback content when the service is unavailable.
     } finally {
@@ -95,10 +95,11 @@ class _StaffInfoPageState extends State<StaffInfoPage> {
                           title: 'Employee Info',
                           action: TextButton(
                             onPressed: () async {
-                              final saved = await Navigator.of(context).pushNamed(
-                                AppRoutes.staffInfoEdit,
-                                arguments: staff,
-                              );
+                              final saved = await Navigator.of(context)
+                                  .pushNamed(
+                                    AppRoutes.staffInfoEdit,
+                                    arguments: staff,
+                                  );
                               if (saved is StaffInfo && mounted) {
                                 setState(() => _staff = saved);
                               }
@@ -194,14 +195,18 @@ class _StaffEditFormState extends State<_StaffEditForm> {
       ),
       'Mail Id': TextEditingController(text: value(staff?.mailId)),
       'Address': TextEditingController(text: value(staff?.address)),
-      'Brief Introduction - Something about yourself':
-          TextEditingController(text: value(staff?.briefIntroduction)),
-      'Hobbies and Interest':
-          TextEditingController(text: value(staff?.hobbiesAndInterest)),
-      'Sport/s you actively participate':
-          TextEditingController(text: value(staff?.sports)),
-      'Sports - Training School/Trained by details':
-          TextEditingController(text: value(staff?.sportsTrainingDetails)),
+      'Brief Introduction - Something about yourself': TextEditingController(
+        text: value(staff?.briefIntroduction),
+      ),
+      'Hobbies and Interest': TextEditingController(
+        text: value(staff?.hobbiesAndInterest),
+      ),
+      'Sport/s you actively participate': TextEditingController(
+        text: value(staff?.sports),
+      ),
+      'Sports - Training School/Trained by details': TextEditingController(
+        text: value(staff?.sportsTrainingDetails),
+      ),
       'Sports - Name the Team/s or Club/s you are associated with':
           TextEditingController(text: value(staff?.sportsTeamClub)),
       'Achievements- Academic or Non-Academic outside of School':
@@ -212,8 +217,9 @@ class _StaffEditFormState extends State<_StaffEditForm> {
           TextEditingController(),
       'Extra-Curricular - Name the Team/s or Club/s you are associated with':
           TextEditingController(text: value(staff?.extraCurricularTeamClub)),
-      'Professional Body Association':
-          TextEditingController(text: value(staff?.professionalBodyAssociation)),
+      'Professional Body Association': TextEditingController(
+        text: value(staff?.professionalBodyAssociation),
+      ),
       'What you do': TextEditingController(text: value(staff?.whatYouDo)),
     };
   }
@@ -232,7 +238,9 @@ class _StaffEditFormState extends State<_StaffEditForm> {
     final staff = widget.staff;
     if (staff?.id == null || _value('Employee Name').isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Employee record is not available to save.')),
+        const SnackBar(
+          content: Text('Employee record is not available to save.'),
+        ),
       );
       return;
     }
@@ -252,13 +260,25 @@ class _StaffEditFormState extends State<_StaffEditForm> {
       shareableContactNo: _value('Shareable Contact No'),
       mailId: _value('Mail Id'),
       address: _value('Address'),
-      briefIntroduction: _value('Brief Introduction - Something about yourself'),
+      briefIntroduction: _value(
+        'Brief Introduction - Something about yourself',
+      ),
       sports: _value('Sport/s you actively participate'),
-      sportsTrainingDetails: _value('Sports - Training School/Trained by details'),
-      sportsTeamClub: _value('Sports - Name the Team/s or Club/s you are associated with'),
-      achievements: _value('Achievements- Academic or Non-Academic outside of School'),
-      extraCurricularActivities: _value('Extra-Curricular activity/s that you actively participate'),
-      extraCurricularTeamClub: _value('Extra-Curricular - Name the Team/s or Club/s you are associated with'),
+      sportsTrainingDetails: _value(
+        'Sports - Training School/Trained by details',
+      ),
+      sportsTeamClub: _value(
+        'Sports - Name the Team/s or Club/s you are associated with',
+      ),
+      achievements: _value(
+        'Achievements- Academic or Non-Academic outside of School',
+      ),
+      extraCurricularActivities: _value(
+        'Extra-Curricular activity/s that you actively participate',
+      ),
+      extraCurricularTeamClub: _value(
+        'Extra-Curricular - Name the Team/s or Club/s you are associated with',
+      ),
       professionalBodyAssociation: _value('Professional Body Association'),
       whatYouDo: _value('What you do'),
     );
@@ -268,15 +288,14 @@ class _StaffEditFormState extends State<_StaffEditForm> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Employee information saved.')),
       );
-      Navigator.of(context).pushReplacementNamed(
-        AppRoutes.staffInfo,
-        arguments: saved,
-      );
+      Navigator.of(
+        context,
+      ).pushReplacementNamed(AppRoutes.staffInfo, arguments: saved);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Save failed: $error')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Save failed: $error')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -294,7 +313,10 @@ class _StaffEditFormState extends State<_StaffEditForm> {
         decoration: InputDecoration(
           labelText: label,
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 10,
+            vertical: 10,
+          ),
           border: const OutlineInputBorder(),
         ),
       ),
@@ -326,18 +348,39 @@ class _StaffEditFormState extends State<_StaffEditForm> {
               _field('Shareable Contact No'),
               _field('Mail Id'),
               _field('Address'),
-              _field('Brief Introduction - Something about yourself', maxLines: 4),
+              _field(
+                'Brief Introduction - Something about yourself',
+                maxLines: 4,
+              ),
               _field('Hobbies and Interest', maxLines: 3),
               const _EditGroupHeading('Sports'),
               _field('Sport/s you actively participate', maxLines: 3),
-              _field('Sports - Training School/Trained by details', maxLines: 3),
-              _field('Sports - Name the Team/s or Club/s you are associated with', maxLines: 3),
+              _field(
+                'Sports - Training School/Trained by details',
+                maxLines: 3,
+              ),
+              _field(
+                'Sports - Name the Team/s or Club/s you are associated with',
+                maxLines: 3,
+              ),
               const _EditGroupHeading('Achievements'),
-              _field('Achievements- Academic or Non-Academic outside of School', maxLines: 3),
+              _field(
+                'Achievements- Academic or Non-Academic outside of School',
+                maxLines: 3,
+              ),
               const _EditGroupHeading('Extra-curricular activities'),
-              _field('Extra-Curricular activity/s that you actively participate', maxLines: 3),
-              _field('Extra-Curricular - Training School/Trained by details', maxLines: 3),
-              _field('Extra-Curricular - Name the Team/s or Club/s you are associated with', maxLines: 3),
+              _field(
+                'Extra-Curricular activity/s that you actively participate',
+                maxLines: 3,
+              ),
+              _field(
+                'Extra-Curricular - Training School/Trained by details',
+                maxLines: 3,
+              ),
+              _field(
+                'Extra-Curricular - Name the Team/s or Club/s you are associated with',
+                maxLines: 3,
+              ),
               const _EditGroupHeading('Professional body association'),
               _field('Professional Body Association', maxLines: 3),
               _field('What you do', maxLines: 3),

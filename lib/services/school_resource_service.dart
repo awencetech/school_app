@@ -52,6 +52,27 @@ class SchoolResourceService {
     );
   }
 
+  Future<String> uploadImage(List<int> bytes, String fileName) async {
+    final request = http.MultipartRequest(
+      'POST',
+      _uri('/api/upload/attachment'),
+    );
+    request.headers.addAll(await AuthHeaders.bearer());
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: fileName),
+    );
+    final response = await request.send().timeout(const Duration(seconds: 30));
+    final body = await response.stream.bytesToString();
+    if (response.statusCode != 200) {
+      throw Exception(_messageBody(response.statusCode, body));
+    }
+    final url = (jsonDecode(body) as Map<String, dynamic>)['url']?.toString();
+    if (url == null || url.isEmpty) {
+      throw Exception('The uploaded image URL was missing.');
+    }
+    return ApiConfig.normalizeResourceUrl(url);
+  }
+
   Future<SchoolResource> createResource(
     SchoolResource item, {
     String? groupId,

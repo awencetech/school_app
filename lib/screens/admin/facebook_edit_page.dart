@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../routes/app_routes.dart';
 import '../../services/social_url_service.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/admin_bottom_nav.dart';
+import '../../utils/app_notifications.dart';
+import '../../widgets/know_your_school_editor_shell.dart';
 
 class FacebookEditPage extends StatefulWidget {
   const FacebookEditPage({super.key});
@@ -29,25 +28,36 @@ class _FacebookEditPageState extends State<FacebookEditPage> {
     try {
       final url = await _service.getFacebookUrl();
       if (!mounted) return;
-      setState(() { _controller.text = url; _loading = false; });
+      setState(() {
+        _controller.text = url;
+        _loading = false;
+      });
     } catch (_) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = 'Unable to load Facebook link.'; });
+      setState(() {
+        _loading = false;
+        _error = 'Unable to load Facebook link.';
+      });
     }
   }
 
   Future<void> _save() async {
     final value = _controller.text.trim();
     final uri = Uri.tryParse(value);
-    if (uri == null || !['http', 'https'].contains(uri.scheme.toLowerCase()) || uri.host.isEmpty) {
+    if (uri == null ||
+        !['http', 'https'].contains(uri.scheme.toLowerCase()) ||
+        uri.host.isEmpty) {
       setState(() => _error = 'Enter a valid Facebook URL.');
       return;
     }
-    setState(() { _saving = true; _error = null; });
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       await _service.saveFacebookUrl(value);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Facebook URL saved successfully.')));
+      AppNotifications.showSaved(context);
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -56,38 +66,75 @@ class _FacebookEditPageState extends State<FacebookEditPage> {
   }
 
   @override
-  void dispose() { _controller.dispose(); super.dispose(); }
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        title: const Text('Facebook Edit'),
-        leading: IconButton(onPressed: () => navigateBack(context), icon: const Icon(Icons.arrow_back)),
-      ),
+    return KnowYourSchoolEditorShell(
+      title: 'Facebook',
+      icon: Icons.facebook,
+      description: 'Keep the school Facebook page link current.',
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 90), children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Row(children: [Icon(Icons.facebook, color: Color(0xFF3B5998)), SizedBox(width: 8), Text('Facebook', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))]),
-                    const SizedBox(height: 20),
-                    TextField(controller: _controller, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Facebook URL *', hintText: 'https://www.facebook.com/your-page', border: OutlineInputBorder())),
-                    if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: const TextStyle(color: Colors.red))),
-                    const SizedBox(height: 16),
-                    SizedBox(width: double.infinity, child: FilledButton(onPressed: _saving ? null : _save, child: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Save'))),
-                  ]),
-                ),
+          ? const EditorSurface(
+              child: SizedBox(
+                height: 180,
+                child: Center(child: CircularProgressIndicator()),
               ),
-            ]),
-      bottomNavigationBar: AdminBottomNavigationBar(currentIndex: 0, onItemSelected: (index) {
-        if (index == 0) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.adminDashboard, (route) => false);
-      }),
+            )
+          : EditorSurface(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Facebook page URL',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Use the full public link for the school page.',
+                    style: TextStyle(color: Color(0xFF4A4A4A)),
+                  ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: _controller,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'Facebook URL *',
+                      hintText: 'https://www.facebook.com/your-page',
+                      prefixIcon: Icon(Icons.link),
+                    ),
+                  ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        _error!,
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Save Facebook link'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
     );
   }
 }

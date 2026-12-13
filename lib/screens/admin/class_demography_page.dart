@@ -57,7 +57,9 @@ class _ClassDemographyPageState extends State<ClassDemographyPage> {
         );
       }
       record ??= allRecords.cast<Demography?>().firstWhere(
-        (item) => item!.groupName.trim().toLowerCase() == widget.group.name.trim().toLowerCase(),
+        (item) =>
+            item!.groupName.trim().toLowerCase() ==
+            widget.group.name.trim().toLowerCase(),
         orElse: () => null,
       );
       record ??= allRecords.isEmpty ? null : allRecords.first;
@@ -68,9 +70,15 @@ class _ClassDemographyPageState extends State<ClassDemographyPage> {
             className: record!.groupName,
             academicYear: widget.group.year,
             schoolName: '',
-            classTeachers: record.teachers.map((member) => member.displayText).toList(),
-            otherTeachers: record.otherTeachers.map((member) => member.displayText).toList(),
-            students: record.students.map((member) => member.displayText).toList(),
+            classTeachers: record.teachers
+                .map((member) => member.displayText)
+                .toList(),
+            otherTeachers: record.otherTeachers
+                .map((member) => member.displayText)
+                .toList(),
+            students: record.students
+                .map((member) => member.displayText)
+                .toList(),
             locations: const [],
           );
           _isLoading = false;
@@ -78,9 +86,25 @@ class _ClassDemographyPageState extends State<ClassDemographyPage> {
         return;
       }
 
-      final users = await _userService.getUsers();
-      final students = users.where((user) => user.role.toLowerCase() == 'student').map(_userLabel).toList();
-      final teachers = users.where((user) => user.role.toLowerCase() == 'staff' || user.role.toLowerCase() == 'teacher').map(_userLabel).toList();
+      var students = const <String>[];
+      var teachers = const <String>[];
+      try {
+        final users = await _userService.getUsers();
+        students = users
+            .where((user) => user.role.toLowerCase() == 'student')
+            .map(_userLabel)
+            .toList();
+        teachers = users
+            .where(
+              (user) =>
+                  user.role.toLowerCase() == 'staff' ||
+                  user.role.toLowerCase() == 'teacher',
+            )
+            .map(_userLabel)
+            .toList();
+      } catch (_) {
+        // A missing user-list permission should not hide the demography page.
+      }
       if (!mounted) return;
       setState(() {
         _demography = ClassDemography(
@@ -104,7 +128,9 @@ class _ClassDemographyPageState extends State<ClassDemographyPage> {
   }
 
   String _userLabel(User user) {
-    final name = user.userId.trim().isNotEmpty ? user.userId.trim() : user.email.trim();
+    final name = user.userId.trim().isNotEmpty
+        ? user.userId.trim()
+        : user.email.trim();
     final identifier = (user.id ?? '').trim();
     return identifier.isEmpty ? name : '$name($identifier)';
   }
@@ -127,7 +153,14 @@ class _ClassDemographyPageState extends State<ClassDemographyPage> {
           onPressed: () => navigateBack(context),
           icon: const Icon(Icons.arrow_back, size: 20, color: Colors.white),
         ),
-        title: const Text('Demography', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
+        title: const Text(
+          'Demography',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         actions: [
           SizedBox(
             width: 48,
@@ -142,20 +175,25 @@ class _ClassDemographyPageState extends State<ClassDemographyPage> {
       ),
       body: SafeArea(
         child: _isLoading
-            ? const Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+            ? const Center(
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
             : _error != null
-                ? _ErrorState(message: _error!, onRetry: _loadDemography)
-                : _DemographyContent(demography: _demography!),
+            ? _ErrorState(message: _error!, onRetry: _loadDemography)
+            : _DemographyContent(demography: _demography!),
       ),
       bottomNavigationBar: widget.isStaffView
           ? ReusableBottomNavigationBar(
               currentIndex: 0,
               onItemSelected: (index) {
                 if (index == 4) {
-                  Navigator.of(context).pushNamedAndRemoveUntil(
-                    AppRoutes.main,
-                    (route) => false,
-                  );
+                  Navigator.of(
+                    context,
+                  ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
                 }
               },
               items: [
@@ -181,10 +219,7 @@ class _ClassDemographyPageState extends State<ClassDemographyPage> {
                 ),
               ],
             )
-          : AdminBottomNavigationBar(
-              currentIndex: 2,
-              onItemSelected: (_) {},
-            ),
+          : AdminBottomNavigationBar(currentIndex: 2, onItemSelected: (_) {}),
     );
   }
 }
@@ -198,59 +233,80 @@ class _DemographyContent extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 76),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        if (demography.locations.isNotEmpty)
-          SizedBox(
-            height: 170,
-            width: double.infinity,
-            child: FlutterMap(
-              options: MapOptions(
-                initialCenter: demography.locations.first.point,
-                initialZoom: 13,
-                interactionOptions: const InteractionOptions(
-                  flags: InteractiveFlag.all,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (demography.locations.isNotEmpty)
+            SizedBox(
+              height: 170,
+              width: double.infinity,
+              child: FlutterMap(
+                options: MapOptions(
+                  initialCenter: demography.locations.first.point,
+                  initialZoom: 13,
+                  interactionOptions: const InteractionOptions(
+                    flags: InteractiveFlag.all,
+                  ),
                 ),
+                children: [
+                  TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'school_app',
+                  ),
+                  MarkerLayer(
+                    markers: demography.locations
+                        .map(
+                          (location) => Marker(
+                            point: location.point,
+                            width: 16,
+                            height: 16,
+                            child: _MapMarker(type: location.type),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  RichAttributionWidget(
+                    attributions: [
+                      TextSourceAttribution('OpenStreetMap contributors'),
+                    ],
+                  ),
+                ],
               ),
-              children: [
-                TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'school_app',
-                ),
-                MarkerLayer(
-                  markers: demography.locations
-                      .map(
-                        (location) => Marker(
-                          point: location.point,
-                          width: 16,
-                          height: 16,
-                          child: _MapMarker(type: location.type),
-                        ),
-                      )
-                      .toList(),
-                ),
-                RichAttributionWidget(
-                  attributions: [
-                    TextSourceAttribution('OpenStreetMap contributors'),
+            )
+          else
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+              height: 170,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE5E7EB)),
+              ),
+              child: const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.location_off_outlined,
+                      size: 32,
+                      color: Color(0xff7a7a7a),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Map location not available.',
+                      style: TextStyle(color: Color(0xff7a7a7a), fontSize: 13),
+                    ),
                   ],
                 ),
-              ],
-            ),
-          )
-        else
-          const SizedBox(
-            height: 170,
-            child: Center(
-              child: Text(
-                'Map location not available.',
-                style: TextStyle(color: Color(0xff7a7a7a), fontSize: 12),
               ),
             ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            child: _DemographyText(demography: demography),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 5, 4, 20),
-          child: _DemographyText(demography: demography),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -267,7 +323,13 @@ class _MapMarker extends StatelessWidget {
       MarkerType.teacher => const Color(0xff277da1),
       MarkerType.student => const Color(0xff277da1),
     };
-    return Container(decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 1)));
+    return Container(
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 1),
+      ),
+    );
   }
 }
 
@@ -279,23 +341,45 @@ class _DemographyText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTextStyle(
-      style: const TextStyle(fontSize: 10.5, height: 1.32, color: Color(0xff222222)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (demography.schoolName.trim().isNotEmpty)
-          Text(
-            demography.schoolName,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+      style: const TextStyle(
+        fontSize: 10.5,
+        height: 1.32,
+        color: Color(0xff222222),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (demography.schoolName.trim().isNotEmpty)
+            Text(
+              demography.schoolName,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+          const SizedBox(height: 6),
+          const Text(
+            'Class Teacher:',
+            style: TextStyle(fontWeight: FontWeight.w600),
           ),
-        const SizedBox(height: 6),
-        const Text('Class Teacher:', style: TextStyle(fontWeight: FontWeight.w600)),
-        ...demography.classTeachers.asMap().entries.map((entry) => Text('${entry.key + 1}. ${entry.value}')),
-        const SizedBox(height: 5),
-        const Text('Other Teachers:', style: TextStyle(fontWeight: FontWeight.w600)),
-        ...demography.otherTeachers.asMap().entries.map((entry) => Text('${entry.key + 1}. ${entry.value}')),
-        const SizedBox(height: 5),
-        const Text('Students:', style: TextStyle(fontWeight: FontWeight.w600)),
-        ...demography.students.asMap().entries.map((entry) => Text('${entry.key + 1}. ${entry.value}')),
-      ]),
+          ...demography.classTeachers.asMap().entries.map(
+            (entry) => Text('${entry.key + 1}. ${entry.value}'),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Other Teachers:',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          ...demography.otherTeachers.asMap().entries.map(
+            (entry) => Text('${entry.key + 1}. ${entry.value}'),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Students:',
+            style: TextStyle(fontWeight: FontWeight.w600),
+          ),
+          ...demography.students.asMap().entries.map(
+            (entry) => Text('${entry.key + 1}. ${entry.value}'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -309,10 +393,16 @@ class _ErrorState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(message, style: const TextStyle(fontSize: 11)),
-        TextButton(onPressed: onRetry, child: const Text('Retry', style: TextStyle(fontSize: 11))),
-      ]),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message, style: const TextStyle(fontSize: 11)),
+          TextButton(
+            onPressed: onRetry,
+            child: const Text('Retry', style: TextStyle(fontSize: 11)),
+          ),
+        ],
+      ),
     );
   }
 }

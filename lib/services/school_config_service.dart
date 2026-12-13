@@ -820,6 +820,8 @@ class SchoolConfigService extends ChangeNotifier {
     bool clearGradePageBanner = false,
     bool updateOnlySchoolContent = false,
   }) async {
+    final requestedWebsite = website ?? websiteUrl;
+
     if (schoolName != null) {
       this.schoolName = schoolName;
       await PreferencesService.setString(_nameKey, schoolName);
@@ -831,10 +833,6 @@ class SchoolConfigService extends ChangeNotifier {
     if (welcome != null) {
       _welcome = welcome;
       await PreferencesService.setString(_welcomeKey, welcome);
-    }
-    if (website != null) {
-      websiteUrl = website;
-      await PreferencesService.setString(_websiteKey, website);
     }
     if (schoolMotto != null) {
       this.schoolMotto = schoolMotto;
@@ -1085,7 +1083,7 @@ class SchoolConfigService extends ChangeNotifier {
           themeColor: '',
           schoolQuote: this.quote,
           welcomeText: _welcome,
-          schoolWebsite: websiteUrl,
+          schoolWebsite: requestedWebsite,
           runningContent: this.runningItems,
         ),
         schoolContent: SchoolContentModel(
@@ -1171,6 +1169,10 @@ class SchoolConfigService extends ChangeNotifier {
               payload.schoolContent.toJson(),
             )
           : await _repository.updateMainPageInfo(payload);
+      if (website != null) {
+        websiteUrl = website;
+        await PreferencesService.setString(_websiteKey, website);
+      }
       if (updated.schoolSettings.schoolPoster.isNotEmpty) {
         posterUrl = updated.schoolSettings.schoolPoster;
         posterBase64 = null;

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:school_app/models/main_page_info.dart';
 import 'package:school_app/services/main_page_info_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -167,4 +168,34 @@ void main() {
       expect(result.hasGradePage, isTrue);
     },
   );
+
+  test('main page update sends required admin auth', () async {
+    SharedPreferences.setMockInitialValues({'auth_user_token': 'admin-token'});
+    final client = MockClient((request) async {
+      expect(request.method, 'PUT');
+      expect(request.url.path, '/api/mainpage-info');
+      expect(request.headers['authorization'], 'Bearer admin-token');
+      expect(request.headers['content-type'], 'application/json');
+      return http.Response(
+        jsonEncode({
+          'schoolSettings': {'schoolWebsite': 'https://example.test'},
+        }),
+        200,
+      );
+    });
+
+    final result =
+        await MainPageInfoRepository(
+          baseUrl: 'https://school-app.example',
+          client: client,
+        ).updateMainPageInfo(
+          MainPageInfo(
+            schoolSettings: SchoolSettingsModel(
+              schoolWebsite: 'https://example.test',
+            ),
+          ),
+        );
+
+    expect(result.schoolSettings.schoolWebsite, 'https://example.test');
+  });
 }

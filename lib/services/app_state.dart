@@ -184,7 +184,7 @@ class AppState extends ChangeNotifier {
       PreferencesService.setString(_authRoleKey, ''),
       PreferencesService.setString(_authTokenKey, ''),
     ]);
-    setBottomNavIndex(0);
+    setBottomNavIndex(4);
     notifyListeners();
   }
 

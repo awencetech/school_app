@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/announcement.dart';
 import '../config/api_config.dart';
+import 'auth_headers.dart';
 
 class AnnouncementService {
   AnnouncementService({String? baseUrl})
@@ -17,7 +18,7 @@ class AnnouncementService {
 
   Future<List<Announcement>> getAnnouncements() async {
     final response = await http
-        .get(_uri('/api/announcement'))
+        .get(_uri('/api/announcement'), headers: await AuthHeaders.bearer())
         .timeout(const Duration(seconds: 15));
     if (response.statusCode == 404) return const [];
     if (response.statusCode != 200) {
@@ -33,7 +34,10 @@ class AnnouncementService {
 
   Future<Announcement?> getAnnouncement(String id) async {
     final response = await http
-        .get(_uri('/api/announcement/${Uri.encodeComponent(id)}'))
+        .get(
+          _uri('/api/announcement/${Uri.encodeComponent(id)}'),
+          headers: await AuthHeaders.bearer(),
+        )
         .timeout(const Duration(seconds: 15));
     if (response.statusCode == 404) return null;
     if (response.statusCode != 200) {
@@ -48,7 +52,7 @@ class AnnouncementService {
     final response = await http
         .post(
           _uri('/api/announcement'),
-          headers: {'Content-Type': 'application/json'},
+          headers: await AuthHeaders.json(),
           body: jsonEncode(item.toJson()),
         )
         .timeout(const Duration(seconds: 20));
@@ -64,7 +68,7 @@ class AnnouncementService {
     final response = await http
         .put(
           _uri('/api/announcement/${Uri.encodeComponent(id)}'),
-          headers: {'Content-Type': 'application/json'},
+          headers: await AuthHeaders.json(),
           body: jsonEncode(item.toJson()),
         )
         .timeout(const Duration(seconds: 20));
@@ -78,7 +82,10 @@ class AnnouncementService {
 
   Future<void> delete(String id) async {
     final response = await http
-        .delete(_uri('/api/announcement/${Uri.encodeComponent(id)}'))
+        .delete(
+          _uri('/api/announcement/${Uri.encodeComponent(id)}'),
+          headers: await AuthHeaders.bearer(),
+        )
         .timeout(const Duration(seconds: 15));
     if (response.statusCode != 200 && response.statusCode != 204) {
       throw Exception(_messageBody(response.statusCode, response.body));

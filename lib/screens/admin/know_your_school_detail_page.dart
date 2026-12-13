@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../routes/app_routes.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/school_config_service.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/admin_bottom_nav.dart';
+import '../../utils/app_notifications.dart';
+import '../../widgets/know_your_school_editor_shell.dart';
 
 class KnowYourSchoolDetailPage extends StatefulWidget {
   const KnowYourSchoolDetailPage({
@@ -27,17 +25,20 @@ class KnowYourSchoolDetailPage extends StatefulWidget {
       return uri.toString();
     }
 
-    final withScheme = trimmed.startsWith('http://') || trimmed.startsWith('https://')
+    final withScheme =
+        trimmed.startsWith('http://') || trimmed.startsWith('https://')
         ? trimmed
         : 'https://$trimmed';
     final directUri = Uri.tryParse(withScheme);
-    return directUri != null && (directUri.hasScheme || directUri.host.isNotEmpty)
+    return directUri != null &&
+            (directUri.hasScheme || directUri.host.isNotEmpty)
         ? directUri.toString()
         : trimmed;
   }
 
   @override
-  State<KnowYourSchoolDetailPage> createState() => _KnowYourSchoolDetailPageState();
+  State<KnowYourSchoolDetailPage> createState() =>
+      _KnowYourSchoolDetailPageState();
 }
 
 class _KnowYourSchoolDetailPageState extends State<KnowYourSchoolDetailPage> {
@@ -58,206 +59,85 @@ class _KnowYourSchoolDetailPageState extends State<KnowYourSchoolDetailPage> {
   }
 
   Future<void> _saveWebsite() async {
-    final url = KnowYourSchoolDetailPage.normalizeWebsiteUrl(_websiteController.text);
+    final url = KnowYourSchoolDetailPage.normalizeWebsiteUrl(
+      _websiteController.text,
+    );
     final config = context.read<SchoolConfigService>();
 
     setState(() => _isSaving = true);
-    await config.save(website: url);
+    final saved = await config.save(website: url);
     if (!mounted) return;
 
     setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          url.isEmpty ? 'Website link cleared.' : 'Website link saved successfully.',
-        ),
-      ),
-    );
+    if (saved) {
+      AppNotifications.showSaved(
+        context,
+        message: url.isEmpty ? 'Website link cleared.' : 'Saved successfully!',
+      );
+    } else {
+      AppNotifications.showError(
+        context,
+        'Unable to save the website link. Please try again.',
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final isWebsitePage = widget.title.toLowerCase() == 'website';
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        leading: IconButton(
-          onPressed: () => navigateBack(context),
-          icon: const Icon(Icons.arrow_back, color: AppColors.white),
-        ),
-        title: Text(widget.title, style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600)),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: isWebsitePage
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(widget.icon, color: AppColors.primary, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            widget.title,
-                            style: GoogleFonts.poppins(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primaryText,
-                            ),
-                          ),
-                        ),
-                      ],
+    return KnowYourSchoolEditorShell(
+      title: widget.title,
+      icon: widget.icon,
+      description: isWebsitePage
+          ? 'Add the official school website link used across the app.'
+          : 'Manage the selected Know Your School content.',
+      body: isWebsitePage
+          ? EditorSurface(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Website link',
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Enter the complete public address for your school website.',
+                    style: TextStyle(color: Color(0xFF4A4A4A)),
+                  ),
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: _websiteController,
+                    keyboardType: TextInputType.url,
+                    decoration: const InputDecoration(
+                      labelText: 'Website URL',
+                      hintText: 'https://',
+                      prefixIcon: Icon(Icons.link),
                     ),
-                    const SizedBox(height: 18),
-                    Text(
-                      'Enter website link',
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.primaryText,
+                  ),
+                  const SizedBox(height: 18),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _isSaving ? null : _saveWebsite,
+                      icon: Icon(
+                        _isSaving ? Icons.hourglass_top : Icons.save_outlined,
+                      ),
+                      label: Text(
+                        _isSaving ? 'Saving...' : 'Save website link',
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _websiteController,
-                      keyboardType: TextInputType.url,
-                      decoration: InputDecoration(
-                        hintText: 'https://',
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: AppColors.border),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: AppColors.border),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: AppColors.primary),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Spacer(),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isSaving ? null : _saveWebsite,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: Text(
-                          _isSaving ? 'Saving...' : 'Save website link',
-                          style: GoogleFonts.poppins(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(widget.icon, color: AppColors.primary, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            widget.title,
-                            style: GoogleFonts.poppins(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primaryText,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Text(
-                        'No content added yet for ${widget.title}.',
-                        style: GoogleFonts.poppins(
-                          fontSize: 14,
-                          color: AppColors.secondaryText,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-        ),
-      ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (index) {
-          switch (index) {
-            case 0:
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.adminDashboard,
-                (route) => false,
-              );
-              break;
-            case 1:
-              Navigator.of(context).pushNamed(AppRoutes.adminDashboard);
-              break;
-            case 2:
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.adminDashboard,
-                (route) => false,
-              );
-              break;
-            case 3:
-              Navigator.of(context).pushNamed(AppRoutes.supportQuery);
-              break;
-            case 4:
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.main,
-                (route) => false,
-              );
-              break;
-          }
-        },
-      ),
+                  ),
+                ],
+              ),
+            )
+          : EditorSurface(
+              child: Text(
+                'No content added yet for ${widget.title}.',
+                style: const TextStyle(color: Color(0xFF4A4A4A)),
+              ),
+            ),
     );
   }
 }

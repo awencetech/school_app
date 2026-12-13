@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import '../../models/newsletter.dart';
 import '../../routes/app_routes.dart';
 import '../../services/newsletter_service.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/admin_bottom_nav.dart';
+import '../../utils/app_notifications.dart';
+import '../../widgets/know_your_school_editor_shell.dart';
 
 class NewsletterEditPage extends StatefulWidget {
   const NewsletterEditPage({super.key});
@@ -58,7 +58,9 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
         _sections.addAll(
           item.sections.map(
             (section) => _NewsletterSectionDraft(
-              subHeadingController: TextEditingController(text: section.subHeading),
+              subHeadingController: TextEditingController(
+                text: section.subHeading,
+              ),
               contentController: TextEditingController(text: section.content),
             ),
           ),
@@ -98,9 +100,9 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to upload image.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Unable to upload image.')));
     }
   }
 
@@ -132,7 +134,10 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
             content: section.contentController.text.trim(),
           ),
         )
-        .where((section) => section.subHeading.isNotEmpty || section.content.isNotEmpty)
+        .where(
+          (section) =>
+              section.subHeading.isNotEmpty || section.content.isNotEmpty,
+        )
         .toList();
     final messenger = ScaffoldMessenger.maybeOf(context);
 
@@ -160,14 +165,11 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
       }
       if (!mounted) return;
       await _loadNewsletters();
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('Newsletter saved successfully.')),
-      );
+      if (!mounted) return;
+      AppNotifications.showSaved(context);
     } catch (_) {
       if (!mounted) return;
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('Unable to save newsletter.')),
-      );
+      AppNotifications.showError(context, 'Unable to save newsletter.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -188,8 +190,14 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
         title: const Text('Delete Newsletter?'),
         content: const Text('This action cannot be undone.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Delete')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Delete'),
+          ),
         ],
       ),
     );
@@ -209,194 +217,174 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
       _sections.clear();
       setState(() {});
       if (!mounted) return;
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('Newsletter deleted successfully.')),
-      );
-      if (!mounted) return;
+      AppNotifications.showDeleted(context);
       Navigator.of(context).pushNamed(AppRoutes.adminDashboardNewsletter);
     } catch (_) {
       if (!mounted) return;
-      messenger?.showSnackBar(
-        const SnackBar(content: Text('Unable to delete newsletter.')),
-      );
+      AppNotifications.showError(context, 'Unable to delete newsletter.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          onPressed: () => navigateBack(context),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: const Text('Newsletter Edit'),
-      ),
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
-                children: [
-                  const Text(
-                    'Create Newsletter',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+    return KnowYourSchoolEditorShell(
+      title: 'Newsletter',
+      icon: Icons.newspaper_outlined,
+      description: 'Create and publish the school newsletter.',
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                TextField(
+                  controller: _headingController,
+                  decoration: const InputDecoration(labelText: 'Heading *'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _introductionController,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    labelText: 'Introduction *',
                   ),
-                  const SizedBox(height: 20),
-                  TextField(
-                    controller: _headingController,
-                    decoration: const InputDecoration(labelText: 'Heading *'),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _introductionController,
-                    maxLines: 4,
-                    decoration: const InputDecoration(labelText: 'Introduction *'),
-                  ),
-                  const SizedBox(height: 14),
-                  if (_imageUrl.isNotEmpty)
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.network(
-                        _imageUrl,
+                ),
+                const SizedBox(height: 14),
+                if (_imageUrl.isNotEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      _imageUrl,
+                      height: 180,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
                         height: 180,
                         width: double.infinity,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          height: 180,
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: const Color(0xffeef2f7),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: const Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 36,
-                                  color: Colors.grey,
-                                ),
-                                SizedBox(height: 6),
-                                Text(
-                                  'Cover image unavailable',
-                                  style: TextStyle(color: Colors.grey),
-                                ),
-                              ],
-                            ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xffeef2f7),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.broken_image_outlined,
+                                size: 36,
+                                color: Colors.grey,
+                              ),
+                              SizedBox(height: 6),
+                              Text(
+                                'Cover image unavailable',
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                    )
-                  else
-                    Container(
-                      height: 180,
-                      decoration: BoxDecoration(
-                        color: const Color(0xffeef2f7),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Center(
-                        child: Text('No cover image selected'),
-                      ),
                     ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _pickImage,
-                      icon: const Icon(Icons.upload),
-                      label: const Text('Upload cover image'),
+                  )
+                else
+                  Container(
+                    height: 180,
+                    decoration: BoxDecoration(
+                      color: const Color(0xffeef2f7),
+                      borderRadius: BorderRadius.circular(10),
                     ),
+                    child: const Center(child: Text('No cover image selected')),
                   ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Sections',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _pickImage,
+                    icon: const Icon(Icons.upload),
+                    label: const Text('Upload cover image'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Sections',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      TextButton.icon(
-                        onPressed: _addSection,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add section'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  ...List.generate(_sections.length, (index) {
-                    final section = _sections[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    'Section ${index + 1}',
-                                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    TextButton.icon(
+                      onPressed: _addSection,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add section'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ...List.generate(_sections.length, (index) {
+                  final section = _sections[index];
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'Section ${index + 1}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                IconButton(
-                                  onPressed: () => _removeSection(index),
-                                  icon: const Icon(Icons.delete_outline),
-                                ),
-                              ],
+                              ),
+                              IconButton(
+                                onPressed: () => _removeSection(index),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          TextField(
+                            controller: section.subHeadingController,
+                            decoration: const InputDecoration(
+                              labelText: 'Subheading',
                             ),
-                            const SizedBox(height: 8),
-                            TextField(
-                              controller: section.subHeadingController,
-                              decoration: const InputDecoration(labelText: 'Subheading'),
+                          ),
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: section.contentController,
+                            maxLines: 4,
+                            decoration: const InputDecoration(
+                              labelText: 'Content',
                             ),
-                            const SizedBox(height: 10),
-                            TextField(
-                              controller: section.contentController,
-                              maxLines: 4,
-                              decoration: const InputDecoration(labelText: 'Content'),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    );
-                  }),
-                ],
-              ),
-      ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (_) {},
-      ),
-      bottomSheet: SafeArea(
-        child: Container(
-          color: Colors.white,
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _deleteNewsletter,
-                  child: const Text('Delete'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _saving ? null : _saveNewsletter,
-                  child: Text(_saving ? 'Saving...' : 'Save'),
-                ),
-              ),
-            ],
+                    ),
+                  );
+                }),
+                const SizedBox(height: 80),
+              ],
+            ),
+      bottomSheet: EditorActionBar(
+        children: [
+          OutlinedButton(
+            onPressed: _deleteNewsletter,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red.shade700,
+              side: BorderSide(color: Colors.red.shade300),
+            ),
+            child: const Text('Delete'),
           ),
-        ),
+          FilledButton(
+            onPressed: _saving ? null : _saveNewsletter,
+            child: Text(_saving ? 'Saving...' : 'Save'),
+          ),
+        ],
       ),
     );
   }

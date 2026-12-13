@@ -5,6 +5,7 @@ class DashboardIconGrid extends StatelessWidget {
     super.key,
     required this.children,
     this.padding = EdgeInsets.zero,
+    this.crossAxisCount = DashboardIconGrid.columnCount,
   }) : itemBuilder = null,
        itemCount = null;
 
@@ -13,12 +14,14 @@ class DashboardIconGrid extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.padding = EdgeInsets.zero,
+    this.crossAxisCount = DashboardIconGrid.columnCount,
   }) : children = null;
 
   final List<Widget>? children;
   final IndexedWidgetBuilder? itemBuilder;
   final int? itemCount;
   final EdgeInsetsGeometry padding;
+  final int crossAxisCount;
 
   static const int columnCount = 5;
   static const double crossAxisSpacing = 12;
@@ -35,10 +38,10 @@ class DashboardIconGrid extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             padding: padding,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: DashboardIconGrid.columnCount,
+              crossAxisCount: crossAxisCount,
               crossAxisSpacing: DashboardIconGrid.crossAxisSpacing,
-              mainAxisSpacing: DashboardIconGrid.mainAxisSpacing,
-              childAspectRatio: DashboardIconGrid.childAspectRatio,
+              mainAxisSpacing: 8,
+              childAspectRatio: crossAxisCount >= 5 ? 0.68 : 1.05,
             ),
             itemCount: itemCount ?? children!.length,
             itemBuilder: itemBuilder ?? (context, index) => children![index],

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../routes/app_routes.dart';
 import '../../services/admin_message_service.dart';
 import '../../services/app_state.dart';
+import '../../utils/app_notifications.dart';
 import '../../widgets/dashboard_bottom_nav.dart';
 import '../../widgets/quick_access_app_bar.dart';
 
@@ -298,8 +299,9 @@ class _StaffMessageComposePageState extends State<StaffMessageComposePage> {
         groupName: widget.group.title,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Message sent successfully.')),
+      AppNotifications.showSaved(
+        context,
+        message: 'Message sent successfully!',
       );
       Navigator.of(context).pushReplacementNamed(AppRoutes.staffDashboard);
     } catch (error) {

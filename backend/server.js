@@ -7126,12 +7126,24 @@ app.get('/api/staff', requireAdmin, async (req, res) => {
 app.get('/api/staff/profile', requireRecipientRole(['staff', 'teacher']), async (req, res) => {
   try {
     await connectMongo();
-    const staff = await employeeInfoCollection.findOne({
-      $or: [
-        { employeeId: String(req.auth.userId || '').trim() },
-        { staffId: String(req.auth.userId || '').trim() },
-      ],
+    const userId = String(req.auth.userId || '').trim();
+    const credential = await findCredentialByUserId(userId, req.auth.role, {
+      projection: { email: 1, emailAddress: 1, userEmail: 1 },
     });
+    const email = String(
+      credential?.email || credential?.emailAddress || credential?.userEmail || '',
+    ).trim();
+    const identityFilters = [
+      { employeeId: userId },
+      { staffId: userId },
+    ];
+    if (email) {
+      identityFilters.push({
+        mailId: { $regex: `^${escapeRegex(email)}$`, $options: 'i' },
+      });
+    }
+
+    const staff = await employeeInfoCollection.findOne({ $or: identityFilters });
     if (!staff) return res.status(404).json({ message: 'Staff profile not found.' });
     return res.json(sanitizeStaffForResponse(staff));
   } catch (error) {

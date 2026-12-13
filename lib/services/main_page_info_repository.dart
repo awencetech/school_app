@@ -294,7 +294,7 @@ class MainPageInfoRepository {
     final response = await _client
         .put(
           _uri('/api/mainpage-info'),
-          headers: {'Content-Type': 'application/json'},
+          headers: await AuthHeaders.requiredJson(),
           body: jsonEncode(info.toJson()),
         )
         .timeout(const Duration(seconds: 20));

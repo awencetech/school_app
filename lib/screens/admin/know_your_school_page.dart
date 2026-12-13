@@ -6,7 +6,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../generated/l10n/app_localizations.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
-import '../../widgets/dashboard_icon_grid.dart';
 
 class KnowYourSchoolPage extends StatelessWidget {
   const KnowYourSchoolPage({super.key});
@@ -32,7 +31,9 @@ class KnowYourSchoolPage extends StatelessWidget {
     ),
     _SchoolTile(
       icon: Icons.folder_copy_outlined,
-      label: l10n.schoolResources,
+      label: l10n.localeName == 'en'
+          ? 'School Resources'
+          : l10n.schoolResources,
       color: Color(0xFF8D6E63),
       route: AppRoutes.adminKnowYourSchoolSchoolResourcesEdit,
     ),
@@ -110,18 +111,32 @@ class KnowYourSchoolPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              DashboardIconGrid(
-                children: _tiles(l10n)
-                    .map(
-                      (tile) => _SchoolLinkChip(
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columnCount = constraints.maxWidth < 600 ? 4 : 5;
+                  final tiles = _tiles(l10n);
+                  return GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: columnCount,
+                      crossAxisSpacing: columnCount == 4 ? 8 : 12,
+                      mainAxisSpacing: 10,
+                      childAspectRatio: columnCount == 4 ? 0.82 : 1.05,
+                    ),
+                    itemCount: tiles.length,
+                    itemBuilder: (context, index) {
+                      final tile = tiles[index];
+                      return _SchoolLinkChip(
                         icon: tile.icon,
                         label: tile.label,
                         color: tile.color,
                         onTap: () =>
                             Navigator.of(context).pushNamed(tile.route),
-                      ),
-                    )
-                    .toList(),
+                      );
+                    },
+                  );
+                },
               ),
             ],
           ),
@@ -150,10 +165,9 @@ class KnowYourSchoolPage extends StatelessWidget {
               Navigator.of(context).pushNamed(AppRoutes.supportQuery);
               break;
             case 4:
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.main,
-                (route) => false,
-              );
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
               break;
           }
         },
@@ -197,23 +211,24 @@ class _SchoolLinkChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 32,
-            height: 32,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 16, color: AppColors.white),
+            child: Icon(icon, size: 20, color: AppColors.white),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             label,
             textAlign: TextAlign.center,
-            maxLines: 3,
+            maxLines: 2,
+            softWrap: true,
             overflow: TextOverflow.visible,
             style: GoogleFonts.poppins(
-              fontSize: 10,
-              fontWeight: FontWeight.w400,
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
               color: AppColors.primaryText,
             ),
           ),

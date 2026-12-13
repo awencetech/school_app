@@ -3,6 +3,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:school_app/models/announcement.dart';
+import 'package:school_app/services/announcement_service.dart';
 import 'package:school_app/services/class_content_service.dart';
 import 'package:school_app/services/demography_service.dart';
 import 'package:school_app/services/employee_attendance_service.dart';
@@ -88,6 +90,56 @@ void main() {
     );
     for (final request in requests) {
       expect(request.headers['Authorization'], 'Bearer unit-test-token');
+    }
+  });
+
+  test('announcement requests use the stored admin token', () async {
+    final requests = <http.Request>[];
+    final client = MockClient((request) async {
+      requests.add(request);
+      if (request.method == 'DELETE') {
+        return http.Response('', 204);
+      }
+      if (request.method == 'GET') {
+        return http.Response(
+          request.url.path.endsWith('/announcement-id')
+              ? '{"_id":"announcement-id","subject":"Test"}'
+              : '[]',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response(
+        '{"_id":"announcement-id","subject":"Test"}',
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final announcement = Announcement(
+      subject: 'Test',
+      fromName: 'Admin',
+      to: const ['All Students'],
+      createdOn: '2026-12-11',
+      content: 'Test announcement',
+    );
+
+    await http.runWithClient(() async {
+      final service = AnnouncementService(baseUrl: 'https://unit.test');
+      await service.getAnnouncements();
+      await service.getAnnouncement('announcement-id');
+      await service.create(announcement);
+      await service.update('announcement-id', announcement);
+      await service.delete('announcement-id');
+    }, () => client);
+
+    expect(requests, hasLength(5));
+    for (final request in requests) {
+      expect(request.headers['Authorization'], 'Bearer unit-test-token');
+    }
+    for (final request in requests.where(
+      (request) => request.method == 'POST' || request.method == 'PUT',
+    )) {
+      expect(request.headers['Content-Type'], 'application/json');
     }
   });
 }

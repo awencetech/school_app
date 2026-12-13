@@ -8,6 +8,7 @@ import '../../services/admin_message_service.dart';
 import '../../services/app_state.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_notifications.dart';
 import '../../widgets/admin_bottom_nav.dart';
 import '../../widgets/dashboard_bottom_nav.dart';
 import '../../widgets/quick_access_app_bar.dart';
@@ -245,9 +246,10 @@ class _MessagesPageState extends State<MessagesPage> {
       return;
     }
     controller?.clear();
-    ScaffoldMessenger.of(
+    AppNotifications.showSaved(
       context,
-    ).showSnackBar(const SnackBar(content: Text('Comment Posted')));
+      message: 'Comment posted successfully!',
+    );
   }
 
   @override
@@ -258,7 +260,6 @@ class _MessagesPageState extends State<MessagesPage> {
     final routeName = ModalRoute.of(context)?.settings.name;
     final isStudentMessages = routeName == AppRoutes.studentDashboardMessages;
     final isStaffMessages = routeName == AppRoutes.staffDashboardMessages;
-    final isAdminMessages = routeName == AppRoutes.adminQuickMessages;
 
     return Theme(
       data: Theme.of(context),
@@ -517,24 +518,45 @@ class _MessagesPageState extends State<MessagesPage> {
                               const SizedBox(height: 7),
                               Row(
                                 children: [
-                                  _StatusIcon(
-                                    label: 'Like',
-                                    icon: Icons.thumb_up_alt_outlined,
+                                  InkWell(
+                                    onTap: () => AppNotifications.showSaved(
+                                      context,
+                                      message: 'Liked!',
+                                    ),
+                                    child: _StatusIcon(
+                                      label: 'Like',
+                                      icon: Icons.thumb_up_alt_outlined,
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
-                                  _StatusIcon(
-                                    label: message.isViewed ? 'Viewed' : 'New',
-                                    icon: Icons.visibility_outlined,
+                                  InkWell(
+                                    onTap: () => AppNotifications.showSaved(
+                                      context,
+                                      message: 'Marked as viewed!',
+                                    ),
+                                    child: _StatusIcon(
+                                      label: message.isViewed ? 'Viewed' : 'New',
+                                      icon: Icons.visibility_outlined,
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
-                                  _StatusIcon(
-                                    label: 'Remind',
-                                    icon: Icons.alarm_add_outlined,
+                                  InkWell(
+                                    onTap: () => AppNotifications.showSaved(
+                                      context,
+                                      message: 'Reminder set!',
+                                    ),
+                                    child: _StatusIcon(
+                                      label: 'Remind',
+                                      icon: Icons.alarm_add_outlined,
+                                    ),
                                   ),
                                   const SizedBox(width: 8),
-                                  _StatusIcon(
-                                    label: 'Comment',
-                                    icon: Icons.comment_outlined,
+                                  InkWell(
+                                    onTap: () => _postComment(message.id),
+                                    child: _StatusIcon(
+                                      label: 'Comment',
+                                      icon: Icons.comment_outlined,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -651,8 +673,7 @@ class _MessagesPageState extends State<MessagesPage> {
                   }
                 },
               )
-            : isAdminMessages
-            ? AdminBottomNavigationBar(
+            : AdminBottomNavigationBar(
                 currentIndex: 0,
                 onItemSelected: (index) {
                   if (index == 0) {
@@ -662,8 +683,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     );
                   }
                 },
-              )
-            : null,
+              ),
       ),
     );
   }

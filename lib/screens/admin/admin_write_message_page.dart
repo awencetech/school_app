@@ -6,6 +6,7 @@ import '../../models/group.dart';
 import '../../services/admin_message_service.dart';
 import '../../services/app_state.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/app_notifications.dart';
 import '../../widgets/admin_bottom_nav.dart';
 
 class AdminWriteMessagePage extends StatefulWidget {
@@ -96,8 +97,9 @@ class _AdminWriteMessagePageState extends State<AdminWriteMessagePage> {
         recipientUsername: _recipientController.text.trim(),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Message sent successfully.')),
+      AppNotifications.showSaved(
+        context,
+        message: 'Message sent successfully!',
       );
       _subjectController.clear();
       _messageController.clear();

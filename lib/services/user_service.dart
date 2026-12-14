@@ -4,13 +4,17 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../models/user.dart';
+import 'api_http_client.dart';
 import 'auth_headers.dart';
 import '../config/api_config.dart';
 
 class UserService {
-  UserService({String? baseUrl}) : _baseUrl = baseUrl ?? _resolveBaseUrl();
+  UserService({String? baseUrl, http.Client? client})
+    : _baseUrl = baseUrl ?? _resolveBaseUrl(),
+      _client = client ?? ApiHttpClient.shared;
 
   final String _baseUrl;
+  final http.Client _client;
 
   static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
@@ -26,7 +30,7 @@ class UserService {
     final uri = role == null
         ? _uri('/api/users')
         : _uri('/api/users?role=$role');
-    final resp = await http
+    final resp = await _client
         .get(uri, headers: await AuthHeaders.bearer())
         .timeout(const Duration(seconds: 15));
     if (resp.statusCode != 200) {
@@ -45,7 +49,7 @@ class UserService {
     required String role,
   }) async {
     final uri = _uri('/api/users');
-    final resp = await http
+    final resp = await _client
         .post(
           uri,
           headers: await AuthHeaders.json(),
@@ -100,7 +104,7 @@ class UserService {
     required String password,
   }) async {
     final uri = _uri('/api/login');
-    final resp = await http
+    final resp = await _client
         .post(
           uri,
           headers: {'Content-Type': 'application/json'},
@@ -162,7 +166,7 @@ class UserService {
       headers['Authorization'] = 'Bearer $appToken';
     }
 
-    final resp = await http
+    final resp = await _client
         .post(uri, headers: headers, body: jsonEncode({'email': normalized}))
         .timeout(const Duration(seconds: 20));
 
@@ -190,7 +194,7 @@ class UserService {
   }
 
   Future<User> getUserById(String id) async {
-    final resp = await http
+    final resp = await _client
         .get(
           _uri('/api/users/${Uri.encodeComponent(id)}'),
           headers: await AuthHeaders.bearer(),
@@ -215,7 +219,7 @@ class UserService {
     if (currentPassword != null && currentPassword.isNotEmpty) {
       body['currentPassword'] = currentPassword;
     }
-    final resp = await http
+    final resp = await _client
         .put(
           _uri('/api/users/${Uri.encodeComponent(id)}'),
           headers: await AuthHeaders.json(),
@@ -231,7 +235,7 @@ class UserService {
   }
 
   Future<void> deleteUser(String id) async {
-    final resp = await http
+    final resp = await _client
         .delete(
           _uri('/api/users/${Uri.encodeComponent(id)}'),
           headers: await AuthHeaders.bearer(),

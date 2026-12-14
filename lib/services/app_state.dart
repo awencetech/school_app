@@ -147,9 +147,14 @@ class AppState extends ChangeNotifier {
   static bool _isTokenExpired(String? token) {
     if (token == null || token.trim().isEmpty) return true;
     final parts = token.trim().split('.');
-    if (parts.length != 3) return false;
+    final payloadPart = switch (parts.length) {
+      2 => parts[0],
+      3 => parts[1],
+      _ => null,
+    };
+    if (payloadPart == null) return false;
     try {
-      final normalized = base64Url.normalize(parts[1]);
+      final normalized = base64Url.normalize(payloadPart);
       final payload = jsonDecode(utf8.decode(base64Url.decode(normalized)));
       if (payload is Map && payload['exp'] is num) {
         final expMs = (payload['exp'] as num).toInt() * 1000;

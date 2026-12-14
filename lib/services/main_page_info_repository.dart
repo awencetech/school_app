@@ -147,7 +147,11 @@ class MainPageInfoRepository {
 
   Future<GradePageModel> getPublicAchievements() async {
     const path = '/api/mainpage-info/achievements';
-    final response = await ApiHttpClient.get(_uri(path), client: _client);
+    final response = await ApiHttpClient.get(
+      _uri(path),
+      client: _client,
+      timeout: ApiHttpClient.configurationRequestTimeout,
+    );
     if (response.statusCode != 200) {
       if (kDebugMode) {
         debugPrint('$path failed with HTTP ${response.statusCode}.');
@@ -195,16 +199,28 @@ class MainPageInfoRepository {
     Map<String, String>? headers,
     bool requireAuthentication = false,
   }) async {
+    final uri = _uri('/api/mainpage-info');
     final requestHeaders =
         headers ??
         (requireAuthentication
             ? await AuthHeaders.requiredBearer()
             : await AuthHeaders.bearer());
-    final response = await ApiHttpClient.get(
-      _uri('/api/mainpage-info'),
+    var response = await ApiHttpClient.get(
+      uri,
       client: _client,
       headers: requestHeaders,
+      timeout: ApiHttpClient.configurationRequestTimeout,
     );
+    if (!requireAuthentication &&
+        response.statusCode == 401 &&
+        (requestHeaders['Authorization']?.isNotEmpty ?? false)) {
+      response = await ApiHttpClient.get(
+        uri,
+        client: _client,
+        headers: const <String, String>{},
+        timeout: ApiHttpClient.configurationRequestTimeout,
+      );
+    }
     if (response.statusCode != 200) {
       if (kDebugMode) {
         debugPrint(

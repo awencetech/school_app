@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
       l10n = null;
     }
     final identifier = _usernameController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
     setState(() => _isLoading = true);
     final appState = context.read<AppState>();
     final svc = UserService();
@@ -328,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     final isLoginEnabled =
         _usernameController.text.trim().isNotEmpty &&
-        _passwordController.text.trim().isNotEmpty;
+        _passwordController.text.isNotEmpty;
 
     final config = context.watch<SchoolConfigService>();
 

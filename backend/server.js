@@ -30,6 +30,7 @@ const {
 } = require('./staging_safety');
 const { createCorsMiddleware, parseAllowedOrigins } = require('./cors_middleware');
 const { createSplashRouter } = require('./splash_routes');
+const { createMessageInteractionRouter } = require('./message_interaction_routes');
 const { createPerformanceInstrumentation } = require('./performance_instrumentation');
 const { buildCampaignPerformance } = require('./campaign_performance');
 const { createMainPageInfoCache } = require('./main_page_info_cache');
@@ -1129,6 +1130,19 @@ function sanitizeStudentMessageForResponse(doc) {
     groupName: doc.groupName || '',
     isViewed: doc.isViewed === true || doc.read === true,
     read: doc.read === true || doc.isViewed === true,
+    likes: Array.isArray(doc.likes)
+      ? doc.likes.map((value) => String(value))
+      : Array.isArray(doc.likedBy)
+      ? doc.likedBy.map((value) => String(value))
+      : [],
+    comments: Array.isArray(doc.comments)
+      ? doc.comments.map((comment) => ({
+          id: String(comment?.id || comment?._id || ''),
+          name: String(comment?.name || comment?.userName || comment?.studentName || ''),
+          text: String(comment?.text || comment?.comment || ''),
+          createdAt: comment?.createdAt || null,
+        }))
+      : [],
     createdAt: doc.createdAt || null,
     updatedAt: doc.updatedAt || doc.createdAt || null,
   };
@@ -1155,6 +1169,10 @@ const INBOX_MESSAGE_PROJECTION = Object.freeze({
   groupName: 1,
   isViewed: 1,
   read: 1,
+  likes: 1,
+  likedBy: 1,
+  comments: 1,
+  commentsAllowed: 1,
   createdAt: 1,
   updatedAt: 1,
 });
@@ -1183,6 +1201,173 @@ function messageRecipientFilter(req) {
     ],
   };
 }
+
+async function findInboxMessageForInteraction(req, messageId) {
+  const normalizedId = String(messageId || '').trim();
+  if (!ObjectId.isValid(normalizedId)) return null;
+
+  await connectMongo();
+  const role = normalizedMessageRole(req.auth.role);
+  const profile = role === 'student'
+    ? await studentInfoCollection.findOne(
+      { $or: [{ studentId: req.auth.userId }, { admissionNumber: req.auth.userId }] },
+      { projection: { groupId: 1, groupName: 1, className: 1, class: 1, section: 1 } },
+    )
+    : await employeeInfoCollection.findOne(
+      { $or: [{ employeeId: req.auth.userId }, { staffId: req.auth.userId }] },
+      { projection: { groupId: 1, groupName: 1, className: 1, class: 1, section: 1 } },
+    );
+  const groupValues = [
+    profile?.groupId,
+    profile?.groupName,
+    profile?.className,
+    profile?.class,
+    [profile?.className, profile?.section].filter(Boolean).join('-'),
+  ].filter(Boolean).map((value) => String(value));
+  const currentUserId = String(req.auth.userId || '').trim();
+  const recipientScope = {
+    $or: [
+      messageRecipientFilter(req),
+      ...(role === 'student' ? [{ senderId: currentUserId }] : []),
+    ],
+  };
+  const directSelector = {
+    _id: new ObjectId(normalizedId),
+    $and: [
+      recipientScope,
+      {
+        $or: [
+          { recipientId: currentUserId },
+          { recipientUsername: currentUserId },
+          { senderId: currentUserId },
+          { groupId: null },
+          { groupId: '' },
+          { groupName: null },
+          { groupName: '' },
+          ...groupValues.map((value) => ({ groupId: value })),
+          ...groupValues.map((value) => ({ groupName: value })),
+        ],
+      },
+    ],
+  };
+  const direct = await studentMessagesCollection.findOne(directSelector);
+  if (direct) {
+    return {
+      kind: 'direct',
+      message: direct,
+      collection: studentMessagesCollection,
+      selector: directSelector,
+    };
+  }
+
+  const recipientField = role === 'student' ? 'sendToStudents' : 'sendToStaff';
+  const legacySelector = {
+    _id: new ObjectId(normalizedId),
+    senderRole: { $in: ['admin', 'staff', 'teacher'] },
+    [recipientField]: true,
+    $or: [
+      { groupId: null },
+      { groupId: '' },
+      ...(groupValues.length
+        ? [{ groupId: { $in: groupValues } }, { groupName: { $in: groupValues } }]
+        : []),
+    ],
+  };
+  const legacy = await groupMessagesCollection.findOne(legacySelector);
+  if (!legacy) return null;
+  return {
+    kind: 'group',
+    message: legacy,
+    collection: groupMessagesCollection,
+    selector: legacySelector,
+  };
+}
+
+async function getMessageInteractionComments(target) {
+  if (target.kind !== 'group') {
+    return Array.isArray(target.message.comments) ? target.message.comments : [];
+  }
+
+  const groupId = String(target.message.groupId || '');
+  const messageIds = [...new Set([
+    target.message._id?.toString(),
+    target.message.id,
+  ].filter(Boolean).map(String))];
+  const comments = await groupMessageCommentsCollection.find({
+    groupId: { $in: groupIdVariants(groupId) },
+    messageId: { $in: messageIds },
+  }, { projection: GROUP_MESSAGE_COMMENT_PROJECTION })
+    .sort({ createdAt: 1 })
+    .toArray();
+  return comments.map((comment) => ({
+    id: comment._id ? comment._id.toString() : comment.id || '',
+    name: comment.studentName || comment.name || '',
+    text: comment.comment || comment.text || '',
+    createdAt: comment.createdAt || null,
+  }));
+}
+
+async function saveMessageInteractionComment(target, req, text) {
+  if (target.message.commentsAllowed === false) {
+    const error = new Error('Comments are disabled for this message.');
+    error.statusCode = 403;
+    throw error;
+  }
+  const userId = String(req.auth.userId || '').trim();
+  const name = String(req.auth.email || userId).trim() || userId;
+  const createdAt = new Date().toISOString();
+
+  if (target.kind === 'group') {
+    if (normalizeRole(req.auth.role) !== 'student') {
+      const error = new Error('Only students can comment on group messages.');
+      error.statusCode = 403;
+      throw error;
+    }
+    const groupId = String(target.message.groupId || '');
+    const messageId = String(target.message.id || target.message._id);
+    const saved = await groupMessageCommentsCollection.insertOne({
+      messageId,
+      groupId,
+      studentId: userId,
+      studentName: name,
+      comment: text,
+      text,
+      createdAt,
+      updatedAt: createdAt,
+    });
+    return {
+      id: saved.insertedId.toString(),
+      name,
+      text,
+      createdAt,
+    };
+  }
+
+  const comment = {
+    id: new ObjectId().toString(),
+    name,
+    text,
+    createdAt,
+  };
+  const result = await target.collection.updateOne(target.selector, {
+    $push: { comments: comment },
+    $set: { updatedAt: createdAt },
+  });
+  if (!result.matchedCount) {
+    const error = new Error('Message not found.');
+    error.statusCode = 404;
+    throw error;
+  }
+  return comment;
+}
+
+app.use('/api/messages', createMessageInteractionRouter({
+  express,
+  requirePtmReader,
+  findMessage: findInboxMessageForInteraction,
+  getComments: getMessageInteractionComments,
+  saveComment: saveMessageInteractionComment,
+}));
 
 app.get('/api/messages/inbox', requirePtmReader, async (req, res) => {
   try {

@@ -99,6 +99,40 @@ void main() {
     expect(requestSent, isFalse);
   });
 
+  test(
+    'public main-page read retries without a rejected bearer token',
+    () async {
+      var requestCount = 0;
+      final repository = MainPageInfoRepository(
+        baseUrl: 'https://school-app.example',
+        client: MockClient((request) async {
+          requestCount++;
+          expect(request.url.path, '/api/mainpage-info');
+          if (requestCount == 1) {
+            expect(
+              request.headers['authorization'],
+              'Bearer backend-app-token',
+            );
+            return http.Response('{}', 401);
+          }
+
+          expect(request.headers['authorization'], isNull);
+          return http.Response(
+            jsonEncode({
+              'schoolSettings': {'schoolName': 'MMHS'},
+            }),
+            200,
+          );
+        }),
+      );
+
+      final result = await repository.getMainPageInfo();
+
+      expect(requestCount, 2);
+      expect(result.schoolSettings.schoolName, 'MMHS');
+    },
+  );
+
   test('concurrent main-page reads share one in-flight request', () async {
     final responseCompleter = Completer<http.Response>();
     var requestCount = 0;

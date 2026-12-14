@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +9,21 @@ import 'package:school_app/routes/app_router.dart';
 import 'package:school_app/routes/app_routes.dart';
 import 'package:school_app/services/app_state.dart';
 import 'package:school_app/services/login_role_validation.dart';
+
+String _backendToken({required int expiresAt}) {
+  final payload = base64Url
+      .encode(
+        utf8.encode(
+          jsonEncode({
+            'userId': 'fixture-user',
+            'role': 'admin',
+            'exp': expiresAt,
+          }),
+        ),
+      )
+      .replaceAll('=', '');
+  return '$payload.fixture-signature';
+}
 
 Future<AppState> _createAppState({String? role}) async {
   SharedPreferences.setMockInitialValues({});
@@ -50,6 +67,57 @@ Widget _routeHarness(AppState appState, String initialRoute) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'expired two-part backend tokens are not restored as sessions',
+    () async {
+      final token = _backendToken(
+        expiresAt: DateTime.now().millisecondsSinceEpoch ~/ 1000 - 1,
+      );
+      SharedPreferences.setMockInitialValues({
+        'user_logged_in': true,
+        'auth_user_id': 'fixture-user',
+        'auth_user_email': 'fixture@example.test',
+        'auth_user_role': 'admin',
+        'auth_user_token': token,
+      });
+
+      final appState = AppState();
+      await appState.initialization;
+      addTearDown(appState.dispose);
+
+      expect(appState.isLoggedIn, isFalse);
+      expect(appState.currentAuthToken, isNull);
+      expect(
+        (await SharedPreferences.getInstance()).getString('auth_user_token'),
+        '',
+      );
+    },
+  );
+
+  test(
+    'unexpired two-part backend tokens preserve restored sessions',
+    () async {
+      final token = _backendToken(
+        expiresAt: DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600,
+      );
+      SharedPreferences.setMockInitialValues({
+        'user_logged_in': true,
+        'auth_user_id': 'fixture-user',
+        'auth_user_email': 'fixture@example.test',
+        'auth_user_role': 'admin',
+        'auth_user_token': token,
+      });
+
+      final appState = AppState();
+      await appState.initialization;
+      addTearDown(appState.dispose);
+
+      expect(appState.isLoggedIn, isTrue);
+      expect(appState.currentAuthToken, token);
+      expect(appState.currentUserRole, 'admin');
+    },
+  );
 
   testWidgets('unauthenticated initial dashboard route opens Login', (
     tester,

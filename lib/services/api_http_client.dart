@@ -7,19 +7,21 @@ class ApiHttpClient {
 
   static final http.Client shared = http.Client();
   static const requestTimeout = Duration(seconds: 15);
+  static const configurationRequestTimeout = Duration(seconds: 75);
   static const _maxRetries = 2;
 
   static Future<http.Response> get(
     Uri uri, {
     http.Client? client,
     Map<String, String>? headers,
+    Duration timeout = requestTimeout,
   }) async {
     final requestClient = client ?? shared;
 
     for (var attempt = 0; ; attempt++) {
       final response = await requestClient
           .get(uri, headers: headers)
-          .timeout(requestTimeout);
+          .timeout(timeout);
       if (!_isRetryableStatus(response.statusCode) || attempt >= _maxRetries) {
         return response;
       }

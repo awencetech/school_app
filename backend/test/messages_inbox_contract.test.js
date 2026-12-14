@@ -29,6 +29,10 @@ const PROJECTION_FIELDS = new Set([
   'groupName',
   'isViewed',
   'read',
+  'likes',
+  'likedBy',
+  'comments',
+  'commentsAllowed',
   'createdAt',
   'updatedAt'
 ]);
@@ -55,6 +59,19 @@ function sanitizeStudentMessageForResponse(doc) {
     groupName: doc.groupName || '',
     isViewed: doc.isViewed === true || doc.read === true,
     read: doc.read === true || doc.isViewed === true,
+    likes: Array.isArray(doc.likes)
+      ? doc.likes.map((value) => String(value))
+      : Array.isArray(doc.likedBy)
+      ? doc.likedBy.map((value) => String(value))
+      : [],
+    comments: Array.isArray(doc.comments)
+      ? doc.comments.map((comment) => ({
+          id: String(comment?.id || comment?._id || ''),
+          name: String(comment?.name || comment?.userName || comment?.studentName || ''),
+          text: String(comment?.text || comment?.comment || ''),
+          createdAt: comment?.createdAt || null,
+        }))
+      : [],
     createdAt: doc.createdAt || null,
     updatedAt: doc.updatedAt || doc.createdAt || null
   };
@@ -163,6 +180,8 @@ const fixtures = {
     senderName: 'Admin Fixture',
     senderRole: 'admin',
     recipientId: 'student-fixture',
+    likes: ['reader-1'],
+    comments: [{ id: 'comment-1', name: 'Reader', text: 'Saved', createdAt: '2026-01-03T00:00:00.000Z' }],
     createdAt: '2026-01-02T00:00:00.000Z',
     updatedAt: '2026-01-02T00:00:00.000Z'
   },
@@ -173,6 +192,8 @@ const fixtures = {
     category: 'Announcement',
     senderRole: 'admin',
     senderName: 'Admin Fixture',
+    likedBy: ['reader-2'],
+    commentsAllowed: false,
     sendToStudents: true,
     createdAt: '2026-01-01T00:00:00.000Z'
   },
@@ -200,6 +221,7 @@ test('student inbox preserves current, legacy, and student-sent messages', () =>
     'category', 'content', 'createdAt', 'groupId', 'groupName', 'id',
     'isViewed', 'message', 'messageType', 'read', 'recipientId',
     'recipientLabel', 'senderEmail', 'senderId', 'senderName', 'senderRole',
+    'likes', 'comments',
     'studentId', 'studentName', 'subject', 'title', 'updatedAt'
   ].sort());
 });
@@ -283,6 +305,8 @@ test('mixed missing optional fields use current sanitizer defaults', () => {
   assert.equal(result.updatedAt, result.createdAt);
   assert.equal(result.isViewed, false);
   assert.equal(result.read, false);
+  assert.deepEqual(result.likes, []);
+  assert.deepEqual(result.comments, []);
 });
 
 test('sanitizer handles null documents, BSON-like IDs, and id fallback precedence', () => {
@@ -332,7 +356,8 @@ test('projection contains every source field used by the sanitizer', () => {
     '_id', 'category', 'content', 'createdAt', 'groupId', 'groupName', 'id',
     'isViewed', 'message', 'messageType', 'read', 'recipientId',
     'recipientLabel', 'senderEmail', 'senderId', 'senderName', 'senderRole',
-    'studentId', 'studentName', 'subject', 'title', 'updatedAt'
+    'studentId', 'studentName', 'subject', 'title', 'updatedAt', 'likes',
+    'likedBy', 'comments', 'commentsAllowed'
   ].sort());
 });
 
@@ -362,5 +387,7 @@ test('projection preserves fallback precedence and viewed/read aliases', () => {
     recipientId: 'recipient', recipientLabel: 'Label', groupId: 'group', groupName: 'Group',
     isViewed: true, read: false, createdAt: '2026-01-01', updatedAt: '2026-01-02', ignored: 'not needed'
   };
+  full.likes = ['user-1'];
+  full.comments = [{ id: 'comment-1', userName: 'Reader', comment: 'Persisted' }];
   assert.deepEqual(sanitizeStudentMessageForResponse(project(full)), sanitizeStudentMessageForResponse(full));
 });

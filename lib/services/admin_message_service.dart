@@ -4,14 +4,17 @@ import 'package:http/http.dart' as http;
 
 import '../models/admin_message.dart';
 import '../models/group.dart';
+import 'api_http_client.dart';
 import 'auth_headers.dart';
 import '../config/api_config.dart';
 
 class AdminMessageService {
-  AdminMessageService({String? baseUrl})
-    : _baseUrl = baseUrl ?? _resolveBaseUrl();
+  AdminMessageService({String? baseUrl, http.Client? interactionClient})
+    : _baseUrl = baseUrl ?? _resolveBaseUrl(),
+      _interactionClient = interactionClient ?? ApiHttpClient.shared;
 
   final String _baseUrl;
+  final http.Client _interactionClient;
 
   static String _resolveBaseUrl() => ApiConfig.baseUrl;
 
@@ -161,5 +164,71 @@ class AdminMessageService {
         .whereType<Map>()
         .map((item) => Group.fromJson(Map<String, dynamic>.from(item)))
         .toList();
+  }
+
+  Future<Map<String, dynamic>> toggleMessageLike(String id) async {
+    final uri = _uri('/api/messages/${Uri.encodeComponent(id)}/like');
+    final response = await _interactionClient
+        .post(uri, headers: await AuthHeaders.requiredBearer())
+        .timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw Exception('Unable to update like.');
+    }
+    final payload = jsonDecode(response.body);
+    if (payload is Map<String, dynamic>) return payload;
+    if (payload is Map) return Map<String, dynamic>.from(payload);
+    throw const FormatException('Invalid like response.');
+  }
+
+  Future<void> markMessageRead(String id) async {
+    final uri = _uri('/api/messages/${Uri.encodeComponent(id)}/read');
+    final response = await _interactionClient
+        .patch(uri, headers: await AuthHeaders.requiredBearer())
+        .timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw Exception('Unable to mark notification as read.');
+    }
+    final payload = jsonDecode(response.body);
+    if (payload is! Map || payload['success'] != true) {
+      throw const FormatException('Invalid read response.');
+    }
+  }
+
+  Future<List<MessageComment>> getMessageComments(String id) async {
+    final uri = _uri('/api/messages/${Uri.encodeComponent(id)}/comments');
+    final response = await _interactionClient
+        .get(uri, headers: await AuthHeaders.requiredBearer())
+        .timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw Exception('Unable to load comments.');
+    }
+    final payload = jsonDecode(response.body);
+    if (payload is! List) return const [];
+    return payload
+        .whereType<Map>()
+        .map((item) => MessageComment.fromJson(Map<String, dynamic>.from(item)))
+        .toList();
+  }
+
+  Future<MessageComment> postMessageComment(
+    String id, {
+    required String text,
+  }) async {
+    final uri = _uri('/api/messages/${Uri.encodeComponent(id)}/comments');
+    final response = await _interactionClient
+        .post(
+          uri,
+          headers: await AuthHeaders.requiredJson(),
+          body: jsonEncode({'text': text}),
+        )
+        .timeout(const Duration(seconds: 20));
+    if (response.statusCode != 201) {
+      throw Exception('Unable to post comment.');
+    }
+    final payload = jsonDecode(response.body);
+    if (payload is Map) {
+      return MessageComment.fromJson(Map<String, dynamic>.from(payload));
+    }
+    throw const FormatException('Invalid comment response.');
   }
 }

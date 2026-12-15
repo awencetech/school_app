@@ -158,9 +158,9 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
   Future<void> _uploadPhotos() async {
     try {
       final uploadedBy = context.read<AppState>().currentUserId ?? '';
-      // ignore: deprecated_member_use
       final result = await FilePicker.pickFiles(
         type: FileType.image,
+        // ignore: deprecated_member_use
         allowMultiple: true,
       );
       if (result.isEmpty) return;

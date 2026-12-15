@@ -203,16 +203,19 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
     if (s.contains('english') || s.contains('language')) return Icons.language;
     if (s.contains('science') ||
         s.contains('physics') ||
-        s.contains('chemistry'))
+        s.contains('chemistry')) {
       return Icons.science;
+    }
     if (s.contains('history') || s.contains('social')) return Icons.history;
     if (s.contains('computer') || s.contains('it')) return Icons.computer;
-    if (s.contains('sport') || s.contains('pe') || s.contains('physical'))
+    if (s.contains('sport') || s.contains('pe') || s.contains('physical')) {
       return Icons.sports_soccer;
+    }
     if (s.contains('art') || s.contains('drawing')) return Icons.palette;
     if (s.contains('music')) return Icons.music_note;
-    if (s.contains('break') || s.contains('lunch') || s.contains('recess'))
+    if (s.contains('break') || s.contains('lunch') || s.contains('recess')) {
       return Icons.lunch_dining;
+    }
     return Icons.book;
   }
 

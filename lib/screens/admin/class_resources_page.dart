@@ -110,8 +110,9 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
   }
 
   String _resourceType(SchoolResource resource) {
-    if (resource.resourceType.trim().isNotEmpty)
+    if (resource.resourceType.trim().isNotEmpty) {
       return resource.resourceType.trim();
+    }
     final value =
         (resource.fileName.isNotEmpty
                 ? resource.fileName

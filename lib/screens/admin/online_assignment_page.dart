@@ -464,8 +464,9 @@ class _OnlineAssignmentPageState extends State<OnlineAssignmentPage> {
       'Exams': 0,
     };
     for (var a in _allAssignments) {
-      if (folders.containsKey(a.folder))
+      if (folders.containsKey(a.folder)) {
         folders[a.folder] = (folders[a.folder] ?? 0) + 1;
+      }
     }
 
     return Scaffold(

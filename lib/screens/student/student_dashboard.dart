@@ -319,7 +319,6 @@ class _StudentDashboardState extends State<StudentDashboard> {
               padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
               child: Column(
                 children: [
-                  const SizedBox(height: 4),
                   // Poster from school config (if set)
                   if (config.posterDisplaySource != null &&
                       config.posterDisplaySource!.isNotEmpty)

@@ -311,7 +311,6 @@ class _StaffDashboardState extends State<StaffDashboard> {
               padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
               child: Column(
                 children: [
-                  const SizedBox(height: 4),
                   if (config.posterDisplaySource != null &&
                       config.posterDisplaySource!.isNotEmpty)
                     Padding(

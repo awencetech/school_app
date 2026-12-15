@@ -1,0 +1,418 @@
+- generic [ref=e1]:
+  - generic [ref=e16]:
+    - navigation "Main toolbar" [ref=e17]:
+      - toolbar [ref=e18]:
+        - generic:
+          - generic "Select an element in the page to inspect it" [ref=e19]:
+            - button "Select an element in the page to inspect it - Ctrl + Shift + C" [ref=e20]
+          - generic "Toggle device toolbar" [ref=e22]:
+            - button "Toggle device toolbar - Ctrl + Shift + M" [ref=e23]
+      - generic:
+        - tablist "Panels":
+          - tab "Elements" [selected] [ref=e26]
+          - tab "Console" [ref=e28]
+          - tab "Sources" [ref=e30]
+        - button "More tabs" [ref=e32]
+      - toolbar [ref=e35]:
+        - generic:
+          - generic [ref=e37]:
+            - generic "Open Console to view 2 errors" [ref=e38]:
+              - button "Open Console to view 2 errors" [ref=e39]:
+                - generic [ref=e41]: "2"
+            - 'generic "Open Issues to view 4 issues: 1 breaking change, 3 possible improvements" [ref=e42]':
+              - 'button "Open Issues to view 4 issues: 1 breaking change, 3 possible improvements" [ref=e44]':
+                - generic [ref=e46]: "1"
+          - button "AI assistance" [ref=e50]
+          - generic "Settings" [ref=e52]:
+            - button "Settings - F1 - Shift + ?" [ref=e53]
+          - button "Customize and control DevTools" [ref=e55]:
+            - button "Customize and control DevTools" [ref=e56]
+          - generic "Close" [ref=e58]:
+            - button "Close" [ref=e59]
+    - tabpanel "Elements panel" [ref=e62]:
+      - generic "elements" [ref=e63]:
+        - generic [ref=e65]:
+          - generic [ref=e68]:
+            - generic:
+              - main "DOM tree explorer" [ref=e70]:
+                - tree "Page DOM" [ref=e75]:
+                  - treeitem "<!DOCTYPE html>" [ref=e76]
+                  - treeitem [expanded] [ref=e83]:
+                    - generic [ref=e86]:
+                      - generic "<html lang=\"en\">" [ref=e88]:
+                        - text: <
+                        - generic [ref=e89]: html
+                        - generic [ref=e90]:
+                          - generic [ref=e91]: lang
+                          - text: ="
+                          - generic [ref=e92]: en
+                          - text: "\""
+                        - text: ">"
+                      - button "View source code" [ref=e95]:
+                        - generic [ref=e96]: view-source
+                  - group [ref=e98]:
+                    - treeitem [ref=e99]:
+                      - generic [ref=e103]:
+                        - generic "<head>" [ref=e104]:
+                          - text: <
+                          - generic [ref=e105]: head
+                          - text: ">"
+                        - button "Expand" [ref=e106]
+                        - text: …
+                        - generic "</head>" [ref=e108]:
+                          - text: <
+                          - generic [ref=e109]: /head
+                          - text: ">"
+                    - treeitem [expanded] [ref=e111]:
+                      - 'generic "<body flt-embedding=\"full-page\" flt-renderer=\"canvaskit\" flt-build-mode=\"debug\" spellcheck=\"false\" style=\"position: fixed; inset: 0px; overflow: hidden; padding: 0px; margin: 0px; user-select: none; touch-action: none; cursor: pointer;\">" [ref=e116]':
+                        - text: <
+                        - generic [ref=e117]: body
+                        - generic [ref=e118]:
+                          - generic [ref=e119]: flt-embedding
+                          - text: ="
+                          - generic [ref=e120]: full-page
+                          - text: "\""
+                        - generic [ref=e121]:
+                          - generic [ref=e122]: flt-renderer
+                          - text: ="
+                          - generic [ref=e123]: canvaskit
+                          - text: "\""
+                        - generic [ref=e124]:
+                          - generic [ref=e125]: flt-build-mode
+                          - text: ="
+                          - generic [ref=e126]: debug
+                          - text: "\""
+                        - generic [ref=e127]:
+                          - generic [ref=e128]: spellcheck
+                          - text: ="
+                          - generic [ref=e129]: "false"
+                          - text: "\""
+                        - generic [ref=e130]:
+                          - generic [ref=e131]: style
+                          - text: ="
+                          - generic [ref=e132]: "position: fixed; inset: 0px; overflow: hidden; padding: 0px; margin: 0px; user-select: none; touch-action: none; cursor: pointer;"
+                          - text: "\""
+                        - text: ">"
+                    - group [ref=e134]:
+                      - treeitem [ref=e135]:
+                        - generic [ref=e138]:
+                          - generic [ref=e139]:
+                            - 'generic "<flt-semantics-placeholder role=\"button\" aria-live=\"polite\" tabindex=\"0\" aria-label=\"Enable accessibility\" style=\"position: absolute; left: -1px; top: -1px; width: 1px; height: 1px;\">" [ref=e140]':
+                              - text: <
+                              - generic [ref=e141]: flt-semantics-placeholder
+                              - generic [ref=e142]:
+                                - generic [ref=e143]: role
+                                - text: ="
+                                - generic [ref=e144]: button
+                                - text: "\""
+                              - generic [ref=e145]:
+                                - generic [ref=e146]: aria-live
+                                - text: ="
+                                - generic [ref=e147]: polite
+                                - text: "\""
+                              - generic [ref=e148]:
+                                - generic [ref=e149]: tabindex
+                                - text: ="
+                                - generic [ref=e150]: "0"
+                                - text: "\""
+                              - generic [ref=e151]:
+                                - generic [ref=e152]: aria-label
+                                - text: ="
+                                - generic [ref=e153]: Enable accessibility
+                                - text: "\""
+                              - generic [ref=e154]:
+                                - generic [ref=e155]: style
+                                - text: ="
+                                - generic [ref=e156]: "position: absolute; left: -1px; top: -1px; width: 1px; height: 1px;"
+                                - text: "\""
+                              - text: ">"
+                            - generic "</flt-semantics-placeholder>" [ref=e157]:
+                              - text: <
+                              - generic [ref=e158]: /flt-semantics-placeholder
+                              - text: ">"
+                          - button "Show custom element definition" [ref=e161]:
+                            - generic [ref=e162]: custom-element
+                      - 'treeitem "<!-- You can customize the \"flutter_bootstrap.js\" script. This is useful to provide a custom configuration to the Flutter loader or to give the user feedback during the initialization process. For more details: * https://docs.flutter.dev/platform-integration/web/initialization -->" [ref=e164]'
+                      - treeitem [ref=e171]:
+                        - generic [ref=e175]:
+                          - generic "<script src=\"flutter_bootstrap.js\" async>" [ref=e176]:
+                            - text: <
+                            - generic [ref=e177]: script
+                            - generic [ref=e178]:
+                              - generic [ref=e179]: src
+                              - text: ="
+                              - link "flutter_bootstrap.js" [ref=e181]
+                              - text: "\""
+                            - generic [ref=e182]: async
+                            - text: ">"
+                          - generic "</script>" [ref=e184]:
+                            - text: <
+                            - generic [ref=e185]: /script
+                            - text: ">"
+                      - treeitem [ref=e187]:
+                        - generic [ref=e191]:
+                          - 'generic "<p aria-hidden=\"true\" style=\"position: fixed; bottom: 100%; visibility: hidden; opacity: 0; pointer-events: none; width: auto; height: auto; white-space: nowrap; line-height: 100px; letter-spacing: 100px; word-spacing: 100px; margin: 0px 0px 100px;\">" [ref=e192]':
+                            - text: <
+                            - generic [ref=e193]: p
+                            - generic [ref=e194]:
+                              - generic [ref=e195]: aria-hidden
+                              - text: ="
+                              - generic [ref=e196]: "true"
+                              - text: "\""
+                            - generic [ref=e197]:
+                              - generic [ref=e198]: style
+                              - text: ="
+                              - generic [ref=e199]: "position: fixed; bottom: 100%; visibility: hidden; opacity: 0; pointer-events: none; width: auto; height: auto; white-space: nowrap; line-height: 100px; letter-spacing: 100px; word-spacing: 100px; margin: 0px 0px 100px;"
+                              - text: "\""
+                            - text: ">"
+                          - text: flutter typography measurement
+                          - generic "</p>" [ref=e200]:
+                            - text: <
+                            - generic [ref=e201]: /p
+                            - text: ">"
+                      - treeitem [ref=e203]:
+                        - generic [ref=e206]:
+                          - generic [ref=e207]:
+                            - generic "<flt-announcement-host>" [ref=e208]:
+                              - text: <
+                              - generic [ref=e209]: flt-announcement-host
+                              - text: ">"
+                            - button "Expand" [ref=e210]
+                            - text: …
+                            - generic "</flt-announcement-host>" [ref=e212]:
+                              - text: <
+                              - generic [ref=e213]: /flt-announcement-host
+                              - text: ">"
+                          - button "Show custom element definition" [ref=e216]:
+                            - generic [ref=e217]: custom-element
+                      - treeitem [selected] [ref=e219]:
+                        - generic [ref=e223]:
+                          - generic [ref=e224]:
+                            - 'generic "<flutter-view flt-view-id=\"0\" tabindex=\"-1\" style=\"position: absolute; inset: 0px; width: 443px; height: 917px;\">" [ref=e225]':
+                              - text: <
+                              - generic [ref=e226]: flutter-view
+                              - generic [ref=e227]:
+                                - generic [ref=e228]: flt-view-id
+                                - text: ="
+                                - generic [ref=e229]: "0"
+                                - text: "\""
+                              - generic [ref=e230]:
+                                - generic [ref=e231]: tabindex
+                                - text: ="
+                                - generic [ref=e232]: "-1"
+                                - text: "\""
+                              - generic [ref=e233]:
+                                - generic [ref=e234]: style
+                                - text: ="
+                                - generic [ref=e235]: "position: absolute; inset: 0px; width: 443px; height: 917px;"
+                                - text: "\""
+                              - text: ">"
+                            - button "Expand" [ref=e236]
+                            - text: …
+                            - generic "</flutter-view>" [ref=e238]:
+                              - text: <
+                              - generic [ref=e239]: /flutter-view
+                              - text: ">"
+                          - button "Show custom element definition" [ref=e243]:
+                            - generic [ref=e244]: custom-element
+                          - generic [aria-hidden] [ref=e246]: == $0
+                      - treeitem [ref=e247]:
+                        - generic "</body>" [ref=e252]:
+                          - text: <
+                          - generic [ref=e253]: /body
+                          - text: ">"
+                    - treeitem [ref=e255]:
+                      - generic "</html>" [ref=e260]:
+                        - text: <
+                        - generic [ref=e261]: /html
+                        - text: ">"
+              - navigation "DOM tree breadcrumbs" [ref=e265]:
+                - list [ref=e267]:
+                  - listitem [ref=e268]:
+                    - link "html" [ref=e269] [cursor=pointer]:
+                      - /url: "#"
+                  - listitem [ref=e272]:
+                    - link "body" [ref=e273] [cursor=pointer]:
+                      - /url: "#"
+                  - listitem [ref=e276]:
+                    - link "flutter-view" [ref=e277] [cursor=pointer]:
+                      - /url: "#"
+          - generic [ref=e282]:
+            - navigation "Side panel toolbar" [ref=e283]:
+              - generic:
+                - tablist:
+                  - tab "Styles" [selected] [ref=e284]
+                  - tab "Computed" [ref=e286]
+                  - tab "Layout" [ref=e288]
+                  - tab "Event Listeners" [ref=e290]
+                  - tab "DOM breakpoints" [ref=e292]
+                  - tab "Properties" [ref=e294]
+                - button "More tabs" [ref=e296]
+            - complementary "Side panel content" [ref=e299]:
+              - tabpanel "Styles panel" [ref=e300]:
+                - generic [ref=e305]:
+                  - generic [ref=e307]:
+                    - toolbar [ref=e308]:
+                      - generic [ref=e309]:
+                        - generic:
+                          - generic [ref=e310]:
+                            - textbox "Filter" [ref=e314]
+                            - generic "Use regular expression" [ref=e315]:
+                              - button "Use regular expression" [ref=e316]
+                          - generic "Toggle element state" [ref=e318]:
+                            - button "Toggle element state" [ref=e319]
+                          - generic "Element classes" [ref=e321]:
+                            - button "Element classes" [ref=e322]
+                          - generic "New style rule" [ref=e324]:
+                            - button "New style rule" [ref=e325]
+                          - generic "Toggle common rendering emulations" [ref=e328]:
+                            - button "Toggle common rendering emulations" [ref=e329]
+                          - generic "Show Computed styles sidebar" [ref=e331]:
+                            - button "Show Computed styles sidebar" [ref=e332]
+                    - list [ref=e334]:
+                      - listitem "element.style, css selector" [ref=e335]:
+                        - generic [ref=e337]:
+                          - generic [ref=e338]: "element.style {"
+                          - tree [ref=e342]:
+                            - 'treeitem "CSS property name: position : CSS property value: absolute;" [ref=e343]':
+                              - text: position
+                              - generic [ref=e344]: ":"
+                              - 'generic "CSS property value: absolute" [ref=e345]': absolute
+                              - text: ;
+                            - 'treeitem "CSS property name: inset : CSS property value: 0px;" [ref=e347]':
+                              - text: inset
+                              - generic [ref=e348]: ":"
+                              - 'generic "CSS property value: 0px" [ref=e350]': 0px
+                              - text: ;
+                            - 'treeitem "CSS property name: width : CSS property value: 443px;" [ref=e352]':
+                              - text: width
+                              - generic [ref=e353]: ":"
+                              - 'generic "CSS property value: 443px" [ref=e354]': 443px
+                              - text: ;
+                            - 'treeitem "CSS property name: height : CSS property value: 917px;" [ref=e356]':
+                              - text: height
+                              - generic [ref=e357]: ":"
+                              - 'generic "CSS property value: 917px" [ref=e358]': 917px
+                              - text: ;
+                          - generic [ref=e360]: "}"
+                      - listitem "flutter-view:focus, css selector" [ref=e361]:
+                        - button "<style>" [ref=e365] [cursor=pointer]
+                        - generic [ref=e366]:
+                          - generic [ref=e368]:
+                            - generic "CSS selector" [ref=e369]: flutter-view:focus
+                            - text: "{"
+                          - tree [ref=e372]:
+                            - 'treeitem "CSS property name: outline : CSS property value: rgb(0, 0, 0) none 0px;" [ref=e373]':
+                              - text: outline
+                              - generic [ref=e374]: ":"
+                              - 'generic "CSS property value: rgb(0, 0, 0) none 0px" [ref=e376]':
+                                - generic [ref=e377]:
+                                  - generic "Open color picker. Shift + Click to change color format" [ref=e379]:
+                                    - generic [ref=e380] [cursor=pointer]
+                                  - generic [ref=e381]:
+                                    - generic [ref=e382]: rgb
+                                    - generic [ref=e383]: (
+                                    - generic [ref=e384]: "0"
+                                    - generic [ref=e385]: ","
+                                    - generic [ref=e386]: "0"
+                                    - generic [ref=e387]: ","
+                                    - generic [ref=e388]: "0"
+                                    - generic [ref=e389]: )
+                                - generic [ref=e390]: none
+                                - generic [ref=e391]: 0px
+                              - text: ;
+                          - generic [ref=e392]: "}"
+                      - listitem ":focus-visible, css selector" [ref=e393]:
+                        - generic [ref=e394]: user agent stylesheet
+                        - generic [ref=e395]:
+                          - generic [ref=e397]:
+                            - generic "CSS selector" [ref=e398]: :focus-visible
+                            - text: "{"
+                          - tree [ref=e401]:
+                            - 'treeitem "CSS property name: outline : CSS property value: 1px auto -webkit-focus-ring-color;" [ref=e402]':
+                              - text: outline
+                              - generic [ref=e403]: ":"
+                              - 'generic "CSS property value: 1px auto -webkit-focus-ring-color" [ref=e405]':
+                                - generic [ref=e406]: 1px
+                                - generic [ref=e407]: auto
+                                - generic [ref=e408]: "-webkit-focus-ring-color"
+                              - text: ;
+                          - generic [ref=e409]: "}"
+                      - generic [ref=e410]:
+                        - text: Inherited from
+                        - button "body" [ref=e414] [cursor=pointer]
+                      - listitem "style attribute, css selector" [ref=e416]:
+                        - generic [ref=e418]:
+                          - generic [ref=e419]: "style attribute {"
+                          - tree [ref=e423]:
+                            - 'treeitem "CSS property name: position : CSS property value: fixed;" [ref=e424]':
+                              - text: position
+                              - generic [ref=e425]: ":"
+                              - 'generic "CSS property value: fixed" [ref=e426]': fixed
+                              - text: ;
+                            - 'treeitem "CSS property name: inset : CSS property value: 0px;" [ref=e428]':
+                              - text: inset
+                              - generic [ref=e429]: ":"
+                              - 'generic "CSS property value: 0px" [ref=e431]': 0px
+                              - text: ;
+                            - 'treeitem "CSS property name: overflow : CSS property value: hidden;" [ref=e433]':
+                              - text: overflow
+                              - generic [ref=e434]: ":"
+                              - 'generic "CSS property value: hidden" [ref=e436]': hidden
+                              - text: ;
+                            - 'treeitem "CSS property name: padding : CSS property value: 0px;" [ref=e438]':
+                              - text: padding
+                              - generic [ref=e439]: ":"
+                              - 'generic "CSS property value: 0px" [ref=e441]': 0px
+                              - text: ;
+                            - 'treeitem "CSS property name: margin : CSS property value: 0px;" [ref=e443]':
+                              - text: margin
+                              - generic [ref=e444]: ":"
+                              - 'generic "CSS property value: 0px" [ref=e446]': 0px
+                              - text: ;
+                            - 'treeitem "CSS property name: user-select : CSS property value: none;" [ref=e448]':
+                              - text: user-select
+                              - generic [ref=e449]: ":"
+                              - 'generic "CSS property value: none" [ref=e450]': none
+                              - text: ;
+                            - 'treeitem "CSS property name: touch-action : CSS property value: none;" [ref=e452]':
+                              - text: touch-action
+                              - generic [ref=e453]: ":"
+                              - 'generic "CSS property value: none" [ref=e454]': none
+                              - text: ;
+                            - 'treeitem "CSS property name: cursor : CSS property value: pointer;" [ref=e456]':
+                              - text: cursor
+                              - generic [ref=e457]: ":"
+                              - 'generic "CSS property value: pointer" [ref=e458]': pointer
+                              - text: ;
+                          - generic [ref=e460]: "}"
+                  - generic [ref=e463]:
+                    - generic [ref=e464]: position
+                    - generic [ref=e465]: "0"
+                    - generic [ref=e466]: "0"
+                    - generic [ref=e467]:
+                      - generic [ref=e468]: margin
+                      - generic [ref=e469]: "0"
+                      - generic [ref=e470]: "0"
+                      - generic [ref=e471]:
+                        - generic [ref=e472]: border
+                        - generic [ref=e473]: "0"
+                        - generic [ref=e474]: "0"
+                        - generic [ref=e475]:
+                          - generic [ref=e476]: padding
+                          - generic [ref=e477]: "0"
+                          - generic [ref=e478]: "0"
+                          - generic [ref=e479]:
+                            - generic [ref=e480]: "443"
+                            - generic [ref=e481]: ×
+                            - generic [ref=e482]: "917"
+                          - generic [ref=e483]: "0"
+                          - generic [ref=e484]: "0"
+                        - generic [ref=e485]: "0"
+                        - generic [ref=e486]: "0"
+                      - generic [ref=e487]: "0"
+                      - generic [ref=e488]: "0"
+                    - generic [ref=e489]: "0"
+                    - generic [ref=e490]: "0"
+  - alert [ref=e493]: DevTools is docked to right
+  - status

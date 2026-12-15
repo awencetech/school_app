@@ -646,11 +646,16 @@ class _StudentDashboardState extends State<StudentDashboard> {
                         const SizedBox(height: 10),
                         DashboardIconGrid(
                           children: [
-                            const _ClassTile(
-                              icon: Icons.group,
-                              label: 'Group/Class',
-                              value: 'Grade 10 C',
-                              color: Color(0xFF3B8E3C),
+                            GestureDetector(
+                              onTap: () => Navigator.of(context).pushNamed(
+                                AppRoutes.groupClassMenu,
+                              ),
+                              child: const _ClassTile(
+                                icon: Icons.group,
+                                label: 'Group/Class',
+                                value: 'Grade 10 C',
+                                color: Color(0xFF3B8E3C),
+                              ),
                             ),
                             GestureDetector(
                               onTap: () => Navigator.of(context).push(

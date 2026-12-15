@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../generated/l10n/app_localizations.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/navigation/app_bottom_navigation.dart';
 
@@ -8,41 +9,27 @@ class StudentMedicalPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('MMHS'),
-          leading: IconButton(
-            onPressed: () => navigateBack(context),
-            icon: const Icon(Icons.arrow_back),
-          ),
-          actions: [
-            IconButton(
-              tooltip: 'Medical summary',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const StudentMedicalSummaryPage(),
-                ),
-              ),
-              icon: const Icon(Icons.description_outlined),
-            ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Events'),
-              Tab(text: 'Tests'),
-            ],
-          ),
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('MMHS'),
+        leading: IconButton(
+          tooltip: 'Back',
+          onPressed: () => navigateBack(context),
+          icon: const Icon(Icons.arrow_back),
         ),
-        body: const TabBarView(
-          children: [
-            _MedicalEmptyState('No medical event records available.'),
-            _MedicalEmptyState('No medical records available.'),
-          ],
-        ),
-        bottomNavigationBar: const AppBottomNavigation(),
       ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            l10n?.studentMedicalUnavailable ??
+                'Student medical information is not available through this app.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+      bottomNavigationBar: const AppBottomNavigation(),
     );
   }
 }
@@ -60,17 +47,19 @@ class StudentMedicalSummaryPage extends StatelessWidget {
           icon: const Icon(Icons.close),
         ),
       ),
-      body: const _MedicalEmptyState('No medical records available.'),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            Localizations.of<AppLocalizations>(
+                  context,
+                  AppLocalizations,
+                )?.studentMedicalUnavailable ??
+                'Student medical information is not available through this app.',
+          ),
+        ),
+      ),
       bottomNavigationBar: const AppBottomNavigation(),
     );
   }
-}
-
-class _MedicalEmptyState extends StatelessWidget {
-  const _MedicalEmptyState(this.message);
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Center(child: Text(message));
 }

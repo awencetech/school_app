@@ -138,6 +138,15 @@ class _OtherGroupsScreenState extends State<OtherGroupsScreen> {
     );
   }
 
+  Future<void> _openCreateGroup() async {
+    final created = await Navigator.of(
+      context,
+    ).pushNamed(AppRoutes.adminAddGroup);
+    if (created == true && mounted) {
+      await _loadGroups();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isMobile = MediaQuery.of(context).size.width < 600;
@@ -152,12 +161,39 @@ class _OtherGroupsScreenState extends State<OtherGroupsScreen> {
           icon: const Icon(Icons.arrow_back, color: AppColors.white),
           onPressed: _goBack,
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Create Group',
+            icon: const Icon(Icons.add, color: AppColors.white),
+            onPressed: _openCreateGroup,
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _openCreateGroup,
+                icon: const Icon(Icons.add_circle_outline, size: 20),
+                label: const Text(
+                  'Create Group',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.blueButton,
+                  foregroundColor: AppColors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
             // Search field
             TextField(
               controller: searchController,

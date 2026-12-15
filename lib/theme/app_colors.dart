@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Color palette used across the MMHS app UI.
+/// Color palette used across the MMHSS app UI.
 class AppColors {
   AppColors._();
 

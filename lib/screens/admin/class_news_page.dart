@@ -14,12 +14,19 @@ import '../../services/group_service.dart';
 import 'package:provider/provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 
 class ClassNewsPage extends StatefulWidget {
-  const ClassNewsPage({super.key, required this.group, this.isViewOnly = false});
+  const ClassNewsPage({
+    super.key,
+    required this.group,
+    this.isViewOnly = false,
+    this.studentView = false,
+  });
 
   final Group group;
   final bool isViewOnly;
+  final bool studentView;
 
   @override
   State<ClassNewsPage> createState() => _ClassNewsPageState();
@@ -63,7 +70,9 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
         final groups = await _groupService.getGroups(refresh: true);
         if (groups.isNotEmpty) _activeGroup = groups.first;
       }
-      debugPrint('ClassNewsPage: Loading content for group ${_activeGroup.id} (${_activeGroup.name})');
+      debugPrint(
+        'ClassNewsPage: Loading content for group ${_activeGroup.id} (${_activeGroup.name})',
+      );
       final photosFuture = _service.getPhotosForGroup(_activeGroup.id);
       final newsFuture = _service.getNewsForGroup(_activeGroup.id);
 
@@ -71,7 +80,9 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
       final photos = results[0] as List<ClassPhoto>;
       final news = results[1] as List<ClassNews>;
 
-      debugPrint('ClassNewsPage: Loaded ${photos.length} photos and ${news.length} news items');
+      debugPrint(
+        'ClassNewsPage: Loaded ${photos.length} photos and ${news.length} news items',
+      );
 
       if (mounted) {
         setState(() {
@@ -99,7 +110,9 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
       return error.substring(error.indexOf('Unable to'));
     }
     if (error.contains('ApiException')) {
-      final match = RegExp(r'ApiException\((\d+)\):\s*(.+?)\s*at').firstMatch(error);
+      final match = RegExp(
+        r'ApiException\((\d+)\):\s*(.+?)\s*at',
+      ).firstMatch(error);
       if (match != null) {
         return '${match.group(2)} (Error ${match.group(1)})';
       }
@@ -114,9 +127,11 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
       final lower = query.toLowerCase();
       setState(() {
         _filteredNews = _newsList
-            .where((news) =>
-                news.title.toLowerCase().contains(lower) ||
-                news.description.toLowerCase().contains(lower))
+            .where(
+              (news) =>
+                  news.title.toLowerCase().contains(lower) ||
+                  news.description.toLowerCase().contains(lower),
+            )
             .toList();
       });
     }
@@ -125,13 +140,17 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
   void _sortNews(String sortType) {
     setState(() {
       if (sortType == 'latest') {
-        _filteredNews.sort((a, b) =>
-            (b.publishedAt ?? b.createdAt ?? DateTime.now())
-                .compareTo(a.publishedAt ?? a.createdAt ?? DateTime.now()));
+        _filteredNews.sort(
+          (a, b) => (b.publishedAt ?? b.createdAt ?? DateTime.now()).compareTo(
+            a.publishedAt ?? a.createdAt ?? DateTime.now(),
+          ),
+        );
       } else {
-        _filteredNews.sort((a, b) =>
-            (a.publishedAt ?? a.createdAt ?? DateTime.now())
-                .compareTo(b.publishedAt ?? b.createdAt ?? DateTime.now()));
+        _filteredNews.sort(
+          (a, b) => (a.publishedAt ?? a.createdAt ?? DateTime.now()).compareTo(
+            b.publishedAt ?? b.createdAt ?? DateTime.now(),
+          ),
+        );
       }
     });
   }
@@ -140,7 +159,10 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
     try {
       final uploadedBy = context.read<AppState>().currentUserId ?? '';
       // ignore: deprecated_member_use
-      final result = await FilePicker.pickFiles(type: FileType.image, allowMultiple: true);
+      final result = await FilePicker.pickFiles(
+        type: FileType.image,
+        allowMultiple: true,
+      );
       if (result.isEmpty) return;
 
       if (mounted) setState(() => _uploading = true);
@@ -167,9 +189,9 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
     } catch (e) {
       if (mounted) {
         // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unable to upload photos: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Unable to upload photos: $e')));
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -216,15 +238,15 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
       await _loadContent();
       if (!mounted) return;
       // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Caption updated!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Caption updated!')));
     } catch (e) {
       if (!mounted) return;
       // ignore: use_build_context_synchronously
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unable to update caption: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to update caption: $e')));
     }
     controller.dispose();
   }
@@ -256,14 +278,14 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
       if (!mounted) return;
       await _loadContent();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Photo deleted!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Photo deleted!')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unable to delete photo: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to delete photo: $e')));
     }
   }
 
@@ -318,16 +340,16 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
         await _loadContent();
         if (!mounted) return;
         // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('News deleted!')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('News deleted!')));
       }
     } catch (e) {
       if (mounted) {
         // ignore: use_build_context_synchronously
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unable to delete news: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Unable to delete news: $e')));
       }
     }
   }
@@ -393,77 +415,79 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 48,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Error Loading Content',
-                          style: GoogleFonts.poppins(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _error ?? 'Unknown error',
-                          textAlign: TextAlign.center,
-                          style: GoogleFonts.poppins(
-                            fontSize: 12,
-                            color: AppColors.secondaryText,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _loadContent,
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : Column(
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Tabs
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Row(
-                        children: [
-                          _TabChip(
-                            label: '📸 Gallery',
-                            isSelected: _selectedTab == 0,
-                            onTap: () => setState(() => _selectedTab = 0),
-                          ),
-                          const SizedBox(width: 8),
-                          _TabChip(
-                            label: '📰 News',
-                            isSelected: _selectedTab == 1,
-                            onTap: () => setState(() => _selectedTab = 1),
-                          ),
-                        ],
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Error Loading Content',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Divider(height: 1),
-                    // Content
-                    Expanded(
-                      child: _selectedTab == 0
-                          ? _buildGallerySection()
-                          : _buildNewsSection(),
+                    const SizedBox(height: 8),
+                    Text(
+                      _error ?? 'Unknown error',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _loadContent,
+                      child: const Text('Retry'),
                     ),
                   ],
                 ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 2,
-        onItemSelected: (_) {},
-      ),
+              ),
+            )
+          : Column(
+              children: [
+                // Tabs
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: [
+                      _TabChip(
+                        label: '📸 Gallery',
+                        isSelected: _selectedTab == 0,
+                        onTap: () => setState(() => _selectedTab = 0),
+                      ),
+                      const SizedBox(width: 8),
+                      _TabChip(
+                        label: '📰 News',
+                        isSelected: _selectedTab == 1,
+                        onTap: () => setState(() => _selectedTab = 1),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                // Content
+                Expanded(
+                  child: _selectedTab == 0
+                      ? _buildGallerySection()
+                      : _buildNewsSection(),
+                ),
+              ],
+            ),
+      bottomNavigationBar: widget.studentView
+          ? const AppBottomNavigation()
+          : AdminBottomNavigationBar(currentIndex: 2, onItemSelected: (_) {}),
     );
   }
 
@@ -503,19 +527,20 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
                 ),
               ),
               const SizedBox(height: 32),
-              if (!widget.isViewOnly) ElevatedButton.icon(
-                onPressed: _uploading ? null : _uploadPhotos,
-                icon: const Icon(Icons.add),
-                label: Text(
-                  _uploading ? 'Uploading...' : '+ Add Photos',
-                  style: GoogleFonts.poppins(),
+              if (!widget.isViewOnly)
+                ElevatedButton.icon(
+                  onPressed: _uploading ? null : _uploadPhotos,
+                  icon: const Icon(Icons.add),
+                  label: Text(
+                    _uploading ? 'Uploading...' : 'Add Photos',
+                    style: GoogleFonts.poppins(),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    backgroundColor: AppColors.blueButton,
+                    foregroundColor: Colors.white,
+                  ),
                 ),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  backgroundColor: AppColors.blueButton,
-                  foregroundColor: Colors.white,
-                ),
-              ),
             ],
           ),
         ),
@@ -534,33 +559,34 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
               crossAxisSpacing: 12,
             ),
             itemCount: _photos.length,
-            itemBuilder: (context, index) =>
-                _PhotoGridItem(
-                  photo: _photos[index],
-                  onViewTap: () => _showPhotoPreview(_photos[index]),
-                  onEditTap: () => _editPhotoCaption(_photos[index]),
-                  onDeleteTap: () => _deletePhoto(_photos[index]),
-                  isViewOnly: widget.isViewOnly,
-                ),
+            itemBuilder: (context, index) => _PhotoGridItem(
+              photo: _photos[index],
+              onViewTap: () => _showPhotoPreview(_photos[index]),
+              onEditTap: () => _editPhotoCaption(_photos[index]),
+              onDeleteTap: () => _deletePhoto(_photos[index]),
+              isViewOnly: widget.isViewOnly,
+            ),
           ),
         ),
         Container(
           padding: const EdgeInsets.all(16),
           color: Colors.grey[50],
-          child: widget.isViewOnly ? const SizedBox.shrink() : ElevatedButton.icon(
-            onPressed: _uploading ? null : _uploadPhotos,
-            icon: const Icon(Icons.add),
-            label: Text(
-              _uploading ? 'Uploading...' : '+ Add Photos',
-              style: GoogleFonts.poppins(),
-            ),
-            style: ElevatedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              backgroundColor: AppColors.blueButton,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(0),
-            ),
-          ),
+          child: widget.isViewOnly
+              ? const SizedBox.shrink()
+              : ElevatedButton.icon(
+                  onPressed: _uploading ? null : _uploadPhotos,
+                  icon: const Icon(Icons.add),
+                  label: Text(
+                    _uploading ? 'Uploading...' : 'Add Photos',
+                    style: GoogleFonts.poppins(),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    backgroundColor: AppColors.blueButton,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(0),
+                  ),
+                ),
         ),
       ],
     );
@@ -585,7 +611,10 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
                       borderRadius: BorderRadius.circular(8),
                       borderSide: const BorderSide(color: AppColors.divider),
                     ),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                 ),
               ),
@@ -662,19 +691,20 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
                           ),
                         ),
                         const SizedBox(height: 32),
-                        if (!widget.isViewOnly) ElevatedButton.icon(
-                          onPressed: _showAddNewsDialog,
-                          icon: const Icon(Icons.add),
-                          label: Text(
-                            '+ Add News',
-                            style: GoogleFonts.poppins(),
+                        if (!widget.isViewOnly)
+                          ElevatedButton.icon(
+                            onPressed: _showAddNewsDialog,
+                            icon: const Icon(Icons.add),
+                            label: Text(
+                              '+ Add News',
+                              style: GoogleFonts.poppins(),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              backgroundColor: AppColors.blueButton,
+                              foregroundColor: Colors.white,
+                            ),
                           ),
-                          style: ElevatedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            backgroundColor: AppColors.blueButton,
-                            foregroundColor: Colors.white,
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -682,15 +712,12 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
               : ListView.builder(
                   padding: const EdgeInsets.all(12),
                   itemCount: _filteredNews.length,
-                  itemBuilder: (context, index) =>
-                      _NewsCard(
-                        news: _filteredNews[index],
-                        onEditTap: () =>
-                            _showEditNewsDialog(_filteredNews[index]),
-                        onDeleteTap: () =>
-                            _deleteNews(_filteredNews[index]),
-                        isViewOnly: widget.isViewOnly,
-                      ),
+                  itemBuilder: (context, index) => _NewsCard(
+                    news: _filteredNews[index],
+                    onEditTap: () => _showEditNewsDialog(_filteredNews[index]),
+                    onDeleteTap: () => _deleteNews(_filteredNews[index]),
+                    isViewOnly: widget.isViewOnly,
+                  ),
                 ),
         ),
         // Add News Button
@@ -701,10 +728,7 @@ class _ClassNewsPageState extends State<ClassNewsPage> {
             child: ElevatedButton.icon(
               onPressed: _showAddNewsDialog,
               icon: const Icon(Icons.add),
-              label: Text(
-                '+ Add News',
-                style: GoogleFonts.poppins(),
-              ),
+              label: Text('+ Add News', style: GoogleFonts.poppins()),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 backgroundColor: AppColors.blueButton,
@@ -853,121 +877,133 @@ class _PhotoGridItem extends StatelessWidget {
           ),
           child: Stack(
             children: [
-            // Image
-            CachedNetworkImage(
-              imageUrl: photo.imageUrl,
-              fit: BoxFit.cover,
-              placeholder: (context, url) => Container(
-                color: Colors.grey[200],
-                child: const Center(
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-              errorWidget: (context, url, error) => Container(
-                color: Colors.grey[200],
-                child: const Icon(Icons.image_not_supported, size: 32),
-              ),
-            ),
-            // Overlay
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.6),
-                  ],
-                ),
-              ),
-            ),
-            // Info and Actions
-            if (!isViewOnly) Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (photo.caption.isNotEmpty)
-                      Text(
-                        photo.caption,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          fontSize: 10,
-                          color: Colors.white,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    if (photo.uploadedAt != null)
-                      Text(
-                        DateFormat('MMM dd, yyyy').format(photo.uploadedAt!),
-                        style: GoogleFonts.poppins(
-                          fontSize: 9,
-                          color: Colors.white70,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            // Action Buttons
-            Positioned(
-              top: 4,
-              right: 4,
-              child: PopupMenuButton<String>(
-                onSelected: (value) {
-                  switch (value) {
-                    case 'view':
-                      onViewTap();
-                      break;
-                    case 'edit':
-                      onEditTap();
-                      break;
-                    case 'delete':
-                      onDeleteTap();
-                      break;
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'view',
-                    child: Text('View', style: GoogleFonts.poppins(fontSize: 11)),
+              // Image
+              CachedNetworkImage(
+                imageUrl: photo.imageUrl,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  color: Colors.grey[200],
+                  child: const Center(
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Text('Edit Caption', style: GoogleFonts.poppins(fontSize: 11)),
+                ),
+                errorWidget: (context, url, error) => Container(
+                  color: Colors.grey[200],
+                  child: const Icon(Icons.image_not_supported, size: 32),
+                ),
+              ),
+              // Overlay
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.6),
+                    ],
                   ),
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Text(
-                      'Delete',
-                      style: GoogleFonts.poppins(fontSize: 11, color: Colors.red),
+                ),
+              ),
+              // Info and Actions
+              if (!isViewOnly)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (photo.caption.isNotEmpty)
+                          Text(
+                            photo.caption,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        if (photo.uploadedAt != null)
+                          Text(
+                            DateFormat(
+                              'MMM dd, yyyy',
+                            ).format(photo.uploadedAt!),
+                            style: GoogleFonts.poppins(
+                              fontSize: 9,
+                              color: Colors.white70,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
-                ],
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.4),
-                    shape: BoxShape.circle,
-                  ),
-                  padding: const EdgeInsets.all(4),
-                  child: const Icon(
-                    Icons.more_vert,
-                    size: 16,
-                    color: Colors.white,
+                ),
+              // Action Buttons
+              Positioned(
+                top: 4,
+                right: 4,
+                child: PopupMenuButton<String>(
+                  onSelected: (value) {
+                    switch (value) {
+                      case 'view':
+                        onViewTap();
+                        break;
+                      case 'edit':
+                        onEditTap();
+                        break;
+                      case 'delete':
+                        onDeleteTap();
+                        break;
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'view',
+                      child: Text(
+                        'View',
+                        style: GoogleFonts.poppins(fontSize: 11),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Text(
+                        'Edit Caption',
+                        style: GoogleFonts.poppins(fontSize: 11),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(
+                        'Delete',
+                        style: GoogleFonts.poppins(
+                          fontSize: 11,
+                          color: Colors.red,
+                        ),
+                      ),
+                    ),
+                  ],
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.4),
+                      shape: BoxShape.circle,
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    child: const Icon(
+                      Icons.more_vert,
+                      size: 16,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
     );
   }
 }
@@ -1055,30 +1091,37 @@ class _NewsCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                if (!isViewOnly) Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton.icon(
-                      onPressed: onEditTap,
-                      icon: const Icon(Icons.edit, size: 16),
-                      label: Text('Edit', style: GoogleFonts.poppins(fontSize: 11)),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        foregroundColor: AppColors.blueButton,
+                if (!isViewOnly)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        onPressed: onEditTap,
+                        icon: const Icon(Icons.edit, size: 16),
+                        label: Text(
+                          'Edit',
+                          style: GoogleFonts.poppins(fontSize: 11),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          foregroundColor: AppColors.blueButton,
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    TextButton.icon(
-                      onPressed: onDeleteTap,
-                      icon: const Icon(Icons.delete, size: 16),
-                      label: Text('Delete', style: GoogleFonts.poppins(fontSize: 11)),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        foregroundColor: Colors.red,
+                      const SizedBox(width: 4),
+                      TextButton.icon(
+                        onPressed: onDeleteTap,
+                        icon: const Icon(Icons.delete, size: 16),
+                        label: Text(
+                          'Delete',
+                          style: GoogleFonts.poppins(fontSize: 11),
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          foregroundColor: Colors.red,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -1129,15 +1172,15 @@ class _AddNewsDialogState extends State<_AddNewsDialog> {
       final url = await widget.service.uploadNewsImage(file.name, bytes);
       if (mounted) {
         setState(() => _imageUrl = url);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Image uploaded!')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Image uploaded!')));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unable to upload image: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Unable to upload image: $e')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1161,9 +1204,9 @@ class _AddNewsDialogState extends State<_AddNewsDialog> {
     final description = _descriptionController.text.trim();
 
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a title')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please enter a title')));
       return;
     }
 
@@ -1189,14 +1232,14 @@ class _AddNewsDialogState extends State<_AddNewsDialog> {
       Navigator.pop(context);
       await widget.onSave();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('News published!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('News published!')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unable to publish: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to publish: $e')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1302,8 +1345,11 @@ class _EditNewsDialogState extends State<_EditNewsDialog> {
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.news.title);
-    _descriptionController = TextEditingController(text: widget.news.description);
-    _publishDate = widget.news.publishedAt ?? widget.news.createdAt ?? DateTime.now();
+    _descriptionController = TextEditingController(
+      text: widget.news.description,
+    );
+    _publishDate =
+        widget.news.publishedAt ?? widget.news.createdAt ?? DateTime.now();
     _imageUrl = widget.news.imageUrl;
   }
 
@@ -1326,15 +1372,15 @@ class _EditNewsDialogState extends State<_EditNewsDialog> {
       final url = await widget.service.uploadNewsImage(file.name, bytes);
       if (mounted) {
         setState(() => _imageUrl = url);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Image uploaded!')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Image uploaded!')));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Unable to upload image: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Unable to upload image: $e')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1358,9 +1404,9 @@ class _EditNewsDialogState extends State<_EditNewsDialog> {
     final description = _descriptionController.text.trim();
 
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a title')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please enter a title')));
       return;
     }
 
@@ -1380,14 +1426,14 @@ class _EditNewsDialogState extends State<_EditNewsDialog> {
       Navigator.pop(context);
       await widget.onSave();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('News updated!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('News updated!')));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Unable to save: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Unable to save: $e')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -1,7 +1,12 @@
 class ApiConfig {
   ApiConfig._();
 
-  static const baseUrl = 'https://school-backend-staging.onrender.com';
+  static const _configuredBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'https://school-backend-staging.onrender.com',
+  );
+
+  static String get baseUrl => _configuredBaseUrl;
 
   static String normalizeResourceUrl(String url) {
     final normalized = url.trim();

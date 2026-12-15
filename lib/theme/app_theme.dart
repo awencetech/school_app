@@ -3,7 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
 
-/// Material 3 theme configuration for MMHS.
+/// Material 3 theme configuration for MMHSS.
 class AppTheme {
   AppTheme._();
 

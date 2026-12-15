@@ -14,6 +14,7 @@ import '../../theme/app_text_styles.dart';
 import '../../utils/slug_generator.dart';
 import '../../widgets/admin_bottom_nav.dart';
 import '../../widgets/dashboard_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 import '../../widgets/quick_access_app_bar.dart';
 
 enum _CalendarView { month, week, day }
@@ -25,6 +26,8 @@ class FutureEventCalendarPage extends StatefulWidget {
     required this.groupName,
     this.isEdit = false,
     this.isStaffView = false,
+    this.studentGroupOnly = false,
+    this.studentView = false,
     this.quickAccessTitle,
   });
 
@@ -32,6 +35,8 @@ class FutureEventCalendarPage extends StatefulWidget {
   final String groupName;
   final bool isEdit;
   final bool isStaffView;
+  final bool studentGroupOnly;
+  final bool studentView;
   final String? quickAccessTitle;
 
   @override
@@ -81,7 +86,10 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
       });
     }
     try {
-      final events = widget.isEdit
+      if (widget.studentGroupOnly && widget.groupId.trim().isEmpty) {
+        throw StateError('A student group is required to load events.');
+      }
+      final events = widget.isEdit || widget.studentGroupOnly
           ? (await _eventService.getEventsForGroup(
               widget.groupId,
             )).map(CalendarEvent.fromGroupEvent).toList()
@@ -203,7 +211,9 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
           ],
         ),
       ),
-      bottomNavigationBar: widget.isStaffView
+      bottomNavigationBar: widget.studentView
+          ? const AppBottomNavigation()
+          : widget.isStaffView
           ? ReusableBottomNavigationBar(
               currentIndex: _selectedBottomIndex,
               onItemSelected: (index) {

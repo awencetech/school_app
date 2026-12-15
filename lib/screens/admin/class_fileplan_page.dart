@@ -6,6 +6,7 @@ import '../../models/group.dart';
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 
 // ============================================================================
 // DATA MODELS
@@ -105,11 +106,13 @@ class ClassFileplanPage extends StatefulWidget {
     required this.group,
     this.isViewOnly = false,
     this.resourceService,
+    this.studentView = false,
   });
 
   final Group group;
   final bool isViewOnly;
   final SchoolResourceService? resourceService;
+  final bool studentView;
 
   @override
   State<ClassFileplanPage> createState() => _ClassFileplanPageState();
@@ -1126,10 +1129,9 @@ class _ClassFileplanPageState extends State<ClassFileplanPage> {
               backgroundColor: const Color(0xff2baac8),
               child: const Icon(Icons.add, size: 24),
             ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 2,
-        onItemSelected: (_) {},
-      ),
+      bottomNavigationBar: widget.studentView
+          ? const AppBottomNavigation()
+          : AdminBottomNavigationBar(currentIndex: 2, onItemSelected: (_) {}),
     );
   }
 

@@ -17,6 +17,7 @@ class StudentInfoScreen extends StatefulWidget {
 class _StudentInfoScreenState extends State<StudentInfoScreen> {
   StudentRecord? _student;
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -29,12 +30,27 @@ class _StudentInfoScreenState extends State<StudentInfoScreen> {
       final appState = context.read<AppState>();
       await appState.initialization;
       final token = appState.currentAuthToken?.trim() ?? '';
-      if (token.isEmpty) return;
+      if (!appState.isLoggedIn ||
+          appState.currentUserRole?.trim().toLowerCase() != 'student' ||
+          token.isEmpty) {
+        throw StateError(
+          'Sign in with a student account to load your profile.',
+        );
+      }
 
       final student = await StudentService().getCurrentProfile(token: token);
-      if (mounted) setState(() => _student = student);
+      if (mounted) {
+        setState(() {
+          _student = student;
+          _error = null;
+        });
+      }
     } catch (error) {
-      debugPrint('Unable to load the authenticated student profile: $error');
+      if (mounted) {
+        setState(
+          () => _error = error.toString().replaceFirst('Bad state: ', ''),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -51,9 +67,10 @@ class _StudentInfoScreenState extends State<StudentInfoScreen> {
             (label: 'Admission number', value: student.admissionNumber),
             (
               label: 'Class',
-              value: [student.className, student.section]
-                  .where((part) => part.trim().isNotEmpty)
-                  .join(' - '),
+              value: [
+                student.className,
+                student.section,
+              ].where((part) => part.trim().isNotEmpty).join(' - '),
             ),
             (label: 'Parent name', value: student.parentName),
             (label: 'Mobile number', value: student.mobileNumber),
@@ -73,8 +90,30 @@ class _StudentInfoScreenState extends State<StudentInfoScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : student == null
-          ? const Center(
-              child: Text('Student information is currently unavailable.'),
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.person_off_outlined, size: 36),
+                    const SizedBox(height: 12),
+                    Text(
+                      _error ?? 'Student information is currently unavailable.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() => _loading = true);
+                        _loadStudent();
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
             )
           : ListView(
               padding: const EdgeInsets.all(16),

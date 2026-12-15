@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../models/staff_info.dart';
 import '../../routes/app_routes.dart';
+import '../staff/staff_info_page.dart';
+import '../staff/staff_resources_page.dart';
 import '../../services/staff_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
@@ -197,9 +199,11 @@ class _StaffDetailsPageState extends State<StaffDetailsPage> {
                     icon: Icons.info,
                     label: 'Staff Info',
                     color: const Color(0xFF22C8C8),
-                    onTap: () => Navigator.of(context).pushNamed(
-                      AppRoutes.staffInfo,
-                      arguments: staff,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const StaffInfoPage(),
+                        settings: RouteSettings(arguments: staff),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 28),
@@ -207,7 +211,11 @@ class _StaffDetailsPageState extends State<StaffDetailsPage> {
                     icon: Icons.folder,
                     label: 'Staff Resources',
                     color: const Color(0xFF8D6E63),
-                    onTap: () => Navigator.of(context).pushNamed(AppRoutes.staffResources),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const StaffResourcesPage(),
+                      ),
+                    ),
                   ),
                 ],
               ),

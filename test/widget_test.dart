@@ -1194,7 +1194,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('Student information is currently unavailable.'),
+        find.text('Sign in with a student account to load your profile.'),
         findsOneWidget,
       );
       expect(find.text('Student ID'), findsNothing);

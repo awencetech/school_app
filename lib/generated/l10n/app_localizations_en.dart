@@ -268,4 +268,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get schoolNameValue => 'MMHSS';
+
+  @override
+  String get staySignedIn => 'Stay signed in';
+
+  @override
+  String get retryStudentProfile => 'Retry student profile';
+
+  @override
+  String get retryAttendance => 'Retry attendance';
+
+  @override
+  String get retryStudentDiary => 'Retry student diary';
+
+  @override
+  String get retryPtmStatus => 'Retry PTM status';
+
+  @override
+  String get retryStudentResources => 'Retry student resources';
+
+  @override
+  String get studentProfileUnavailable =>
+      'Student information is currently unavailable.';
+
+  @override
+  String get noAttendanceRecordsAvailable =>
+      'No attendance records are available.';
+
+  @override
+  String get noDiaryEntriesAvailable => 'No diary entries are available.';
+
+  @override
+  String get noPtmMeetingsAvailable => 'No PTM meetings are available.';
+
+  @override
+  String get noPublishedResourcesAvailable =>
+      'No published resources are available.';
+
+  @override
+  String get studentExamResultsUnavailable =>
+      'Exam results are not available for student accounts in this app yet.';
+
+  @override
+  String get studentAchievementsUnavailable =>
+      'Student-specific achievements are not available in this app yet.';
+
+  @override
+  String get studentFeesUnavailable =>
+      'Fee details are not available for student accounts in this app yet.';
+
+  @override
+  String get studentUniformUnavailable =>
+      'Uniform information and ordering are not available for student accounts yet.';
+
+  @override
+  String get studentMedicalUnavailable =>
+      'Student medical information is not available through this app.';
+
+  @override
+  String get studentMoreOptionUnavailable =>
+      'This feature is not currently available for student accounts.';
+
+  @override
+  String get studentGroupContextUnavailable =>
+      'Your assigned class could not be loaded. Group-specific features are unavailable until your class is available.';
 }

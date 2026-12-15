@@ -689,7 +689,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                                       GestureDetector(
                                         onTap: () =>
                                             Navigator.of(context).pushNamed(
-                                              AppRoutes.studentMoreOptions,
+                                              AppRoutes.teacherGroupClassMenu,
                                             ),
                                         child: const _ClassAction(
                                           icon: Icons.more_horiz,

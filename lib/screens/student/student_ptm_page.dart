@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../generated/l10n/app_localizations.dart';
 import '../../models/student_ptm.dart';
 import '../../routes/app_routes.dart';
 import '../../services/class_service.dart';
@@ -16,18 +17,20 @@ class StudentPtmPage extends StatefulWidget {
     this.headerTitle = 'MMHS',
     this.quickAccessTitle,
     this.staffMode = false,
+    this.ptmService,
   });
 
   final String headerTitle;
   final String? quickAccessTitle;
   final bool staffMode;
+  final StudentPtmService? ptmService;
 
   @override
   State<StudentPtmPage> createState() => _StudentPtmPageState();
 }
 
 class _StudentPtmPageState extends State<StudentPtmPage> {
-  final _service = StudentPtmService();
+  late final StudentPtmService _service;
   final _titleController = TextEditingController();
   final _messageController = TextEditingController();
   final _venueController = TextEditingController();
@@ -46,6 +49,7 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
   @override
   void initState() {
     super.initState();
+    _service = widget.ptmService ?? StudentPtmService();
     _load();
   }
 
@@ -95,7 +99,9 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
       final section = student.section.trim();
       if (className.isEmpty || section.isEmpty) continue;
       final option = _ClassOption(className, section);
-      if (!options.any((item) => item.value == option.value)) options.add(option);
+      if (!options.any((item) => item.value == option.value)) {
+        options.add(option);
+      }
     }
     options.sort((a, b) => a.value.compareTo(b.value));
     return options;
@@ -130,9 +136,16 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
     final title = _titleController.text.trim();
     final message = _messageController.text.trim();
     final venue = _venueController.text.trim();
-    if (title.isEmpty || message.isEmpty || _selectedClass == null ||
-        _selectedDate == null || _selectedTime == null || venue.isEmpty) {
-      setState(() => _error = 'Title, message, class, date, time, and venue are required.');
+    if (title.isEmpty ||
+        message.isEmpty ||
+        _selectedClass == null ||
+        _selectedDate == null ||
+        _selectedTime == null ||
+        venue.isEmpty) {
+      setState(
+        () => _error =
+            'Title, message, class, date, time, and venue are required.',
+      );
       return;
     }
     setState(() {
@@ -147,7 +160,8 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
         message: message,
         className: _selectedClass!.className,
         section: _selectedClass!.section,
-        date: '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+        date:
+            '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
         time: time.format(context),
         venue: venue,
         instructions: _instructionsController.text.trim(),
@@ -165,10 +179,16 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
       });
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('PTM published successfully')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('PTM published successfully')),
+        );
       }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+      if (mounted) {
+        setState(
+          () => _error = error.toString().replaceFirst('Exception: ', ''),
+        );
+      }
     } finally {
       if (mounted) setState(() => _publishing = false);
     }
@@ -176,6 +196,7 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: widget.quickAccessTitle != null
@@ -187,10 +208,17 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
               automaticallyImplyLeading: false,
               leading: IconButton(
                 onPressed: () => navigateBack(context),
-                icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
               centerTitle: true,
-              title: Text(widget.headerTitle, style: const TextStyle(color: Colors.white, fontSize: 14)),
+              title: Text(
+                widget.headerTitle,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+              ),
             ),
       body: _loading
           ? const Center(child: Text('Loading PTM...'))
@@ -199,9 +227,23 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Text(widget.staffMode ? 'PTM' : 'PTM List', style: const TextStyle(fontSize: 16, color: Color(0xff1d3557), fontWeight: FontWeight.w600)),
+                  Text(
+                    widget.staffMode ? 'PTM' : 'PTM List',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: Color(0xff1d3557),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  if (_error != null) _ErrorBanner(message: _error!),
+                  if (_error != null)
+                    _ErrorBanner(
+                      message: _error!,
+                      onRetry: _load,
+                      retryLabel: widget.staffMode
+                          ? 'Retry'
+                          : l10n?.retryPtmStatus ?? 'Retry PTM status',
+                    ),
                   if (widget.staffMode) ...[
                     SizedBox(
                       width: double.infinity,
@@ -232,10 +274,28 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
                       _buildForm(),
                     ],
                     const SizedBox(height: 14),
-                    const Text('Published PTMs', style: TextStyle(fontSize: 13, color: Color(0xff1d3557), fontWeight: FontWeight.w600)),
+                    const Text(
+                      'Published PTMs',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xff1d3557),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                   if (_ptms.isEmpty && _error == null)
-                    const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No PTM available', style: TextStyle(color: Colors.grey)))),
+                    Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: Text(
+                          widget.staffMode
+                              ? 'No PTM meetings are available.'
+                              : l10n?.noPtmMeetingsAvailable ??
+                                    'No PTM meetings are available.',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                    ),
                   ..._ptms.map((ptm) => _PtmCard(ptm: ptm)),
                 ],
               ),
@@ -252,31 +312,82 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
         DropdownButtonFormField<_ClassOption>(
           initialValue: _selectedClass,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Class / Section', border: OutlineInputBorder()),
-          items: _classOptions.map((item) => DropdownMenuItem(value: item, child: Text(item.value))).toList(),
+          decoration: const InputDecoration(
+            labelText: 'Class / Section',
+            border: OutlineInputBorder(),
+          ),
+          items: _classOptions
+              .map(
+                (item) =>
+                    DropdownMenuItem(value: item, child: Text(item.value)),
+              )
+              .toList(),
           onChanged: (value) => setState(() => _selectedClass = value),
         ),
         const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today, size: 16), label: Text(_selectedDate == null ? 'Select Date' : _formatDate(_selectedDate!)))),
-          const SizedBox(width: 8),
-          Expanded(child: OutlinedButton.icon(onPressed: _pickTime, icon: const Icon(Icons.schedule, size: 16), label: Text(_selectedTime?.format(context) ?? 'Select Time'))),
-        ]),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _pickDate,
+                icon: const Icon(Icons.calendar_today, size: 16),
+                label: Text(
+                  _selectedDate == null
+                      ? 'Select Date'
+                      : _formatDate(_selectedDate!),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _pickTime,
+                icon: const Icon(Icons.schedule, size: 16),
+                label: Text(_selectedTime?.format(context) ?? 'Select Time'),
+              ),
+            ),
+          ],
+        ),
         const SizedBox(height: 8),
         _field(_venueController, 'Venue'),
         _field(_instructionsController, 'Additional Instructions', maxLines: 2),
-        Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: _pickImage, icon: const Icon(Icons.upload_file, size: 16), label: Text(_selectedImage?.name ?? 'Upload Image / Notice'))),
-        SizedBox(width: double.infinity, child: ElevatedButton(onPressed: _publishing ? null : _publish, child: Text(_publishing ? 'Publishing...' : 'Publish PTM'))),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: _pickImage,
+            icon: const Icon(Icons.upload_file, size: 16),
+            label: Text(_selectedImage?.name ?? 'Upload Image / Notice'),
+          ),
+        ),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: _publishing ? null : _publish,
+            child: Text(_publishing ? 'Publishing...' : 'Publish PTM'),
+          ),
+        ),
       ],
     );
   }
 
-  Widget _field(TextEditingController controller, String label, {int maxLines = 1}) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: TextFormField(controller: controller, maxLines: maxLines, decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())),
-      );
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    int maxLines = 1,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: TextFormField(
+      controller: controller,
+      maxLines: maxLines,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+    ),
+  );
 
-  String _formatDate(DateTime date) => '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  String _formatDate(DateTime date) =>
+      '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
 }
 
 class _ClassOption {
@@ -287,16 +398,33 @@ class _ClassOption {
 }
 
 class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
+  const _ErrorBanner({
+    required this.message,
+    required this.onRetry,
+    this.retryLabel = 'Retry',
+  });
+
   final String message;
+  final VoidCallback onRetry;
+  final String retryLabel;
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.symmetric(vertical: 8),
-        padding: const EdgeInsets.all(10),
-        color: const Color(0xffffeeee),
-        child: Text(message, style: const TextStyle(color: Colors.red, fontSize: 12)),
-      );
+    margin: const EdgeInsets.symmetric(vertical: 8),
+    padding: const EdgeInsets.all(10),
+    color: const Color(0xffffeeee),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(message, style: const TextStyle(color: Colors.red, fontSize: 12)),
+        TextButton.icon(
+          onPressed: onRetry,
+          icon: const Icon(Icons.refresh, size: 16),
+          label: Text(retryLabel),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PtmCard extends StatelessWidget {
@@ -305,26 +433,55 @@ class _PtmCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        margin: const EdgeInsets.only(top: 8),
-        child: InkWell(
-          onTap: () => showModalBottomSheet<void>(
-            context: context,
-            isScrollControlled: true,
-            builder: (_) => _PtmDetails(ptm: ptm),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(ptm.title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-              const SizedBox(height: 5),
-              Text('Class: ${ptm.classSection}\nDate: ${ptm.date}\nTime: ${ptm.time}\nVenue: ${ptm.venue}', style: const TextStyle(fontSize: 12, height: 1.4)),
-              const SizedBox(height: 5),
-              Text(ptm.message, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
-              const Align(alignment: Alignment.centerRight, child: Text('View Details', style: TextStyle(color: Color(0xff34395f), fontWeight: FontWeight.w600, fontSize: 12))),
-            ]),
-          ),
+    margin: const EdgeInsets.only(top: 8),
+    child: InkWell(
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => _PtmDetails(ptm: ptm),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              ptm.title,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              'Class: ${ptm.classSection}\nDate: ${ptm.date}\nTime: ${ptm.time}\nVenue: ${ptm.venue}',
+              style: const TextStyle(fontSize: 12, height: 1.4),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              'Status: ${ptm.status}',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              ptm.message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12),
+            ),
+            const Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                'View Details',
+                style: TextStyle(
+                  color: Color(0xff34395f),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _PtmDetails extends StatelessWidget {
@@ -333,20 +490,49 @@ class _PtmDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        child: SizedBox(
-          width: double.infinity,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(ptm.title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+    child: SizedBox(
+      width: double.infinity,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    ptm.title,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
             const SizedBox(height: 10),
             Text(ptm.message),
             const SizedBox(height: 10),
-            Text('Class: ${ptm.classSection}\nDate: ${ptm.date}\nTime: ${ptm.time}\nVenue: ${ptm.venue}'),
-            if (ptm.instructions.isNotEmpty) ...[const SizedBox(height: 10), Text('Instructions: ${ptm.instructions}')],
-            if (ptm.imageUrl.isNotEmpty) ...[const SizedBox(height: 12), Image.network(ptm.imageUrl, errorBuilder: (_, _, _) => const SizedBox.shrink())],
-          ]),
-          ),
+            Text(
+              'Class: ${ptm.classSection}\nDate: ${ptm.date}\nTime: ${ptm.time}\nVenue: ${ptm.venue}',
+            ),
+            const SizedBox(height: 8),
+            Text('Status: ${ptm.status}'),
+            if (ptm.instructions.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text('Instructions: ${ptm.instructions}'),
+            ],
+            if (ptm.imageUrl.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Image.network(
+                ptm.imageUrl,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ],
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }

@@ -269,4 +269,69 @@ class AppLocalizationsTa extends AppLocalizations {
 
   @override
   String get schoolNameValue => 'MMHSS';
+
+  @override
+  String get staySignedIn => 'உள்நுழைந்தே இருங்கள்';
+
+  @override
+  String get retryStudentProfile => 'மாணவர் சுயவிவரத்தை மீண்டும் ஏற்றவும்';
+
+  @override
+  String get retryAttendance => 'வருகையை மீண்டும் ஏற்றவும்';
+
+  @override
+  String get retryStudentDiary => 'மாணவர் நாட்குறிப்பை மீண்டும் ஏற்றவும்';
+
+  @override
+  String get retryPtmStatus => 'PTM நிலையை மீண்டும் ஏற்றவும்';
+
+  @override
+  String get retryStudentResources => 'மாணவர் வளங்களை மீண்டும் ஏற்றவும்';
+
+  @override
+  String get studentProfileUnavailable => 'மாணவர் தகவல் தற்போது கிடைக்கவில்லை.';
+
+  @override
+  String get noAttendanceRecordsAvailable =>
+      'வருகைப் பதிவுகள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get noDiaryEntriesAvailable =>
+      'நாட்குறிப்பு பதிவுகள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get noPtmMeetingsAvailable =>
+      'PTM சந்திப்புகள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get noPublishedResourcesAvailable =>
+      'வெளியிடப்பட்ட வளங்கள் எதுவும் கிடைக்கவில்லை.';
+
+  @override
+  String get studentExamResultsUnavailable =>
+      'இந்த பயன்பாட்டில் மாணவர் கணக்குகளுக்கான தேர்வு முடிவுகள் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String get studentAchievementsUnavailable =>
+      'இந்த பயன்பாட்டில் மாணவருக்கான சாதனைகள் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String get studentFeesUnavailable =>
+      'இந்த பயன்பாட்டில் மாணவர் கணக்குகளுக்கான கட்டண விவரங்கள் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String get studentUniformUnavailable =>
+      'மாணவர் கணக்குகளுக்கான சீருடை தகவலும் ஆர்டர் வசதியும் இன்னும் கிடைக்கவில்லை.';
+
+  @override
+  String get studentMedicalUnavailable =>
+      'இந்த பயன்பாட்டின் மூலம் மாணவர் மருத்துவத் தகவல்கள் கிடைக்கவில்லை.';
+
+  @override
+  String get studentMoreOptionUnavailable =>
+      'இந்த அம்சம் தற்போது மாணவர் கணக்குகளுக்கு கிடைக்கவில்லை.';
+
+  @override
+  String get studentGroupContextUnavailable =>
+      'உங்களுக்கு ஒதுக்கப்பட்ட வகுப்பை ஏற்ற முடியவில்லை. வகுப்பு கிடைக்கும் வரை குழு சார்ந்த அம்சங்கள் கிடைக்காது.';
 }

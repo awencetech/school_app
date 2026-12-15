@@ -75,8 +75,14 @@ class AppBottomNavigation extends StatelessWidget {
         state?.setBottomNavIndex(index);
 
         final currentRoute = ModalRoute.of(context)?.settings.name;
-        if (currentRoute == AppRoutes.createAccount ||
-            currentRoute == AppRoutes.forgotPassword) {
+        final isAuthRoute =
+            currentRoute == AppRoutes.createAccount ||
+            currentRoute == AppRoutes.forgotPassword;
+        final isStudentRoute =
+            currentRoute != AppRoutes.main &&
+            AppState.normalizeSupportedRole(state?.currentUserRole) ==
+                'student';
+        if (isAuthRoute || isStudentRoute) {
           Navigator.of(
             context,
           ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);

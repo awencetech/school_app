@@ -603,6 +603,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'MMHSS'**
   String get schoolNameValue;
+
+  /// No description provided for @staySignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed in'**
+  String get staySignedIn;
+
+  /// No description provided for @retryStudentProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry student profile'**
+  String get retryStudentProfile;
+
+  /// No description provided for @retryAttendance.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry attendance'**
+  String get retryAttendance;
+
+  /// No description provided for @retryStudentDiary.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry student diary'**
+  String get retryStudentDiary;
+
+  /// No description provided for @retryPtmStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry PTM status'**
+  String get retryPtmStatus;
+
+  /// No description provided for @retryStudentResources.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry student resources'**
+  String get retryStudentResources;
+
+  /// No description provided for @studentProfileUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Student information is currently unavailable.'**
+  String get studentProfileUnavailable;
+
+  /// No description provided for @noAttendanceRecordsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No attendance records are available.'**
+  String get noAttendanceRecordsAvailable;
+
+  /// No description provided for @noDiaryEntriesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No diary entries are available.'**
+  String get noDiaryEntriesAvailable;
+
+  /// No description provided for @noPtmMeetingsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No PTM meetings are available.'**
+  String get noPtmMeetingsAvailable;
+
+  /// No description provided for @noPublishedResourcesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No published resources are available.'**
+  String get noPublishedResourcesAvailable;
+
+  /// No description provided for @studentExamResultsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Exam results are not available for student accounts in this app yet.'**
+  String get studentExamResultsUnavailable;
+
+  /// No description provided for @studentAchievementsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Student-specific achievements are not available in this app yet.'**
+  String get studentAchievementsUnavailable;
+
+  /// No description provided for @studentFeesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee details are not available for student accounts in this app yet.'**
+  String get studentFeesUnavailable;
+
+  /// No description provided for @studentUniformUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Uniform information and ordering are not available for student accounts yet.'**
+  String get studentUniformUnavailable;
+
+  /// No description provided for @studentMedicalUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Student medical information is not available through this app.'**
+  String get studentMedicalUnavailable;
+
+  /// No description provided for @studentMoreOptionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature is not currently available for student accounts.'**
+  String get studentMoreOptionUnavailable;
+
+  /// No description provided for @studentGroupContextUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your assigned class could not be loaded. Group-specific features are unavailable until your class is available.'**
+  String get studentGroupContextUnavailable;
 }
 
 class _AppLocalizationsDelegate

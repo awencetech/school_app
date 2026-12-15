@@ -10,11 +10,13 @@ class ReusableBottomNavigationBar extends StatelessWidget {
     required this.currentIndex,
     required this.onItemSelected,
     required this.items,
+    this.logoutCancelLabel,
   });
 
   final int currentIndex;
   final ValueChanged<int> onItemSelected;
   final List<BottomNavigationBarItem> items;
+  final String? logoutCancelLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +39,7 @@ class ReusableBottomNavigationBar extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: (index) async {
         if (index == 4) {
-          await confirmAndLogout(context);
+          await confirmAndLogout(context, cancelLabel: logoutCancelLabel);
           return;
         }
         onItemSelected(index);

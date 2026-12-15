@@ -8,16 +8,19 @@ import '../../models/lesson_plan.dart';
 import '../../services/lesson_plan_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 
 class ClassPlannerPage extends StatefulWidget {
   const ClassPlannerPage({
     super.key,
     required this.group,
     this.isViewOnly = false,
+    this.studentView = false,
   });
 
   final Group group;
   final bool isViewOnly;
+  final bool studentView;
 
   @override
   State<ClassPlannerPage> createState() => _ClassPlannerPageState();
@@ -142,8 +145,8 @@ class _ClassPlannerPageState extends State<ClassPlannerPage> {
   bool _isCurrentLesson(LessonPlan plan) {
     final now = DateTime.now();
     if (plan.date.year != now.year ||
-      plan.date.month != now.month ||
-      plan.date.day != now.day) {
+        plan.date.month != now.month ||
+        plan.date.day != now.day) {
       return false;
     }
     final minutes = now.hour * 60 + now.minute;
@@ -582,10 +585,9 @@ class _ClassPlannerPageState extends State<ClassPlannerPage> {
               onPressed: _openAddDialog,
               child: const Icon(Icons.add, color: Colors.white),
             ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 2,
-        onItemSelected: (_) {},
-      ),
+      bottomNavigationBar: widget.studentView
+          ? const AppBottomNavigation()
+          : AdminBottomNavigationBar(currentIndex: 2, onItemSelected: (_) {}),
     );
   }
 
@@ -680,7 +682,7 @@ class _ClassPlannerPageState extends State<ClassPlannerPage> {
                   onPressed: _openAddDialog,
                   icon: const Icon(Icons.add),
                   label: Text(
-                    '+ Add Lesson Plan',
+                    'Add Lesson Plan',
                     style: GoogleFonts.poppins(),
                   ),
                   style: ElevatedButton.styleFrom(

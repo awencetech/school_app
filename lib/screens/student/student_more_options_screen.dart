@@ -1,13 +1,232 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
 
+import '../../generated/l10n/app_localizations.dart';
+import '../../models/group.dart';
 import '../../routes/app_routes.dart';
+import '../../services/app_state.dart';
+import '../../services/group_service.dart';
+import '../../services/student_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/navigation/app_bottom_navigation.dart';
 
-/// More options screen for the classes/groups section.
-class StudentMoreOptionsScreen extends StatelessWidget {
-  const StudentMoreOptionsScreen({super.key});
+const _moreOptions = <_MoreOption>[
+  _MoreOption(
+    icon: Icons.info,
+    label: 'Group Info',
+    color: Color(0xFF2563EB),
+    route: AppRoutes.studentMoreOptionsGroupInfo,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.calendar_month,
+    label: 'Future Event Calendar',
+    color: Color(0xFFF59E0B),
+    route: AppRoutes.studentMoreOptionsFutureEvents,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.book,
+    label: 'HW Today in class',
+    color: Color(0xFFEF4444),
+    route: AppRoutes.studentMoreOptionsHomework,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.mail,
+    label: 'Group Messages',
+    color: Color(0xFF16A34A),
+    route: AppRoutes.studentMoreOptionsGroupMessages,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.edit,
+    label: 'Write Message',
+    color: Color(0xFF9333EA),
+    route: AppRoutes.studentDashboardWriteMessage,
+  ),
+  _MoreOption(
+    icon: Icons.people,
+    label: 'Class Demography',
+    color: Color(0xFF06B6D4),
+  ),
+  _MoreOption(
+    icon: Icons.library_books,
+    label: 'Class Resources',
+    color: Color(0xFF8B5CF6),
+    route: AppRoutes.studentMoreOptionsClassResources,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.photo_camera,
+    label: 'Photos News',
+    color: Color(0xFFEC4899),
+    route: AppRoutes.studentMoreOptionsPhotosNews,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.schedule,
+    label: 'Class TimeTable',
+    color: Color(0xFF3B82F6),
+    route: AppRoutes.studentMoreOptionsClassTimetable,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.today,
+    label: 'Class Planner',
+    color: Color(0xFF10B981),
+    route: AppRoutes.studentMoreOptionsClassPlanner,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.videocam,
+    label: 'Video Conf',
+    color: Color(0xFFDC2626),
+  ),
+  _MoreOption(
+    icon: Icons.description,
+    label: 'Class FilePlan',
+    color: Color(0xFF64748B),
+    route: AppRoutes.studentMoreOptionsClassFilePlan,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.assignment,
+    label: 'Online Assignment',
+    color: Color(0xFFF97316),
+    route: AppRoutes.studentMoreOptionsOnlineAssignment,
+    requiresGroup: true,
+  ),
+  _MoreOption(
+    icon: Icons.assessment,
+    label: 'Online Assessment',
+    color: Color(0xFF6366F1),
+  ),
+];
+
+class _MoreOption {
+  const _MoreOption({
+    required this.icon,
+    required this.label,
+    required this.color,
+    this.route,
+    this.requiresGroup = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final String? route;
+  final bool requiresGroup;
+}
+
+/// More options screen for the student's assigned class/group.
+class StudentMoreOptionsScreen extends StatefulWidget {
+  const StudentMoreOptionsScreen({
+    super.key,
+    this.profileService,
+    this.groupService,
+  });
+
+  final StudentService? profileService;
+  final GroupService? groupService;
+
+  @override
+  State<StudentMoreOptionsScreen> createState() =>
+      _StudentMoreOptionsScreenState();
+}
+
+class _StudentMoreOptionsScreenState extends State<StudentMoreOptionsScreen> {
+  late Future<Group?> _groupFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _groupFuture = _loadStudentGroup();
+  }
+
+  Future<Group?> _loadStudentGroup() async {
+    final appState = context.read<AppState>();
+    await appState.initialization;
+    final token = appState.currentAuthToken?.trim() ?? '';
+    if (!appState.isInitialized ||
+        !appState.isLoggedIn ||
+        AppState.normalizeSupportedRole(appState.currentUserRole) !=
+            'student' ||
+        token.isEmpty) {
+      throw StateError('Sign in with a student account to load your class.');
+    }
+
+    final profile = await (widget.profileService ?? StudentService())
+        .getCurrentProfile(token: token);
+    final groups = await (widget.groupService ?? GroupService()).getGroups(
+      refresh: true,
+    );
+    return _resolveStudentGroup(profile, groups);
+  }
+
+  Group? _resolveStudentGroup(StudentRecord profile, List<Group> groups) {
+    String normalize(String value) =>
+        value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+    final className = normalize(profile.className);
+    final section = normalize(profile.section);
+    final signatures = <String>{};
+    if (className.isNotEmpty && section.isNotEmpty) {
+      signatures.add('$className$section');
+      final classNumber = RegExp(
+        r'\d+',
+      ).allMatches(profile.className).map((match) => match.group(0)!).join();
+      if (classNumber.isNotEmpty) signatures.add('$classNumber$section');
+    }
+
+    final matches = groups.where((group) {
+      final candidates = [
+        group.name,
+        group.code,
+        group.description,
+        group.id,
+      ].map(normalize);
+      return candidates.any(
+        (candidate) =>
+            signatures.any((signature) => candidate.contains(signature)),
+      );
+    }).toList();
+    if (matches.length == 1) return matches.single;
+
+    final classGroups = groups
+        .where(
+          (group) =>
+              const {'main', 'class'}.contains(group.type.trim().toLowerCase()),
+        )
+        .toList();
+    return classGroups.length == 1 ? classGroups.single : null;
+  }
+
+  void _openOption(_MoreOption option, Group? group) {
+    final localizations = AppLocalizations.of(context);
+    final route = option.route;
+    if (route == null) {
+      _showUnavailable(
+        context,
+        option.label,
+        localizations.studentMoreOptionUnavailable,
+      );
+      return;
+    }
+    if (option.requiresGroup && group == null) {
+      _showUnavailable(
+        context,
+        option.label,
+        localizations.studentGroupContextUnavailable,
+      );
+      return;
+    }
+    Navigator.of(
+      context,
+    ).pushNamed(route, arguments: option.requiresGroup ? group : null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,105 +249,130 @@ class StudentMoreOptionsScreen extends StatelessWidget {
         ),
         centerTitle: true,
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Menu',
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF222222),
-                ),
+      body: FutureBuilder<Group?>(
+        future: _groupFuture,
+        builder: (context, snapshot) {
+          final group = snapshot.data;
+          final localizations = AppLocalizations.of(context);
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Menu',
+                    style: GoogleFonts.poppins(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: const Color(0xFF222222),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (group != null) ...[
+                    Text(
+                      group.name,
+                      style: GoogleFonts.poppins(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF222222),
+                      ),
+                    ),
+                    if (group.type.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      _groupDetail('Type', group.type),
+                    ],
+                    if (group.description.trim().isNotEmpty)
+                      _groupDetail('Description', group.description),
+                    if (group.status.trim().isNotEmpty)
+                      _groupDetail('Status', group.status),
+                    if (group.year.trim().isNotEmpty)
+                      _groupDetail('Year', group.year),
+                    const SizedBox(height: 14),
+                  ] else if (snapshot.connectionState ==
+                      ConnectionState.waiting) ...[
+                    const SizedBox(height: 10),
+                    const Center(child: CircularProgressIndicator()),
+                    const SizedBox(height: 14),
+                  ] else ...[
+                    Text(
+                      snapshot.hasError
+                          ? '${localizations.studentGroupContextUnavailable}\n${snapshot.error}'
+                          : localizations.studentGroupContextUnavailable,
+                      style: GoogleFonts.poppins(
+                        fontSize: 12,
+                        color: AppColors.secondaryText,
+                      ),
+                    ),
+                    if (snapshot.hasError)
+                      TextButton.icon(
+                        onPressed: () =>
+                            setState(() => _groupFuture = _loadStudentGroup()),
+                        icon: const Icon(Icons.refresh),
+                        label: Text(localizations.retry),
+                      ),
+                    const SizedBox(height: 14),
+                  ],
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.92,
+                        ),
+                    itemCount: _moreOptions.length,
+                    itemBuilder: (context, index) {
+                      final option = _moreOptions[index];
+                      return _MoreOptionTile(
+                        icon: option.icon,
+                        label: option.label,
+                        color: option.color,
+                        onTap: () => _openOption(option, group),
+                      );
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
-              Text(
-                '10 - C',
-                style: GoogleFonts.poppins(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF222222),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Type: Main',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF222222),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Description: Grade 10 C - 2026-27',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF222222),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Status: Active',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF222222),
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Year: 2026',
-                style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF222222),
-                ),
-              ),
-              const SizedBox(height: 14),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 0.92,
-                ),
-                itemCount: 14,
-                itemBuilder: (context, index) {
-                  final items = [
-                    const _MoreOptionTile(icon: Icons.info, label: 'Group Info', color: Color(0xFF2563EB)),
-                    const _MoreOptionTile(icon: Icons.calendar_month, label: 'Future Event Calendar', color: Color(0xFFF59E0B)),
-                    const _MoreOptionTile(icon: Icons.book, label: 'HW Today in class', color: Color(0xFFEF4444)),
-                    const _MoreOptionTile(icon: Icons.mail, label: 'Group Messages', color: Color(0xFF16A34A)),
-                    const _MoreOptionTile(icon: Icons.edit, label: 'Write Message', color: Color(0xFF9333EA)),
-                    const _MoreOptionTile(icon: Icons.people, label: 'Class Demography', color: Color(0xFF06B6D4)),
-                    const _MoreOptionTile(icon: Icons.library_books, label: 'Class Resources', color: Color(0xFF8B5CF6)),
-                    const _MoreOptionTile(icon: Icons.photo_camera, label: 'Photos News', color: Color(0xFFEC4899)),
-                    const _MoreOptionTile(icon: Icons.schedule, label: 'Class TimeTable', color: Color(0xFF3B82F6)),
-                    const _MoreOptionTile(icon: Icons.today, label: 'Class Planner', color: Color(0xFF10B981)),
-                    const _MoreOptionTile(icon: Icons.videocam, label: 'Video Conf', color: Color(0xFFDC2626)),
-                    const _MoreOptionTile(icon: Icons.description, label: 'Class FilePlan', color: Color(0xFF64748B)),
-                    const _MoreOptionTile(icon: Icons.assignment, label: 'Online Assignment', color: Color(0xFFF97316)),
-                    const _MoreOptionTile(icon: Icons.assessment, label: 'Online Assessment', color: Color(0xFF6366F1)),
-                  ];
-
-                  return items[index];
-                },
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
       bottomNavigationBar: const AppBottomNavigation(),
     );
   }
+
+  Widget _groupDetail(String label, String value) => Padding(
+    padding: const EdgeInsets.only(top: 2),
+    child: Text(
+      '$label: $value',
+      style: GoogleFonts.poppins(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        color: const Color(0xFF222222),
+      ),
+    ),
+  );
+}
+
+void _showUnavailable(BuildContext context, String label, String message) {
+  final localizations = AppLocalizations.of(context);
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(label),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: Text(localizations.ok),
+        ),
+      ],
+    ),
+  );
 }
 
 class _MoreOptionTile extends StatelessWidget {
@@ -136,44 +380,57 @@ class _MoreOptionTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.color,
+    required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final Color color;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 28,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3),
-          ),
-          child: Icon(
-            icon,
-            size: 16,
-            color: AppColors.white,
+    return Semantics(
+      label: label,
+      button: true,
+      onTap: onTap,
+      child: ExcludeSemantics(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Icon(icon, size: 16, color: AppColors.white),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.visible,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: const Color(0xFF222222),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.visible,
-          style: GoogleFonts.poppins(
-            fontSize: 10,
-            fontWeight: FontWeight.w500,
-            color: const Color(0xFF222222),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

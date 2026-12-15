@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import '../../models/group.dart';
 import '../../config/api_config.dart';
 import '../../models/staff_info.dart';
+import '../../services/class_service.dart';
 import '../../services/group_service.dart';
 import '../../services/group_state_service.dart';
 import '../../services/staff_service.dart';
@@ -153,25 +154,64 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
   }
 
   Future<void> _syncMembersToMongo() async {
+    final targetId =
+        widget.group.databaseId.isNotEmpty ? widget.group.databaseId : _groupId;
+    final groupType = _typeController.text.trim().isEmpty
+        ? 'Other'
+        : _typeController.text.trim();
+    final groupName = _nameController.text.trim();
+    final groupDesc = _descriptionController.text.trim().isEmpty
+        ? groupName
+        : _descriptionController.text.trim();
+    final groupStatus = _statusController.text.trim().isEmpty
+        ? 'Active'
+        : _statusController.text.trim();
+    final groupYear = _yearController.text.trim();
+
     try {
+      if (groupType.toLowerCase() == 'class') {
+        await ClassService().updateClass(
+          targetId,
+          name: groupName,
+          id: _idController.text.trim(),
+          type: groupType,
+          description: groupDesc,
+          status: groupStatus,
+          year: groupYear,
+        );
+        return;
+      }
       await _groupService.updateGroup(
-        widget.group.databaseId.isNotEmpty ? widget.group.databaseId : _groupId,
-        name: _nameController.text.trim(),
+        targetId,
+        name: groupName,
         id: _idController.text.trim(),
-        type: _typeController.text.trim().isEmpty
-            ? 'Other'
-            : _typeController.text.trim(),
-        description: _descriptionController.text.trim().isEmpty
-            ? _nameController.text.trim()
-            : _descriptionController.text.trim(),
-        status: _statusController.text.trim().isEmpty
-            ? 'Active'
-            : _statusController.text.trim(),
-        year: _yearController.text.trim(),
+        type: groupType,
+        description: groupDesc,
+        status: groupStatus,
+        year: groupYear,
         students: _students,
         teachers: _teachers,
       );
     } catch (error) {
+      if (error.toString().contains('404')) {
+        try {
+          await ClassService().updateClass(
+            targetId,
+            name: groupName,
+            id: _idController.text.trim(),
+            type: groupType,
+            description: groupDesc,
+            status: groupStatus,
+            year: groupYear,
+          );
+          return;
+        } catch (fallbackError) {
+          _showSnackBar(
+            'Saved locally, but MongoDB sync failed: $fallbackError',
+          );
+          return;
+        }
+      }
       _showSnackBar('Saved locally, but MongoDB sync failed: $error');
     }
   }
@@ -442,15 +482,17 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
                               });
                             },
                     ),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: subjectCtrl,
                       decoration: const InputDecoration(labelText: 'Subject'),
                     ),
+                    const SizedBox(height: 12),
                     TextField(
                       controller: roleCtrl,
                       decoration: const InputDecoration(labelText: 'Role'),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
                         Expanded(
@@ -594,9 +636,18 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
   }
 
   Future<String?> _resolvePickedFilePath(dynamic file) async {
-    // On web use our helper picker (FilePicker web sometimes returns a WebPlatformFile without usable bytes)
+    // On web, prefer readAsBytes() from the already-picked file before falling back to helper picker.
     if (kIsWeb) {
       try {
+        if (file is PlatformFile) {
+          final bytes = await file.readAsBytes();
+          if (bytes.isNotEmpty) {
+            final ext = (file.extension ?? 'png').toLowerCase();
+            final mime =
+                ext == 'jpg' || ext == 'jpeg' ? 'image/jpeg' : 'image/$ext';
+            return 'data:$mime;base64,${base64Encode(bytes)}';
+          }
+        }
         final data = await fp_helper.pickImageAsDataUri();
         return data;
       } catch (e) {
@@ -1003,7 +1054,7 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
       child: Stack(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
               color: AppColors.white,
               borderRadius: BorderRadius.circular(8),
@@ -1011,9 +1062,10 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 CircleAvatar(
-                  radius: 30,
+                  radius: 24,
                   backgroundImage: imageProvider,
                   child: imageProvider == null
                       ? const Icon(Icons.person, size: 28)
@@ -1194,7 +1246,7 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
                                           crossAxisCount: 3,
                                           mainAxisSpacing: 12,
                                           crossAxisSpacing: 12,
-                                          childAspectRatio: 0.9,
+                                          childAspectRatio: 0.72,
                                           children: _students
                                               .map((s) => _buildStudentCard(s))
                                               .toList(),
@@ -1254,7 +1306,7 @@ class _GroupInfoEditPageState extends State<GroupInfoEditPage> {
                                           crossAxisCount: 3,
                                           mainAxisSpacing: 12,
                                           crossAxisSpacing: 12,
-                                          childAspectRatio: 0.8,
+                                          childAspectRatio: 0.66,
                                           children: _teachers
                                               .map((t) => _buildTeacherCard(t))
                                               .toList(),

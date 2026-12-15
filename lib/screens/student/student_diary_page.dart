@@ -2,12 +2,16 @@
 
 import 'package:flutter/material.dart';
 
+import '../../generated/l10n/app_localizations.dart';
 import '../../models/parent_observation.dart';
+import '../../routes/app_routes.dart';
 import '../../services/parent_observation_service.dart';
 import '../../widgets/navigation/app_bottom_navigation.dart';
 
 class StudentDiaryPage extends StatefulWidget {
-  const StudentDiaryPage({super.key});
+  const StudentDiaryPage({super.key, this.diaryService});
+
+  final ParentObservationService? diaryService;
 
   @override
   State<StudentDiaryPage> createState() => _StudentDiaryPageState();
@@ -15,7 +19,7 @@ class StudentDiaryPage extends StatefulWidget {
 
 class _StudentDiaryPageState extends State<StudentDiaryPage> {
   DateTime _date = DateTime.now();
-  final ParentObservationService _service = ParentObservationService();
+  late final ParentObservationService _service;
   ParentObservation? _record;
   bool _loading = true;
   String? _error;
@@ -26,6 +30,7 @@ class _StudentDiaryPageState extends State<StudentDiaryPage> {
   @override
   void initState() {
     super.initState();
+    _service = widget.diaryService ?? ParentObservationService();
     _loadDiary();
   }
 
@@ -59,6 +64,7 @@ class _StudentDiaryPageState extends State<StudentDiaryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -67,7 +73,8 @@ class _StudentDiaryPageState extends State<StudentDiaryPage> {
         toolbarHeight: 43,
         automaticallyImplyLeading: false,
         leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () =>
+              navigateBack(context, fallbackRoute: AppRoutes.studentDashboard),
           icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
         ),
         centerTitle: true,
@@ -124,14 +131,37 @@ class _StudentDiaryPageState extends State<StudentDiaryPage> {
           else if (_error != null)
             Expanded(
               child: Center(
-                child: Text(
-                  'Unable to load diary. Pull to refresh or try again.',
-                  style: TextStyle(fontSize: 10, color: Colors.red),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: Colors.red,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Unable to load diary: $_error',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12, color: Colors.red),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _loadDiary,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(
+                          l10n?.retryStudentDiary ?? 'Retry student diary',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             )
           else
-            Expanded(child: _readOnlyDetails()),
+            Expanded(child: _readOnlyDetails(l10n)),
         ],
       ),
       bottomNavigationBar: const AppBottomNavigation(),
@@ -175,13 +205,13 @@ class _StudentDiaryPageState extends State<StudentDiaryPage> {
     ),
   );
 
-  Widget _readOnlyDetails() {
+  Widget _readOnlyDetails(AppLocalizations? l10n) {
     final record = _record;
     if (record == null) {
-      return const Center(
+      return Center(
         child: Text(
-          'No diary entry has been added by staff.',
-          style: TextStyle(fontSize: 10),
+          l10n?.noDiaryEntriesAvailable ?? 'No diary entries are available.',
+          style: const TextStyle(fontSize: 10),
         ),
       );
     }

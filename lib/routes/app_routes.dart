@@ -67,6 +67,23 @@ class AppRoutes {
   static const studentMenuPtmStatus = '$studentDashboardMenu/ptm-status';
   static const studentInfo = '/student-info';
   static const studentMoreOptions = '/student-more-options';
+  static const studentMoreOptionsGroupInfo = '$studentMoreOptions/group-info';
+  static const studentMoreOptionsFutureEvents =
+      '$studentMoreOptions/future-events';
+  static const studentMoreOptionsHomework = '$studentMoreOptions/homework';
+  static const studentMoreOptionsGroupMessages =
+      '$studentMoreOptions/group-messages';
+  static const studentMoreOptionsClassResources =
+      '$studentMoreOptions/class-resources';
+  static const studentMoreOptionsPhotosNews = '$studentMoreOptions/photos-news';
+  static const studentMoreOptionsClassTimetable =
+      '$studentMoreOptions/class-timetable';
+  static const studentMoreOptionsClassPlanner =
+      '$studentMoreOptions/class-planner';
+  static const studentMoreOptionsClassFilePlan =
+      '$studentMoreOptions/class-file-plan';
+  static const studentMoreOptionsOnlineAssignment =
+      '$studentMoreOptions/online-assignment';
   static const groupClassMenu = '/group-class-menu';
   static const studentMenu = '/student-menu';
   static const staffDashboard = '/staff-dashboard';

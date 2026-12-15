@@ -36,6 +36,35 @@ void main() {
     expect(logoutCalls, 0);
   });
 
+  testWidgets('supports an invocation-specific cancel label', (tester) async {
+    var logoutCalls = 0;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () => LogoutConfirmationDialog.show(
+              context,
+              cancelLabel: 'Stay signed in',
+              onConfirm: () async => logoutCalls++,
+            ),
+            child: const Text('Open logout'),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open logout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Stay signed in'), findsOneWidget);
+    expect(find.text('No, Stay Logged In'), findsNothing);
+
+    await tester.tap(find.text('Stay signed in'));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm Logout'), findsNothing);
+    expect(logoutCalls, 0);
+  });
+
   testWidgets('Yes invokes logout once and prevents duplicate taps', (
     tester,
   ) async {

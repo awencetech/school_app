@@ -9,12 +9,19 @@ import '../../models/group.dart';
 import '../../models/school_resource.dart';
 import '../../services/school_resource_service.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 
 class ClassResourcesPage extends StatefulWidget {
-  const ClassResourcesPage({super.key, required this.group, this.isViewOnly = false});
+  const ClassResourcesPage({
+    super.key,
+    required this.group,
+    this.isViewOnly = false,
+    this.studentView = false,
+  });
 
   final Group group;
   final bool isViewOnly;
+  final bool studentView;
 
   @override
   State<ClassResourcesPage> createState() => _ClassResourcesPageState();
@@ -49,10 +56,10 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
     });
 
     try {
-        final groupId = widget.group.id.trim().isNotEmpty
+      final groupId = widget.group.id.trim().isNotEmpty
           ? widget.group.id.trim()
           : widget.group.name.trim();
-        final data = await _service.getResources(groupId);
+      final data = await _service.getResources(groupId);
       if (!mounted) return;
       setState(() {
         _resources = data;
@@ -74,7 +81,9 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
       final matchesFilter = _matchesFilter(resource, _selectedFilter);
       if (!matchesFilter) return false;
       if (query.isEmpty) return true;
-      final haystack = '${resource.heading} ${resource.resourceName} ${resource.date}'.toLowerCase();
+      final haystack =
+          '${resource.heading} ${resource.resourceName} ${resource.date}'
+              .toLowerCase();
       return haystack.contains(query);
     }).toList();
 
@@ -101,21 +110,35 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
   }
 
   String _resourceType(SchoolResource resource) {
-    if (resource.resourceType.trim().isNotEmpty) return resource.resourceType.trim();
-    final value = (resource.fileName.isNotEmpty
-            ? resource.fileName
-            : (resource.imageUrl.isNotEmpty ? resource.imageUrl : resource.resourceName))
-        .toLowerCase();
-    if (value.contains('.pdf') || resource.heading.toLowerCase().contains('pdf')) {
+    if (resource.resourceType.trim().isNotEmpty)
+      return resource.resourceType.trim();
+    final value =
+        (resource.fileName.isNotEmpty
+                ? resource.fileName
+                : (resource.imageUrl.isNotEmpty
+                      ? resource.imageUrl
+                      : resource.resourceName))
+            .toLowerCase();
+    if (value.contains('.pdf') ||
+        resource.heading.toLowerCase().contains('pdf')) {
       return 'PDF';
     }
-    if (value.contains('.mp4') || value.contains('.mov') || value.contains('.avi') || value.contains('video')) {
+    if (value.contains('.mp4') ||
+        value.contains('.mov') ||
+        value.contains('.avi') ||
+        value.contains('video')) {
       return 'Video';
     }
-    if (value.contains('.jpg') || value.contains('.jpeg') || value.contains('.png') || value.contains('.gif') || value.contains('image')) {
+    if (value.contains('.jpg') ||
+        value.contains('.jpeg') ||
+        value.contains('.png') ||
+        value.contains('.gif') ||
+        value.contains('image')) {
       return 'Image';
     }
-    if (value.startsWith('http://') || value.startsWith('https://') || value.contains('://')) {
+    if (value.startsWith('http://') ||
+        value.startsWith('https://') ||
+        value.contains('://')) {
       return 'Link';
     }
     return 'Document';
@@ -166,15 +189,22 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
   }
 
   Future<void> _showAddOrEditDialog({SchoolResource? resource}) async {
-    final titleController = TextEditingController(text: resource?.heading ?? '');
-    final descriptionController = TextEditingController(text: resource?.resourceName ?? '');
-    final linkController = TextEditingController(text: resource?.imageUrl ?? '');
+    final titleController = TextEditingController(
+      text: resource?.heading ?? '',
+    );
+    final descriptionController = TextEditingController(
+      text: resource?.resourceName ?? '',
+    );
+    final linkController = TextEditingController(
+      text: resource?.imageUrl ?? '',
+    );
     PlatformFile? selectedFile;
-    final type = ValueNotifier<String>(_resourceType(resource ?? const SchoolResource(
-      heading: '',
-      date: '',
-      resourceName: '',
-    )));
+    final type = ValueNotifier<String>(
+      _resourceType(
+        resource ??
+            const SchoolResource(heading: '', date: '', resourceName: ''),
+      ),
+    );
 
     final result = await showDialog<bool>(
       context: context,
@@ -191,7 +221,9 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                 children: [
                   TextField(
                     controller: titleController,
-                    decoration: const InputDecoration(labelText: 'Resource title'),
+                    decoration: const InputDecoration(
+                      labelText: 'Resource title',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -200,7 +232,10 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                     decoration: const InputDecoration(labelText: 'Description'),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Resource type', style: TextStyle(fontWeight: FontWeight.w600)),
+                  const Text(
+                    'Resource type',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -217,7 +252,9 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: linkController,
-                    decoration: const InputDecoration(labelText: 'External link or upload URL'),
+                    decoration: const InputDecoration(
+                      labelText: 'External link or upload URL',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -234,7 +271,10 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 14,
+                      ),
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(10),
@@ -247,7 +287,8 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                             child: selectedFile == null
                                 ? const Text('Choose file')
                                 : Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         selectedFile!.name,
@@ -258,13 +299,17 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                                       FutureBuilder<int>(
                                         future: selectedFile!.length(),
                                         builder: (context, snapshot) {
-                                          final extension = _fileExtension(selectedFile!.name);
+                                          final extension = _fileExtension(
+                                            selectedFile!.name,
+                                          );
                                           final size = snapshot.hasData
                                               ? ' · ${_formatFileSize(snapshot.data!)}'
                                               : '';
                                           return Text(
                                             '${extension.isEmpty ? 'Unknown' : extension.toUpperCase()}$size',
-                                            style: Theme.of(context).textTheme.bodySmall,
+                                            style: Theme.of(
+                                              context,
+                                            ).textTheme.bodySmall,
                                           );
                                         },
                                       ),
@@ -308,9 +353,9 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
     }
 
     if (selectedFile == null && resource == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please choose a file.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please choose a file.')));
       return;
     }
 
@@ -320,10 +365,14 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
       date: resource?.date ?? DateFormat('dd-MMM-yyyy').format(DateTime.now()),
       resourceName: description.isNotEmpty ? description : title,
       imageUrl: link,
-      groupId: widget.group.id.trim().isNotEmpty ? widget.group.id.trim() : widget.group.name.trim(),
+      groupId: widget.group.id.trim().isNotEmpty
+          ? widget.group.id.trim()
+          : widget.group.name.trim(),
       resourceType: type.value,
       fileName: selectedFile?.name ?? resource?.fileName ?? '',
-      fileSize: selectedFile == null ? resource?.fileSize : await selectedFile!.length(),
+      fileSize: selectedFile == null
+          ? resource?.fileSize
+          : await selectedFile!.length(),
     );
 
     try {
@@ -345,7 +394,11 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
       if (!mounted) return;
       // ignore: use_build_context_synchronously
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(resource == null ? 'Resource added.' : 'Resource updated.')),
+        SnackBar(
+          content: Text(
+            resource == null ? 'Resource added.' : 'Resource updated.',
+          ),
+        ),
       );
     } catch (_) {
       if (!mounted) return;
@@ -378,10 +431,7 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
     if (!mounted || confirmed != true || resource.id == null) return;
 
     try {
-      await _service.deleteResource(
-        resource.id!,
-        groupId: resource.groupId,
-      );
+      await _service.deleteResource(resource.id!, groupId: resource.groupId);
       if (!mounted) return;
       setState(() => _resources.removeWhere((item) => item.id == resource.id));
       ScaffoldMessenger.of(context).showSnackBar(
@@ -423,8 +473,11 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                   child: CachedNetworkImage(
                     imageUrl: url,
                     fit: BoxFit.contain,
-                    placeholder: (_, _) => const Center(child: CircularProgressIndicator()),
-                    errorWidget: (_, _, _) => const Center(child: Icon(Icons.broken_image_outlined, size: 42)),
+                    placeholder: (_, _) =>
+                        const Center(child: CircularProgressIndicator()),
+                    errorWidget: (_, _, _) => const Center(
+                      child: Icon(Icons.broken_image_outlined, size: 42),
+                    ),
                   ),
                 ),
               ],
@@ -435,7 +488,11 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
       return;
     }
 
-    if ((type == 'PDF' || type == 'Document' || type == 'Video' || type == 'Link') && url.isNotEmpty) {
+    if ((type == 'PDF' ||
+            type == 'Document' ||
+            type == 'Video' ||
+            type == 'Link') &&
+        url.isNotEmpty) {
       final uri = Uri.tryParse(url);
       if (uri == null) {
         if (mounted) {
@@ -469,24 +526,37 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.folder_open_outlined, size: 56, color: Color(0xff9ca3af)),
+            const Icon(
+              Icons.folder_open_outlined,
+              size: 56,
+              color: Color(0xff9ca3af),
+            ),
             const SizedBox(height: 18),
             const Text(
               'No Resources Yet',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Color(0xff1f2937)),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: Color(0xff1f2937),
+              ),
             ),
             const SizedBox(height: 10),
             const Text(
               'Add notes, study materials, videos, documents or useful links for this class.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Color(0xff6b7280), height: 1.45),
+              style: TextStyle(
+                fontSize: 13,
+                color: Color(0xff6b7280),
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 22),
-            if (!widget.isViewOnly) FilledButton.icon(
-              onPressed: () => _showAddOrEditDialog(),
-              icon: const Icon(Icons.add),
-              label: const Text('+ Add Resource'),
-            ),
+            if (!widget.isViewOnly)
+              FilledButton.icon(
+                onPressed: () => _showAddOrEditDialog(),
+                icon: const Icon(Icons.add),
+                label: const Text('Add Resource'),
+              ),
           ],
         ),
       ),
@@ -536,34 +606,45 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                         resource.heading,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Color(0xff1f2937)),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xff1f2937),
+                        ),
                       ),
                     ),
-                    if (!widget.isViewOnly) PopupMenuButton<String>(
-                      tooltip: 'More options',
-                      onSelected: (value) {
-                        switch (value) {
-                          case 'edit':
-                            _showAddOrEditDialog(resource: resource);
-                            break;
-                          case 'replace':
-                            _showAddOrEditDialog(resource: resource);
-                            break;
-                          case 'download':
-                            _openResource(resource);
-                            break;
-                          case 'delete':
-                            _deleteResource(resource);
-                            break;
-                        }
-                      },
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(value: 'edit', child: Text('Edit')),
-                        PopupMenuItem(value: 'replace', child: Text('Replace File')),
-                        PopupMenuItem(value: 'download', child: Text('Download')),
-                        PopupMenuItem(value: 'delete', child: Text('Delete')),
-                      ],
-                    ),
+                    if (!widget.isViewOnly)
+                      PopupMenuButton<String>(
+                        tooltip: 'More options',
+                        onSelected: (value) {
+                          switch (value) {
+                            case 'edit':
+                              _showAddOrEditDialog(resource: resource);
+                              break;
+                            case 'replace':
+                              _showAddOrEditDialog(resource: resource);
+                              break;
+                            case 'download':
+                              _openResource(resource);
+                              break;
+                            case 'delete':
+                              _deleteResource(resource);
+                              break;
+                          }
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'edit', child: Text('Edit')),
+                          PopupMenuItem(
+                            value: 'replace',
+                            child: Text('Replace File'),
+                          ),
+                          PopupMenuItem(
+                            value: 'download',
+                            child: Text('Download'),
+                          ),
+                          PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        ],
+                      ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -581,16 +662,29 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                     resource.resourceName,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, color: Color(0xff6b7280), height: 1.45),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xff6b7280),
+                      height: 1.45,
+                    ),
                   ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const Icon(Icons.calendar_today_outlined, size: 14, color: Color(0xff64748b)),
+                    const Icon(
+                      Icons.calendar_today_outlined,
+                      size: 14,
+                      color: Color(0xff64748b),
+                    ),
                     const SizedBox(width: 6),
                     Text(
-                      resource.date.isNotEmpty ? resource.date : 'Added recently',
-                      style: const TextStyle(fontSize: 11, color: Color(0xff64748b)),
+                      resource.date.isNotEmpty
+                          ? resource.date
+                          : 'Added recently',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xff64748b),
+                      ),
                     ),
                   ],
                 ),
@@ -627,7 +721,8 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
   Widget build(BuildContext context) {
     final summaryCount = _filteredResources.length;
     final headerSubtitle = [
-      if (widget.group.type.isNotEmpty && widget.group.type != 'Other') widget.group.type,
+      if (widget.group.type.isNotEmpty && widget.group.type != 'Other')
+        widget.group.type,
       if (widget.group.code.isNotEmpty) widget.group.code,
       if (widget.group.year.isNotEmpty) widget.group.year,
     ].join(' • ');
@@ -648,7 +743,11 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
           children: [
             Text(
               widget.group.name,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
             ),
             if (headerSubtitle.isNotEmpty)
               Text(
@@ -675,17 +774,28 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                 children: [
                   Text(
                     '$summaryCount Resources',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xff1f2937)),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xff1f2937),
+                    ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xffeef2ff),
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: const Text(
                       'Class Files',
-                      style: TextStyle(fontSize: 11, color: Color(0xff3730a3), fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Color(0xff3730a3),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -698,10 +808,16 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: 'Search resources...',
-                  prefixIcon: const Icon(Icons.search, color: Color(0xff64748b)),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: Color(0xff64748b),
+                  ),
                   filled: true,
                   fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(color: Colors.grey.shade300),
@@ -750,36 +866,39 @@ class _ClassResourcesPageState extends State<ClassResourcesPage> {
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Text(_error!, textAlign: TextAlign.center),
-                          ),
-                        )
-                      : _filteredResources.isEmpty
-                          ? _buildEmptyState()
-                          : ListView(
-                              padding: const EdgeInsets.fromLTRB(15, 0, 15, 90),
-                              children: _filteredResources.map(_buildResourceCard).toList(),
-                            ),
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(_error!, textAlign: TextAlign.center),
+                      ),
+                    )
+                  : _filteredResources.isEmpty
+                  ? _buildEmptyState()
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(15, 0, 15, 90),
+                      children: _filteredResources
+                          .map(_buildResourceCard)
+                          .toList(),
+                    ),
             ),
           ],
         ),
       ),
-      floatingActionButton: widget.isViewOnly ? null : Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: FloatingActionButton.extended(
-          onPressed: () => _showAddOrEditDialog(),
-          backgroundColor: const Color(0xff34395f),
-          foregroundColor: Colors.white,
-          icon: const Icon(Icons.add),
-          label: const Text('Add Resource'),
-        ),
-      ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 2,
-        onItemSelected: (_) {},
-      ),
+      floatingActionButton: (widget.isViewOnly || _resources.isEmpty)
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: FloatingActionButton.extended(
+                onPressed: () => _showAddOrEditDialog(),
+                backgroundColor: const Color(0xff34395f),
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.add),
+                label: const Text('Add Resource'),
+              ),
+            ),
+      bottomNavigationBar: widget.studentView
+          ? const AppBottomNavigation()
+          : AdminBottomNavigationBar(currentIndex: 2, onItemSelected: (_) {}),
     );
   }
 }
@@ -799,7 +918,11 @@ class _MetaPill extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xff475569)),
+        style: const TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: Color(0xff475569),
+        ),
       ),
     );
   }

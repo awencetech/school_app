@@ -6,11 +6,7 @@ import '../../theme/app_text_styles.dart';
 
 /// App-wide dark blue app bar that matches the design.
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const CustomAppBar({
-    super.key,
-    this.title = 'MMHS',
-    this.showBack = false,
-  });
+  const CustomAppBar({super.key, this.title = 'MMHS', this.showBack = false});
 
   final String title;
   final bool showBack;
@@ -28,10 +24,14 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               icon: const Icon(Icons.arrow_back_ios_new),
             )
           : null,
-      title: Text(
-        title,
-        style: AppTextStyles.appTitle,
-      ),
+      title: Text(title, style: AppTextStyles.appTitle),
+      actions: [
+        IconButton(
+          tooltip: 'Language',
+          onPressed: () => Navigator.of(context).pushNamed(AppRoutes.language),
+          icon: const Icon(Icons.language),
+        ),
+      ],
     );
   }
 }

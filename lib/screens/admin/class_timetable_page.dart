@@ -6,15 +6,18 @@ import '../../routes/app_routes.dart';
 import '../../services/class_timetable_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 
 class ClassTimetablePage extends StatefulWidget {
   const ClassTimetablePage({
     super.key,
     required this.group,
     this.isEdit = false,
+    this.studentView = false,
   });
   final Group group;
   final bool isEdit;
+  final bool studentView;
   @override
   State<ClassTimetablePage> createState() => _ClassTimetablePageState();
 }
@@ -27,7 +30,15 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
   late DateTime _weekStart;
   String _selectedDay = '';
 
-  static const _days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  static const _days = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
   static const _dayShorts = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   String get _groupId => widget.group.id.trim().isNotEmpty
@@ -82,7 +93,9 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Class?'),
-        content: const Text('Are you sure you want to remove this timetable entry?'),
+        content: const Text(
+          'Are you sure you want to remove this timetable entry?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -103,9 +116,9 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(error.toString())),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
       }
     }
   }
@@ -130,9 +143,7 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
   }
 
   List<ClassTimetableEntry> _getEntriesForDay(String day) {
-    return _entries
-        .where((entry) => entry.day == day)
-        .toList()
+    return _entries.where((entry) => entry.day == day).toList()
       ..sort((a, b) => _compareTime(a.startTime, b.startTime));
   }
 
@@ -158,15 +169,17 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
     final startMinutes = _timeToMinutes(entry.startTime);
     final endMinutes = _timeToMinutes(entry.endTime);
     final todayDay = _days[now.weekday - 1];
-    return entry.day == todayDay && nowMinutes >= startMinutes && nowMinutes < endMinutes;
+    return entry.day == todayDay &&
+        nowMinutes >= startMinutes &&
+        nowMinutes < endMinutes;
   }
 
   bool _isBreak(ClassTimetableEntry entry) {
     final subject = entry.subject.toLowerCase();
-    return subject.contains('break') || 
-           subject.contains('lunch') || 
-           subject.contains('assembly') ||
-           subject.contains('recess');
+    return subject.contains('break') ||
+        subject.contains('lunch') ||
+        subject.contains('assembly') ||
+        subject.contains('recess');
   }
 
   Color _getSubjectColor(String subject) {
@@ -188,13 +201,18 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
     final s = subject.toLowerCase();
     if (s.contains('math') || s.contains('maths')) return Icons.calculate;
     if (s.contains('english') || s.contains('language')) return Icons.language;
-    if (s.contains('science') || s.contains('physics') || s.contains('chemistry')) return Icons.science;
+    if (s.contains('science') ||
+        s.contains('physics') ||
+        s.contains('chemistry'))
+      return Icons.science;
     if (s.contains('history') || s.contains('social')) return Icons.history;
     if (s.contains('computer') || s.contains('it')) return Icons.computer;
-    if (s.contains('sport') || s.contains('pe') || s.contains('physical')) return Icons.sports_soccer;
+    if (s.contains('sport') || s.contains('pe') || s.contains('physical'))
+      return Icons.sports_soccer;
     if (s.contains('art') || s.contains('drawing')) return Icons.palette;
     if (s.contains('music')) return Icons.music_note;
-    if (s.contains('break') || s.contains('lunch') || s.contains('recess')) return Icons.lunch_dining;
+    if (s.contains('break') || s.contains('lunch') || s.contains('recess'))
+      return Icons.lunch_dining;
     return Icons.book;
   }
 
@@ -231,7 +249,10 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
                   // Class Name Header
                   Container(
                     color: AppColors.topBar.withValues(alpha: 0.05),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -278,10 +299,9 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
               child: const Icon(Icons.add),
             )
           : null,
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 2,
-        onItemSelected: (_) {},
-      ),
+      bottomNavigationBar: widget.studentView
+          ? const AppBottomNavigation()
+          : AdminBottomNavigationBar(currentIndex: 2, onItemSelected: (_) {}),
     );
   }
 
@@ -313,7 +333,8 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
     final startDate = _weekStart;
     final endDate = _weekStart.add(const Duration(days: 6));
     final formatter = DateFormat('MMM d');
-    final weekRange = '${formatter.format(startDate)} – ${formatter.format(endDate)}, ${endDate.year}';
+    final weekRange =
+        '${formatter.format(startDate)} – ${formatter.format(endDate)}, ${endDate.year}';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -370,7 +391,9 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
                 decoration: BoxDecoration(
                   color: isSelected ? AppColors.blueButton : Colors.transparent,
                   borderRadius: BorderRadius.circular(8),
-                  border: isSelected ? null : Border.all(color: AppColors.divider),
+                  border: isSelected
+                      ? null
+                      : Border.all(color: AppColors.divider),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -389,7 +412,9 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: isSelected ? Colors.white : AppColors.primaryText,
+                        color: isSelected
+                            ? Colors.white
+                            : AppColors.primaryText,
                       ),
                     ),
                   ],
@@ -407,11 +432,7 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.calendar_today,
-            size: 48,
-            color: AppColors.divider,
-          ),
+          Icon(Icons.calendar_today, size: 48, color: AppColors.divider),
           const SizedBox(height: 16),
           const Text(
             'No Classes Today',
@@ -424,10 +445,7 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
           const SizedBox(height: 8),
           const Text(
             'There are no timetable entries scheduled for this day.',
-            style: TextStyle(
-              fontSize: 12,
-              color: AppColors.hintText,
-            ),
+            style: TextStyle(fontSize: 12, color: AppColors.hintText),
             textAlign: TextAlign.center,
           ),
         ],
@@ -444,7 +462,9 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
 
     // Calculate daily summary
     final classEntries = entriesForDay.where((e) => !_isBreak(e)).toList();
-    final firstTime = classEntries.isNotEmpty ? classEntries.first.startTime : '';
+    final firstTime = classEntries.isNotEmpty
+        ? classEntries.first.startTime
+        : '';
     final lastTime = classEntries.isNotEmpty ? classEntries.last.endTime : '';
     final classCount = classEntries.length;
 
@@ -463,7 +483,11 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, size: 16, color: AppColors.blueButton),
+                  Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: AppColors.blueButton,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     '$classCount Class${classCount != 1 ? 'es' : ''} • $firstTime – $lastTime',
@@ -528,9 +552,7 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
-          border: Border(
-            left: BorderSide(color: color, width: 5),
-          ),
+          border: Border(left: BorderSide(color: color, width: 5)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.08),
@@ -551,12 +573,20 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
                     topLeft: Radius.circular(10),
                     topRight: Radius.circular(10),
                   ),
-                  border: Border(bottom: BorderSide(color: Colors.red.withValues(alpha: 0.3))),
+                  border: Border(
+                    bottom: BorderSide(
+                      color: Colors.red.withValues(alpha: 0.3),
+                    ),
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.radio_button_checked, size: 12, color: Colors.red),
+                    Icon(
+                      Icons.radio_button_checked,
+                      size: 12,
+                      color: Colors.red,
+                    ),
                     const SizedBox(width: 6),
                     const Text(
                       'NOW',
@@ -621,7 +651,11 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Row(
                         children: [
-                          Icon(Icons.person, size: 14, color: AppColors.hintText),
+                          Icon(
+                            Icons.person,
+                            size: 14,
+                            color: AppColors.hintText,
+                          ),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -635,7 +669,11 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
                           ),
                           if (entry.room.isNotEmpty) ...[
                             const SizedBox(width: 12),
-                            Icon(Icons.location_on, size: 14, color: AppColors.hintText),
+                            Icon(
+                              Icons.location_on,
+                              size: 14,
+                              color: AppColors.hintText,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               entry.room,
@@ -652,11 +690,16 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
                   if (entry.notes.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.amber.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: Colors.amber.withValues(alpha: 0.2)),
+                        border: Border.all(
+                          color: Colors.amber.withValues(alpha: 0.2),
+                        ),
                       ),
                       child: Row(
                         children: [
@@ -723,10 +766,7 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
             const SizedBox(height: 4),
             Text(
               '${entry.startTime} – ${entry.endTime}',
-              style: const TextStyle(
-                fontSize: 11,
-                color: AppColors.hintText,
-              ),
+              style: const TextStyle(fontSize: 11, color: AppColors.hintText),
             ),
           ],
         ),
@@ -742,7 +782,9 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
         final icon = _getSubjectIcon(entry.subject);
 
         return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           title: Row(
             children: [
               Container(
@@ -754,9 +796,7 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
                 child: Icon(icon, size: 18, color: color),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: Text(entry.subject),
-              ),
+              Expanded(child: Text(entry.subject)),
             ],
           ),
           content: SingleChildScrollView(
@@ -786,14 +826,20 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
             if (widget.isEdit) ...[
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, 'delete'),
-                child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                child: const Text(
+                  'Delete',
+                  style: TextStyle(color: Colors.red),
+                ),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.pop(dialogContext, 'edit'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.blueButton,
                 ),
-                child: const Text('Edit', style: TextStyle(color: Colors.white)),
+                child: const Text(
+                  'Edit',
+                  style: TextStyle(color: Colors.white),
+                ),
               ),
             ],
           ],
@@ -826,10 +872,7 @@ class _ClassTimetablePageState extends State<ClassTimetablePage> {
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.primaryText,
-            ),
+            style: const TextStyle(fontSize: 12, color: AppColors.primaryText),
             maxLines: maxLines,
             overflow: TextOverflow.ellipsis,
           ),

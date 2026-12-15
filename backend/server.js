@@ -7084,7 +7084,7 @@ async function findStaffResourceStaff(staffId) {
   });
 }
 
-app.get('/api/staff-resources/my-resources', requireRecipientRole(['staff', 'teacher']), async (req, res) => {
+app.get('/api/staff-resources/my-resources', requireRecipientRole(['staff', 'teacher', 'admin']), async (req, res) => {
   try {
     await connectMongo();
     const staffId = String(req.auth.userId || '').trim();

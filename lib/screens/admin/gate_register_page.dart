@@ -178,7 +178,7 @@ class _GateRegisterPageState extends State<GateRegisterPage> {
                         .map(
                           (entry) => ButtonSegment<int>(
                             value: entry.key,
-                            label: Text(entry.value),
+                            label: Text(entry.value, softWrap: false),
                           ),
                         )
                         .toList(),

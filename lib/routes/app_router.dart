@@ -34,6 +34,7 @@ import '../screens/student/student_faculty_feedback_page.dart';
 import '../screens/student/student_medical_page.dart';
 import '../screens/student/student_resources_page.dart';
 import '../screens/student/student_more_options_screen.dart';
+import '../screens/student/student_group_info_page.dart';
 import '../screens/student/group_class_menu_screen.dart';
 import '../screens/student/student_menu_screen.dart';
 import '../screens/student/student_uniform_request_page.dart';
@@ -248,11 +249,28 @@ class AppRouter {
     return arguments is Map && arguments['viewOnly'] == true;
   }
 
+  static String _studentGroupId(Group group) {
+    final id = group.id.trim();
+    if (id.isNotEmpty && id.toLowerCase() != 'unknown') return id;
+    final databaseId = group.databaseId.trim();
+    return databaseId.toLowerCase() == 'unknown' ? '' : databaseId;
+  }
+
+  static Widget _studentGroupRoute(
+    Object? arguments,
+    Widget Function(Group group) buildPage,
+  ) {
+    if (arguments is! Group || _studentGroupId(arguments).isEmpty) {
+      return const StudentMoreOptionsContextUnavailablePage();
+    }
+    return buildPage(arguments);
+  }
+
   static String _eventGroupId(Group group) {
     final id = group.id.trim();
     final normalizedId = id.toUpperCase();
     if (id.isNotEmpty && id.toLowerCase() != 'unknown') {
-      if (normalizedId.startsWith('MMHS-2022-') ||
+      if (normalizedId.startsWith('MMHSS-2022-') ||
           normalizedId.startsWith('SAMUNI-2022-')) {
         return id;
       }
@@ -364,6 +382,79 @@ class AppRouter {
       AppRoutes.studentMenuPtmStatus => const StudentPtmPage(),
       AppRoutes.studentInfo => const StudentInfoScreen(),
       AppRoutes.studentMoreOptions => const StudentMoreOptionsScreen(),
+      AppRoutes.studentMoreOptionsGroupInfo => _studentGroupRoute(
+        settings.arguments,
+        (group) => StudentGroupInfoPage(group: group),
+      ),
+      AppRoutes.studentMoreOptionsFutureEvents => _studentGroupRoute(
+        settings.arguments,
+        (group) => FutureEventCalendarPage(
+          groupId: _studentGroupId(group),
+          groupName: group.name,
+          studentGroupOnly: true,
+          studentView: true,
+        ),
+      ),
+      AppRoutes.studentMoreOptionsHomework => _studentGroupRoute(
+        settings.arguments,
+        (group) => HomeworkTodayInClassPage(
+          groupId: _studentGroupId(group),
+          groupName: group.name,
+          groupYear: group.year,
+          isEdit: false,
+          studentView: true,
+        ),
+      ),
+      AppRoutes.studentMoreOptionsGroupMessages => _studentGroupRoute(
+        settings.arguments,
+        (group) => GroupMessagesPage(
+          groupId: _studentGroupId(group),
+          groupName: group.name,
+          groupYear: group.year,
+          isViewOnly: true,
+          studentInteractions: true,
+          studentView: true,
+        ),
+      ),
+      AppRoutes.studentMoreOptionsClassResources => _studentGroupRoute(
+        settings.arguments,
+        (group) => ClassResourcesPage(
+          group: group,
+          isViewOnly: true,
+          studentView: true,
+        ),
+      ),
+      AppRoutes.studentMoreOptionsPhotosNews => _studentGroupRoute(
+        settings.arguments,
+        (group) =>
+            ClassNewsPage(group: group, isViewOnly: true, studentView: true),
+      ),
+      AppRoutes.studentMoreOptionsClassTimetable => _studentGroupRoute(
+        settings.arguments,
+        (group) =>
+            ClassTimetablePage(group: group, isEdit: false, studentView: true),
+      ),
+      AppRoutes.studentMoreOptionsClassPlanner => _studentGroupRoute(
+        settings.arguments,
+        (group) =>
+            ClassPlannerPage(group: group, isViewOnly: true, studentView: true),
+      ),
+      AppRoutes.studentMoreOptionsClassFilePlan => _studentGroupRoute(
+        settings.arguments,
+        (group) => ClassFileplanPage(
+          group: group,
+          isViewOnly: true,
+          studentView: true,
+        ),
+      ),
+      AppRoutes.studentMoreOptionsOnlineAssignment => _studentGroupRoute(
+        settings.arguments,
+        (group) => OnlineAssignmentPage(
+          group: group,
+          isViewOnly: true,
+          studentView: true,
+        ),
+      ),
       AppRoutes.groupClassMenu => const GroupClassMenuScreen(),
       AppRoutes.studentMenu => const StudentMenuScreen(),
       AppRoutes.staffDashboard => const StaffDashboard(),
@@ -810,8 +901,8 @@ class AppRouter {
         final title = arguments is String
             ? arguments
             : (arguments is Map
-                ? (arguments['title']?.toString() ?? 'Section')
-                : (arguments?.toString() ?? 'Section'));
+                  ? (arguments['title']?.toString() ?? 'Section')
+                  : (arguments?.toString() ?? 'Section'));
         return AdminSectionPage(title: title);
       })(),
       AppRoutes.adminSplashScreenEditor => const SplashScreenEditor(),
@@ -850,15 +941,19 @@ class AppRouter {
         route.startsWith('/admin/')) {
       return const {'admin'};
     }
+    if (route.startsWith('/teacher/') ||
+        route == AppRoutes.teacherDiarySummary) {
+      return const {'staff', 'admin'};
+    }
     if (route == AppRoutes.staffDashboard ||
-        route.startsWith('${AppRoutes.staffDashboard}/') ||
-        route.startsWith('/teacher/')) {
+        route.startsWith('${AppRoutes.staffDashboard}/')) {
       return const {'staff'};
     }
     if (route == AppRoutes.studentDashboard ||
         route.startsWith('${AppRoutes.studentDashboard}/') ||
         route == AppRoutes.studentInfo ||
         route == AppRoutes.studentMoreOptions ||
+        route.startsWith('${AppRoutes.studentMoreOptions}/') ||
         route == AppRoutes.studentMenu ||
         route == AppRoutes.groupClassMenu) {
       return const {'student'};

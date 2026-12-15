@@ -5,13 +5,19 @@ import '../routes/app_routes.dart';
 import '../services/app_state.dart';
 
 class LogoutConfirmationDialog extends StatefulWidget {
-  const LogoutConfirmationDialog({super.key, required this.onConfirm});
+  const LogoutConfirmationDialog({
+    super.key,
+    required this.onConfirm,
+    this.cancelLabel = 'No, Stay Logged In',
+  });
 
   final Future<void> Function() onConfirm;
+  final String cancelLabel;
 
   static Future<bool> show(
     BuildContext context, {
     required Future<void> Function() onConfirm,
+    String cancelLabel = 'No, Stay Logged In',
   }) {
     return showGeneralDialog<bool>(
       context: context,
@@ -20,7 +26,10 @@ class LogoutConfirmationDialog extends StatefulWidget {
       barrierColor: Colors.black54,
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
-        return LogoutConfirmationDialog(onConfirm: onConfirm);
+        return LogoutConfirmationDialog(
+          onConfirm: onConfirm,
+          cancelLabel: cancelLabel,
+        );
       },
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         final curved = CurvedAnimation(
@@ -127,7 +136,7 @@ class _LogoutConfirmationDialogState extends State<LogoutConfirmationDialog> {
                             borderRadius: BorderRadius.circular(18),
                           ),
                         ),
-                        child: const Text('No, Stay Logged In'),
+                        child: Text(widget.cancelLabel),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -169,7 +178,10 @@ class _LogoutConfirmationDialogState extends State<LogoutConfirmationDialog> {
   }
 }
 
-Future<void> confirmAndLogout(BuildContext context) async {
+Future<void> confirmAndLogout(
+  BuildContext context, {
+  String? cancelLabel,
+}) async {
   // Capture the provider-backed state before opening the dialog. The dialog is
   // presented on a new route, so the original app state is the authoritative
   // session owner for both the logout and the post-logout navigation state.
@@ -177,6 +189,7 @@ Future<void> confirmAndLogout(BuildContext context) async {
   final confirmed = await LogoutConfirmationDialog.show(
     context,
     onConfirm: appState.logout,
+    cancelLabel: cancelLabel ?? 'No, Stay Logged In',
   );
   if (!confirmed || !context.mounted) return;
   Navigator.of(

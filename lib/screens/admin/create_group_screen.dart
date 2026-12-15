@@ -267,7 +267,7 @@ class _CreateGroupScreenState extends State<CreateGroupScreen> {
                     });
                   },
                   icon: const Icon(Icons.add_circle_outline, size: 18),
-                  label: const Text('+ Add Group'),
+                  label: const Text('Add Group'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.blueButton,
                     foregroundColor: Colors.white,

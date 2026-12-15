@@ -551,7 +551,13 @@ class _MedicalEventFormState extends State<_MedicalEventForm> {
       title: Text(
         widget.existing == null ? 'Add Medical Event' : 'Edit Medical Event',
       ),
-      content: SizedBox(width: 540, child: content),
+      content: SizedBox(
+        width: 540,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: content,
+        ),
+      ),
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context),

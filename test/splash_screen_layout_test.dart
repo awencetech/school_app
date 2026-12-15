@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:school_app/app.dart';
 import 'package:school_app/routes/app_routes.dart';
-import 'package:school_app/screens/language/language_selection_screen.dart';
+import 'package:school_app/screens/home/main_shell.dart';
 import 'package:school_app/screens/splash/splash_screen.dart';
 import 'package:school_app/services/app_state.dart';
 import 'package:school_app/services/splash_config_service.dart';
@@ -43,7 +43,7 @@ void main() {
     }
   });
 
-  testWidgets('SchoolApp renders splash then reaches language selection', (
+  testWidgets('SchoolApp renders splash then reaches the welcome screen', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -53,11 +53,12 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(SplashScreen), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.byType(LanguageSelectionScreen), findsOneWidget);
+    expect(find.byType(MainShell), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(3));
   });
 
   testWidgets('splash content adapts without overflow across screen sizes', (
@@ -143,7 +144,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Since'), findsNothing);
 
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
     expect(find.text('Language selection'), findsOneWidget);
   });

@@ -268,4 +268,68 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get schoolNameValue => 'MMHSS';
+
+  @override
+  String get staySignedIn => 'साइन इन रहें';
+
+  @override
+  String get retryStudentProfile => 'छात्र प्रोफ़ाइल पुनः लोड करें';
+
+  @override
+  String get retryAttendance => 'उपस्थिति पुनः लोड करें';
+
+  @override
+  String get retryStudentDiary => 'छात्र डायरी पुनः लोड करें';
+
+  @override
+  String get retryPtmStatus => 'PTM स्थिति पुनः लोड करें';
+
+  @override
+  String get retryStudentResources => 'छात्र संसाधन पुनः लोड करें';
+
+  @override
+  String get studentProfileUnavailable =>
+      'छात्र की जानकारी अभी उपलब्ध नहीं है।';
+
+  @override
+  String get noAttendanceRecordsAvailable =>
+      'उपस्थिति रिकॉर्ड उपलब्ध नहीं हैं।';
+
+  @override
+  String get noDiaryEntriesAvailable => 'डायरी प्रविष्टियाँ उपलब्ध नहीं हैं।';
+
+  @override
+  String get noPtmMeetingsAvailable => 'PTM बैठकें उपलब्ध नहीं हैं।';
+
+  @override
+  String get noPublishedResourcesAvailable =>
+      'प्रकाशित संसाधन उपलब्ध नहीं हैं।';
+
+  @override
+  String get studentExamResultsUnavailable =>
+      'इस ऐप में छात्र खातों के लिए परीक्षा परिणाम अभी उपलब्ध नहीं हैं।';
+
+  @override
+  String get studentAchievementsUnavailable =>
+      'इस ऐप में छात्र-विशिष्ट उपलब्धियाँ अभी उपलब्ध नहीं हैं।';
+
+  @override
+  String get studentFeesUnavailable =>
+      'इस ऐप में छात्र खातों के लिए शुल्क विवरण अभी उपलब्ध नहीं हैं।';
+
+  @override
+  String get studentUniformUnavailable =>
+      'छात्र खातों के लिए यूनिफ़ॉर्म की जानकारी और ऑर्डर अभी उपलब्ध नहीं हैं।';
+
+  @override
+  String get studentMedicalUnavailable =>
+      'इस ऐप के माध्यम से छात्र की चिकित्सा जानकारी उपलब्ध नहीं है।';
+
+  @override
+  String get studentMoreOptionUnavailable =>
+      'यह सुविधा फिलहाल छात्र खातों के लिए उपलब्ध नहीं है।';
+
+  @override
+  String get studentGroupContextUnavailable =>
+      'आपकी निर्धारित कक्षा लोड नहीं हो सकी। कक्षा उपलब्ध होने तक समूह-विशिष्ट सुविधाएँ उपलब्ध नहीं हैं।';
 }

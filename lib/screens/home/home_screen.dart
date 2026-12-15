@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../models/language_option.dart';
 import '../../models/news_item.dart';
 import '../../models/school_info.dart';
 import '../../services/app_state.dart';
@@ -70,6 +71,7 @@ class HomeScreen extends StatelessWidget {
               final info = snapshot.data;
               final config = context.watch<SchoolConfigService>();
               final isLoggedIn = context.watch<AppState>().isLoggedIn;
+              final appState = context.watch<AppState>();
               final displayName = config.schoolName.isNotEmpty
                   ? config.schoolName
                   : (info?.name ?? '');

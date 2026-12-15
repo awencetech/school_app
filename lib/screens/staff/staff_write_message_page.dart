@@ -6,6 +6,7 @@ import '../../services/admin_message_service.dart';
 import '../../services/app_state.dart';
 import '../../utils/app_notifications.dart';
 import '../../widgets/dashboard_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 import '../../widgets/quick_access_app_bar.dart';
 
 class StaffWriteMessagePage extends StatelessWidget {
@@ -85,10 +86,7 @@ class _StudentWriteMessageFormState extends State<_StudentWriteMessageForm> {
       _error = null;
     });
     try {
-      await _service.createStudentMessage(
-        subject: subject,
-        message: message,
-      );
+      await _service.createStudentMessage(subject: subject, message: message);
       if (!mounted) return;
       await showDialog<void>(
         context: context,
@@ -104,9 +102,9 @@ class _StudentWriteMessageFormState extends State<_StudentWriteMessageForm> {
         ),
       );
       if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed(
-        AppRoutes.studentDashboardMessages,
-      );
+      Navigator.of(
+        context,
+      ).pushReplacementNamed(AppRoutes.studentDashboardMessages);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -212,27 +210,7 @@ class _StudentWriteMessageFormState extends State<_StudentWriteMessageForm> {
           ),
         ),
       ),
-      bottomNavigationBar: ReusableBottomNavigationBar(
-        currentIndex: 2,
-        onItemSelected: (index) {
-          if (index == 4) {
-            Navigator.of(context).pushNamedAndRemoveUntil(
-              AppRoutes.main,
-              (route) => false,
-            );
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'User'),
-          BottomNavigationBarItem(icon: Icon(Icons.info), label: 'Help'),
-          BottomNavigationBarItem(icon: Icon(Icons.help), label: 'Support'),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.logout),
-            label: 'Quick Menu',
-          ),
-        ],
-      ),
+      bottomNavigationBar: const AppBottomNavigation(),
     );
   }
 }
@@ -393,7 +371,10 @@ class _StaffMessageComposePageState extends State<StaffMessageComposePage> {
             ],
             if (_error != null) ...[
               const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 10)),
+              Text(
+                _error!,
+                style: const TextStyle(color: Colors.red, fontSize: 10),
+              ),
             ],
             const SizedBox(height: 18),
             SizedBox(
@@ -430,4 +411,3 @@ class _StaffMessageComposePageState extends State<StaffMessageComposePage> {
     );
   }
 }
-

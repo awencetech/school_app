@@ -1,4 +1,4 @@
-/// Supported languages for MMHS.
+/// Supported languages for MMHSS.
 enum LanguageOption {
   tamil,
   english,

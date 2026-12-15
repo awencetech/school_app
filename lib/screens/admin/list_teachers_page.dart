@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/staff_info.dart';
 import '../../routes/app_routes.dart';
+import '../staff/staff_info_page.dart';
 import '../../services/staff_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
@@ -295,9 +296,11 @@ class _ListTeachersPageState extends State<ListTeachersPage> {
                   _compactAction(
                     Icons.info_outline,
                     'Info',
-                    () => Navigator.of(context).pushNamed(
-                      AppRoutes.staffInfo,
-                      arguments: teacher,
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const StaffInfoPage(),
+                        settings: RouteSettings(arguments: teacher),
+                      ),
                     ),
                   ),
                 ],

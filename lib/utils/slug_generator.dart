@@ -41,23 +41,23 @@ String generateGroupSlug(String name) {
 }
 
 /// Generates a page ID for group navigation.
-/// Format: mmhs-2022-{GROUP_SLUG}
+/// Format: MMHSS-2022-{GROUP_SLUG}
 ///
 /// Example:
-/// NCC2022 => mmhs-2022-NCC2022
-/// USS - NSS G11 => mmhs-2022-USS-NSS_G11
+/// NCC2022 => MMHSS-2022-NCC2022
+/// USS - NSS G11 => MMHSS-2022-USS-NSS_G11
 String generateGroupPageId(String groupName) {
   final slug = generateGroupSlug(groupName);
-  return 'mmhs-2022-$slug';
+  return 'MMHSS-2022-$slug';
 }
 
 /// Generates a database ID for group identification.
-/// Format: mmhs-2022-{GROUP_SLUG}
+/// Format: MMHSS-2022-{GROUP_SLUG}
 ///
 /// Example:
-/// NCC2022 => mmhs-2022-NCC2022
-/// USS - NSS G11 => mmhs-2022-USS-NSS_G11
+/// NCC2022 => MMHSS-2022-NCC2022
+/// USS - NSS G11 => MMHSS-2022-USS-NSS_G11
 String generateGroupDatabaseId(String groupName) {
   final slug = generateGroupSlug(groupName);
-  return 'mmhs-2022-$slug';
+  return 'MMHSS-2022-$slug';
 }

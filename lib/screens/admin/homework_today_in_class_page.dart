@@ -18,6 +18,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/slug_generator.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 
 class HomeworkTodayInClassPage extends StatefulWidget {
   const HomeworkTodayInClassPage({
@@ -27,6 +28,7 @@ class HomeworkTodayInClassPage extends StatefulWidget {
     required this.groupYear,
     this.isEdit = false,
     this.initialTabIndex = 1,
+    this.studentView = false,
   });
 
   final String groupId;
@@ -34,6 +36,7 @@ class HomeworkTodayInClassPage extends StatefulWidget {
   final String groupYear;
   final bool isEdit;
   final int initialTabIndex;
+  final bool studentView;
 
   @override
   State<HomeworkTodayInClassPage> createState() =>
@@ -274,10 +277,13 @@ class _HomeworkTodayInClassPageState extends State<HomeworkTodayInClassPage> {
           ),
         ),
       ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: _selectedBottomIndex,
-        onItemSelected: (index) => setState(() => _selectedBottomIndex = index),
-      ),
+      bottomNavigationBar: widget.studentView
+          ? const AppBottomNavigation()
+          : AdminBottomNavigationBar(
+              currentIndex: _selectedBottomIndex,
+              onItemSelected: (index) =>
+                  setState(() => _selectedBottomIndex = index),
+            ),
     );
   }
 

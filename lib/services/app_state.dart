@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -118,14 +119,7 @@ class AppState extends ChangeNotifier {
           });
       if ((_currentUserRole ?? '').toLowerCase() == 'staff' &&
           (_currentAuthToken ?? '').isNotEmpty) {
-        try {
-          final access = await StaffAccessService().getMine();
-          _staffAccessGroups = access.accessGroups.toSet();
-          cachedStaffAccessGroups = _staffAccessGroups;
-        } catch (_) {
-          _staffAccessGroups = null;
-          cachedStaffAccessGroups = null;
-        }
+        unawaited(_loadStaffAccessGroups());
       }
     } catch (e, stackTrace) {
       debugPrint('ERROR: Failed to load initial app state: $e\n$stackTrace');
@@ -138,10 +132,21 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> _loadStaffAccessGroups() async {
+    try {
+      final access = await StaffAccessService().getMine();
+      _staffAccessGroups = access.accessGroups.toSet();
+      cachedStaffAccessGroups = _staffAccessGroups;
+    } catch (_) {
+      _staffAccessGroups = null;
+      cachedStaffAccessGroups = null;
+    }
+  }
+
   Future<void> setLanguage(LanguageOption language) async {
     _selectedLanguage = language;
-    await PreferencesService.setString(_languageKey, language.code);
     notifyListeners();
+    await PreferencesService.setString(_languageKey, language.code);
   }
 
   static bool _isTokenExpired(String? token) {

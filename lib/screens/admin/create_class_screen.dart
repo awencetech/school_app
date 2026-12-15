@@ -258,7 +258,7 @@ class _CreateClassesScreenState extends State<CreateClassesScreen> {
                     });
                   },
                   icon: const Icon(Icons.add_circle_outline, size: 18),
-                  label: const Text('+ Add Class'),
+                  label: const Text('Add Class'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.blueButton,
                     foregroundColor: Colors.white,

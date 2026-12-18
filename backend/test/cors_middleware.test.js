@@ -87,6 +87,31 @@ test('allows an explicitly configured production origin', async () => {
   });
 });
 
+test('allows the MMHSS production origin for login and data preflights', async () => {
+  const productionOrigin = 'https://mmhss-school-web.vercel.app';
+  await withServer([], undefined, async (baseUrl) => {
+    for (const path of [
+      '/api/login',
+      '/api/mainpage-info',
+      '/api/auth/check-email',
+      '/api/users',
+    ]) {
+      const response = await request(baseUrl, path, 'OPTIONS', {
+        Origin: productionOrigin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'content-type,authorization',
+      });
+
+      assert.equal(response.statusCode, 204, `${path} should return HTTP 204`);
+      assert.equal(response.headers['access-control-allow-origin'], productionOrigin);
+      assert.match(response.headers['access-control-allow-methods'], /\bPOST\b/);
+      assert.match(response.headers['access-control-allow-headers'], /Content-Type/i);
+      assert.match(response.headers['access-control-allow-headers'], /Authorization/i);
+      assert.equal(response.headers['access-control-allow-credentials'], undefined);
+    }
+  });
+});
+
 test('rejects an unconfigured origin and logs only its origin and method', async () => {
   const logEntries = [];
   await withServer([], (...entry) => logEntries.push(entry), async (baseUrl) => {

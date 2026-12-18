@@ -14,6 +14,7 @@ const DEVELOPMENT_ORIGINS = [
   'http://localhost:8000',
   'http://127.0.0.1:8000',
 ];
+const PRODUCTION_ORIGINS = ['https://mmhss-school-web.vercel.app'];
 
 function parseAllowedOrigins(value = '') {
   return String(value)
@@ -33,7 +34,11 @@ function createCorsMiddleware({
     throw new TypeError('A CORS middleware factory is required.');
   }
 
-  const originAllowlist = new Set([...DEVELOPMENT_ORIGINS, ...allowedOrigins]);
+  const originAllowlist = new Set([
+    ...DEVELOPMENT_ORIGINS,
+    ...PRODUCTION_ORIGINS,
+    ...allowedOrigins,
+  ]);
   const configuredCors = cors({
     origin(origin, callback) {
       if (!origin) return callback(null, false);

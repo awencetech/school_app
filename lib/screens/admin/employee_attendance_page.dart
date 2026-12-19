@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../models/employee_attendance.dart';
@@ -7,6 +8,7 @@ import '../../services/employee_attendance_service.dart';
 import '../../services/staff_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/adaptive_role_shell.dart';
 
 class EmployeeAttendancePage extends StatefulWidget {
   const EmployeeAttendancePage({super.key});
@@ -121,18 +123,21 @@ class _EmployeeAttendancePageState extends State<EmployeeAttendancePage> {
 
   @override
   Widget build(BuildContext context) {
+    final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        title: const Text('Employee Attendance'),
-        actions: [
-          IconButton(
-            onPressed: _load,
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh',
-          ),
-        ],
-      ),
+      appBar: desktopWeb
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.topBar,
+              title: const Text('Employee Attendance'),
+              actions: [
+                IconButton(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Refresh',
+                ),
+              ],
+            ),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final horizontal = constraints.maxWidth < 700 ? 16.0 : 32.0;
@@ -242,6 +247,7 @@ class _DetailsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -319,6 +325,48 @@ class _DetailsTab extends StatelessWidget {
         ),
         if (pending.isEmpty)
           const _StateMessage(message: 'No attendance pending approval.')
+        else if (desktopWeb)
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columns: const [
+                  DataColumn(label: Text('Employee')),
+                  DataColumn(label: Text('Employee ID')),
+                  DataColumn(label: Text('Type')),
+                  DataColumn(label: Text('Distance')),
+                  DataColumn(label: Text('Time recorded')),
+                  DataColumn(label: Text('Actions')),
+                ],
+                rows: pending
+                    .map(
+                      (record) => DataRow(
+                        cells: [
+                          DataCell(Text(record.employeeName)),
+                          DataCell(Text(record.employeeId)),
+                          DataCell(Text(record.attendanceType)),
+                          DataCell(
+                            Text(
+                              record.distance == null
+                                  ? '-'
+                                  : '${record.distance} km',
+                            ),
+                          ),
+                          DataCell(Text(_time(record.timeRecorded, context))),
+                          DataCell(
+                            FilledButton(
+                              onPressed: () => onApprove(record),
+                              child: const Text('Approve'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          )
         else
           ...pending.map(
             (record) => _PendingCard(
@@ -330,6 +378,69 @@ class _DetailsTab extends StatelessWidget {
         _SectionHeader(title: 'Employee Attendance List'),
         if (staff.isEmpty)
           const _StateMessage(message: 'No employees found.')
+        else if (desktopWeb)
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columns: const [
+                  DataColumn(label: Text('Employee')),
+                  DataColumn(label: Text('Employee ID')),
+                  DataColumn(label: Text('Category')),
+                  DataColumn(label: Text('Approved')),
+                  DataColumn(label: Text('Self attendance')),
+                  DataColumn(label: Text('Actions')),
+                ],
+                rows: staff.map((employee) {
+                  final record = records.cast<EmployeeAttendance?>().firstWhere(
+                    (item) => item?.employeeId == employee.employeeId,
+                    orElse: () => null,
+                  );
+                  return DataRow(
+                    cells: [
+                      DataCell(Text(employee.name)),
+                      DataCell(Text(employee.employeeId)),
+                      DataCell(
+                        Text(
+                          employee.employeeCategory.isEmpty
+                              ? employee.designation
+                              : employee.employeeCategory,
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          record == null
+                              ? 'No'
+                              : (record.approved ? 'Yes' : 'Pending'),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          record == null
+                              ? 'N/A'
+                              : (record.selfAttendance ? 'Yes' : 'No'),
+                        ),
+                      ),
+                      DataCell(
+                        IconButton(
+                          tooltip: 'View attendance history',
+                          onPressed: () => Navigator.of(context).pushNamed(
+                            '${AppRoutes.adminEmployeeAttendance}/${_employeePathSegment(employee.name, employee.employeeId)}',
+                            arguments: {
+                              'employeeId': employee.employeeId,
+                              'employeeName': employee.name,
+                            },
+                          ),
+                          icon: const Icon(Icons.open_in_new),
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
+            ),
+          )
         else
           ...staff.map(
             (employee) => _EmployeeDayCard(
@@ -676,6 +787,7 @@ class _ListTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     final query = controller.text.toLowerCase();
     final filtered = records
         .where(
@@ -701,6 +813,51 @@ class _ListTab extends StatelessWidget {
         const SizedBox(height: 14),
         if (filtered.isEmpty)
           const _StateMessage(message: 'No attendance records found.')
+        else if (desktopWeb)
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columns: const [
+                  DataColumn(label: Text('Employee')),
+                  DataColumn(label: Text('Employee ID')),
+                  DataColumn(label: Text('Date')),
+                  DataColumn(label: Text('Group')),
+                  DataColumn(label: Text('Subject')),
+                  DataColumn(label: Text('Time')),
+                  DataColumn(label: Text('Status')),
+                ],
+                rows: filtered
+                    .map(
+                      (record) => DataRow(
+                        cells: [
+                          DataCell(Text(record.employeeName)),
+                          DataCell(Text(record.employeeId)),
+                          DataCell(Text(record.attendanceDate)),
+                          DataCell(
+                            Text(
+                              record.groupName.isEmpty
+                                  ? 'Class not specified'
+                                  : record.groupName,
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              record.subject.isEmpty
+                                  ? 'Subject not specified'
+                                  : record.subject,
+                            ),
+                          ),
+                          DataCell(Text(_time(record.timeRecorded, context))),
+                          DataCell(_Pill(label: record.status)),
+                        ],
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+          )
         else
           ...filtered.map(
             (record) => Card(

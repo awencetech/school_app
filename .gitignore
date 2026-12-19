@@ -87,3 +87,4 @@ yarn-error.log*
 *.keystore
 # Widget Preview related
 .widget_preview/
+.vercel

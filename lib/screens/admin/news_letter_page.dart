@@ -6,9 +6,12 @@ import '../../models/newsletter.dart';
 import '../../services/newsletter_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 
 class NewsLetterPage extends StatefulWidget {
-  const NewsLetterPage({super.key});
+  const NewsLetterPage({super.key, this.studentView = false});
+
+  final bool studentView;
 
   @override
   State<NewsLetterPage> createState() => _NewsLetterPageState();
@@ -61,125 +64,124 @@ class _NewsLetterPageState extends State<NewsLetterPage> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _newsletters.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No newsletter content yet.',
-                      style: TextStyle(fontSize: 16, color: Color(0xFF666666)),
-                    ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-                    itemCount: _newsletters.length,
-                    itemBuilder: (context, index) {
-                      final item = _newsletters[index];
+            ? const Center(
+                child: Text(
+                  'No newsletter content yet.',
+                  style: TextStyle(fontSize: 16, color: Color(0xFF666666)),
+                ),
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
+                itemCount: _newsletters.length,
+                itemBuilder: (context, index) {
+                  final item = _newsletters[index];
 
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (item.imageUrl.isNotEmpty)
-                              CachedNetworkImage(
-                                imageUrl: item.imageUrl,
-                                width: double.infinity,
-                                fit: BoxFit.contain,
-                                placeholder: (_, _) => Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(32),
-                                  color: const Color(0xffeef2f7),
-                                  child: const Center(
-                                    child: CircularProgressIndicator(),
-                                  ),
-                                ),
-                                errorWidget: (_, _, _) => Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(32),
-                                  color: const Color(0xffeef2f7),
-                                  alignment: Alignment.center,
-                                  child: const Icon(
-                                    Icons.broken_image_outlined,
-                                    size: 40,
-                                    color: Color(0xff6b7280),
-                                  ),
-                                ),
-                              )
-                            else
-                              Container(
-                                width: double.infinity,
-                                height: 220,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xffeef2f7),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.newspaper,
-                                    size: 40,
-                                    color: Color(0xff6b7280),
-                                  ),
-                                ),
-                              ),
-                            const SizedBox(height: 18),
-                            if (item.heading.isNotEmpty)
-                              Text(
-                                item.heading,
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xff111827),
-                                ),
-                              ),
-                            const SizedBox(height: 12),
-                            if (item.introduction.isNotEmpty)
-                              Text(
-                                item.introduction,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  height: 1.7,
-                                  color: Color(0xff374151),
-                                ),
-                              ),
-                            const SizedBox(height: 18),
-                            ...item.sections.map(
-                              (section) => Padding(
-                                padding: const EdgeInsets.only(bottom: 18),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (section.subHeading.isNotEmpty)
-                                      Text(
-                                        section.subHeading,
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xff111827),
-                                        ),
-                                      ),
-                                    if (section.content.isNotEmpty) ...[
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        section.content,
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          height: 1.7,
-                                          color: Color(0xff374151),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (item.imageUrl.isNotEmpty)
+                          CachedNetworkImage(
+                            imageUrl: item.imageUrl,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                            placeholder: (_, _) => Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(32),
+                              color: const Color(0xffeef2f7),
+                              child: const Center(
+                                child: CircularProgressIndicator(),
                               ),
                             ),
-                          ],
+                            errorWidget: (_, _, _) => Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(32),
+                              color: const Color(0xffeef2f7),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.broken_image_outlined,
+                                size: 40,
+                                color: Color(0xff6b7280),
+                              ),
+                            ),
+                          )
+                        else
+                          Container(
+                            width: double.infinity,
+                            height: 220,
+                            decoration: BoxDecoration(
+                              color: const Color(0xffeef2f7),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Center(
+                              child: Icon(
+                                Icons.newspaper,
+                                size: 40,
+                                color: Color(0xff6b7280),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 18),
+                        if (item.heading.isNotEmpty)
+                          Text(
+                            item.heading,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xff111827),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                        if (item.introduction.isNotEmpty)
+                          Text(
+                            item.introduction,
+                            style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.7,
+                              color: Color(0xff374151),
+                            ),
+                          ),
+                        const SizedBox(height: 18),
+                        ...item.sections.map(
+                          (section) => Padding(
+                            padding: const EdgeInsets.only(bottom: 18),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (section.subHeading.isNotEmpty)
+                                  Text(
+                                    section.subHeading,
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xff111827),
+                                    ),
+                                  ),
+                                if (section.content.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    section.content,
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      height: 1.7,
+                                      color: Color(0xff374151),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         ),
-                      );
-                    },
-                  ),
+                      ],
+                    ),
+                  );
+                },
+              ),
       ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (_) {},
-      ),
+      bottomNavigationBar: widget.studentView
+          ? const AppBottomNavigation()
+          : AdminBottomNavigationBar(currentIndex: 0, onItemSelected: (_) {}),
     );
   }
 }

@@ -4,11 +4,13 @@ import '../../routes/app_routes.dart';
 import '../../models/staff_handbook.dart';
 import '../../services/staff_handbook_service.dart';
 import '../../widgets/staff_footer.dart';
+import '../../widgets/navigation/app_bottom_navigation.dart';
 
 class StaffHandbookPage extends StatefulWidget {
-  const StaffHandbookPage({super.key, this.service});
+  const StaffHandbookPage({super.key, this.service, this.studentView = false});
 
   final StaffHandbookService? service;
+  final bool studentView;
 
   @override
   State<StaffHandbookPage> createState() => _StaffHandbookPageState();
@@ -28,14 +30,16 @@ class _StaffHandbookPageState extends State<StaffHandbookPage> {
     future: _future,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const _HandbookScaffold(
+        return _HandbookScaffold(
           title: 'Handbook & Info',
           child: Center(child: CircularProgressIndicator()),
+          studentView: widget.studentView,
         );
       }
       if (snapshot.hasError) {
         return _HandbookScaffold(
           title: 'Handbook & Info',
+          studentView: widget.studentView,
           child: Center(
             child: Padding(
               padding: EdgeInsets.all(24),
@@ -71,6 +75,7 @@ class _StaffHandbookPageState extends State<StaffHandbookPage> {
                     builder: (_) => HandbookDetailPage(
                       handbook: handbook,
                       selectedSectionIndex: entry.key,
+                      studentView: widget.studentView,
                     ),
                   ),
                 ),
@@ -79,6 +84,7 @@ class _StaffHandbookPageState extends State<StaffHandbookPage> {
 
       return _HandbookScaffold(
         title: 'Handbook & Info',
+        studentView: widget.studentView,
         child: GridView.count(
           padding: const EdgeInsets.fromLTRB(2, 5, 2, 8),
           crossAxisCount: 2,
@@ -97,19 +103,25 @@ class HandbookDetailPage extends StatelessWidget {
     super.key,
     required this.handbook,
     this.selectedSectionIndex = 0,
+    this.studentView = false,
   });
 
   final StaffHandbook handbook;
   final int selectedSectionIndex;
+  final bool studentView;
 
   @override
   Widget build(BuildContext context) {
     final section = handbook.sections.isEmpty
         ? null
-        : handbook.sections[selectedSectionIndex.clamp(0, handbook.sections.length - 1)];
+        : handbook.sections[selectedSectionIndex.clamp(
+            0,
+            handbook.sections.length - 1,
+          )];
 
     return _HandbookScaffold(
       title: 'Handbook & Info',
+      studentView: studentView,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -159,19 +171,25 @@ class HandbookReadingPage extends StatelessWidget {
     super.key,
     required this.handbook,
     this.selectedSectionIndex = 0,
+    this.studentView = false,
   });
 
   final StaffHandbook handbook;
   final int selectedSectionIndex;
+  final bool studentView;
 
   @override
   Widget build(BuildContext context) {
     final selectedSection = handbook.sections.isEmpty
         ? null
-        : handbook.sections[selectedSectionIndex.clamp(0, handbook.sections.length - 1)];
+        : handbook.sections[selectedSectionIndex.clamp(
+            0,
+            handbook.sections.length - 1,
+          )];
 
     return _HandbookScaffold(
       title: selectedSection?.heading ?? 'Staff Handbook',
+      studentView: studentView,
       child: ListView(
         padding: const EdgeInsets.all(14),
         children: [
@@ -231,7 +249,10 @@ class HandbookReadingPage extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (_) => HandbookDocumentPage(handbook: handbook),
+                builder: (_) => HandbookDocumentPage(
+                  handbook: handbook,
+                  studentView: studentView,
+                ),
               ),
             ),
             icon: const Icon(Icons.description_outlined, size: 16),
@@ -244,11 +265,17 @@ class HandbookReadingPage extends StatelessWidget {
 }
 
 class HandbookDocumentPage extends StatelessWidget {
-  const HandbookDocumentPage({super.key, required this.handbook});
+  const HandbookDocumentPage({
+    super.key,
+    required this.handbook,
+    this.studentView = false,
+  });
   final StaffHandbook handbook;
+  final bool studentView;
   @override
   Widget build(BuildContext context) => _HandbookScaffold(
     title: 'Document Preview',
+    studentView: studentView,
     child: Column(
       children: [
         Container(
@@ -427,9 +454,14 @@ class _HandbookIllustration extends StatelessWidget {
 }
 
 class _HandbookScaffold extends StatelessWidget {
-  const _HandbookScaffold({required this.title, required this.child});
+  const _HandbookScaffold({
+    required this.title,
+    required this.child,
+    this.studentView = false,
+  });
   final String title;
   final Widget child;
+  final bool studentView;
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Colors.white,
@@ -453,6 +485,8 @@ class _HandbookScaffold extends StatelessWidget {
         Expanded(child: child),
       ],
     ),
-    bottomNavigationBar: const StaffFooter(),
+    bottomNavigationBar: studentView
+        ? const AppBottomNavigation()
+        : const StaffFooter(),
   );
 }

@@ -212,6 +212,9 @@ class UserService {
     String? email,
     String? password,
     String? currentPassword,
+    String? fullName,
+    String? phoneNumber,
+    String? profileImageUrl,
   }) async {
     final body = <String, dynamic>{};
     if (email != null) body['email'] = email;
@@ -219,6 +222,9 @@ class UserService {
     if (currentPassword != null && currentPassword.isNotEmpty) {
       body['currentPassword'] = currentPassword;
     }
+    if (fullName != null) body['fullName'] = fullName;
+    if (phoneNumber != null) body['phoneNumber'] = phoneNumber;
+    if (profileImageUrl != null) body['profileImageUrl'] = profileImageUrl;
     final resp = await _client
         .put(
           _uri('/api/users/${Uri.encodeComponent(id)}'),
@@ -232,6 +238,45 @@ class UserService {
     }
     final payload = jsonDecode(resp.body) as Map<String, dynamic>;
     return User.fromJson(payload);
+  }
+
+  Future<String> uploadProfileImage({
+    required String fileName,
+    required List<int> bytes,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      _uri('/api/upload/staff-image'),
+    );
+    request.headers.addAll(await AuthHeaders.bearer());
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: fileName),
+    );
+    final streamedResponse = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 30));
+    final response = await http.Response.fromStream(streamedResponse);
+    if (response.statusCode != 200) {
+      String message = 'Unable to upload profile image.';
+      try {
+        final payload = jsonDecode(response.body) as Map<String, dynamic>;
+        message = payload['message']?.toString() ?? message;
+      } on FormatException {
+        // Keep the user-facing message when the server does not return JSON.
+      }
+      throw ApiException(response.statusCode, message, request.url.toString());
+    }
+
+    final payload = jsonDecode(response.body) as Map<String, dynamic>;
+    final url = payload['url']?.toString().trim();
+    if (url == null || url.isEmpty) {
+      throw ApiException(
+        response.statusCode,
+        'The profile image upload returned no image URL.',
+        request.url.toString(),
+      );
+    }
+    return ApiConfig.normalizeResourceUrl(url);
   }
 
   Future<void> deleteUser(String id) async {

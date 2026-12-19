@@ -1,9 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/app_state.dart';
 import '../../services/school_config_service.dart';
+import '../../theme/app_text_styles.dart';
 import '../../widgets/appbar/custom_app_bar.dart';
+import '../../widgets/desktop_role_dashboard.dart';
 import '../../widgets/navigation/app_bottom_navigation.dart';
 import '../achievements/achievements_screen.dart';
 import '../login/login_screen.dart';
@@ -19,33 +22,53 @@ class MainShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<AppState>(
       builder: (context, state, child) {
-        final showAppBar = state.bottomNavIndex != 4;
+        final isDesktopWeb = kIsWeb && MediaQuery.sizeOf(context).width >= 768;
+        final showAppBar = isDesktopWeb || state.bottomNavIndex != 4;
 
         final schoolConfig = context.watch<SchoolConfigService>();
-        final appBarTitle = state.bottomNavIndex == 2
+        final appBarTitle = isDesktopWeb
+            ? 'MMHSS'
+            : state.bottomNavIndex == 2
             ? 'Explore'
             : schoolConfig.schoolName;
 
+        final pages = IndexedStack(
+          index: state.bottomNavIndex,
+          children: [
+            const HomeScreen(),
+            const SchoolScreen(),
+            const AchievementsScreen(),
+            const SupportScreen(),
+            LoginScreen(showHeader: !isDesktopWeb),
+          ],
+        );
+
         return Scaffold(
-          appBar: showAppBar ? CustomAppBar(title: appBarTitle) : null,
-          body: SafeArea(
-            child: Column(
-              children: [
-                Expanded(
-                  child: IndexedStack(
-                    index: state.bottomNavIndex,
-                    children: const [
-                      HomeScreen(),
-                      SchoolScreen(),
-                      AchievementsScreen(),
-                      SupportScreen(),
-                      LoginScreen(),
-                    ],
+          appBar: showAppBar
+              ? CustomAppBar(
+                  title: appBarTitle,
+                  centerTitle: isDesktopWeb,
+                  toolbarHeight: isDesktopWeb ? 76 : 56,
+                  titleStyle: isDesktopWeb
+                      ? AppTextStyles.appTitle.copyWith(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w600,
+                        )
+                      : null,
+                )
+              : null,
+          body: isDesktopWeb && state.bottomNavIndex != 4
+              ? ResponsiveRoleDashboardLayout(
+                  desktop: true,
+                  leftPanel: SafeArea(child: pages),
+                  rightPanel: const _ComingSoonPanel(),
+                )
+              : SafeArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [Expanded(child: pages)],
                   ),
                 ),
-              ],
-            ),
-          ),
           bottomNavigationBar: const AppBottomNavigation(
             lastItemOpensLogin: true,
           ),
@@ -53,4 +76,23 @@ class MainShell extends StatelessWidget {
       },
     );
   }
+}
+
+class _ComingSoonPanel extends StatelessWidget {
+  const _ComingSoonPanel();
+
+  @override
+  Widget build(BuildContext context) => const ColoredBox(
+    color: Color(0xFFF3F5F8),
+    child: Center(
+      child: Text(
+        'Coming Soon',
+        style: TextStyle(
+          color: Color(0xFF727D8E),
+          fontSize: 22,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    ),
+  );
 }

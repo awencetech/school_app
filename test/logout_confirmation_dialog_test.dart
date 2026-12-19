@@ -142,30 +142,43 @@ void main() {
     await appState.setAuthenticatedUser(
       userId: 'fixture-user',
       email: 'fixture@example.test',
-      role: 'student',
+      role: 'admin',
     );
     addTearDown(appState.dispose);
+
+    Widget buildPage() => Scaffold(
+      body: Consumer<AppState>(
+        builder: (context, state, _) => Column(
+          children: [
+            Text('Current route: ${ModalRoute.of(context)?.settings.name}'),
+            if (state.isLoggedIn)
+              Builder(
+                builder: (context) => ElevatedButton(
+                  onPressed: () => confirmAndLogout(context),
+                  child: const Text('Logout'),
+                ),
+              )
+            else
+              Text(state.bottomNavIndex == 4 ? 'Login' : 'Home'),
+          ],
+        ),
+      ),
+    );
 
     await tester.pumpWidget(
       ChangeNotifierProvider<AppState>.value(
         value: appState,
         child: MaterialApp(
-          initialRoute: AppRoutes.main,
+          initialRoute: AppRoutes.adminDashboard,
+          onGenerateInitialRoutes: (_) => [
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: AppRoutes.adminDashboard),
+              builder: (_) => buildPage(),
+            ),
+          ],
           onGenerateRoute: (settings) => MaterialPageRoute<void>(
             settings: settings,
-            builder: (context) => Scaffold(
-              body: Builder(
-                builder: (context) => Column(
-                  children: [
-                    Text(appState.bottomNavIndex == 4 ? 'Login' : 'Home'),
-                    ElevatedButton(
-                      onPressed: () => confirmAndLogout(context),
-                      child: const Text('Logout'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            builder: (_) => buildPage(),
           ),
         ),
       ),
@@ -177,8 +190,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(appState.isLoggedIn, isFalse);
+    expect(appState.currentAuthToken, isNull);
+    expect(appState.currentUserId, isNull);
     expect(appState.bottomNavIndex, 4);
     expect(find.text('Login'), findsOneWidget);
-    expect(find.text('Home'), findsNothing);
+    expect(find.text('Current route: ${AppRoutes.main}'), findsOneWidget);
+    expect(Navigator.of(tester.element(find.text('Login'))).canPop(), isFalse);
   });
 }

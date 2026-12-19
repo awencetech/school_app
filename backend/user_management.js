@@ -123,15 +123,23 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
-function safeUser(user) {
+function safeUser(user, { includeProfile = false } = {}) {
   if (!user) return null;
-  return {
+  const safe = {
     id: user._id ? user._id.toString() : user.id || null,
     userId: user.userId || user.userID || '',
     email: user.email || user.emailAddress || user.userEmail ||
       user.adminEmail || user.staffEmail || user.studentEmail || '',
     role: canonicalRole(user.role || 'student'),
   };
+  if (includeProfile) {
+    safe.fullName = typeof user.fullName === 'string' ? user.fullName : '';
+    safe.phoneNumber = typeof user.phoneNumber === 'string' ? user.phoneNumber : '';
+    safe.profileImageUrl = typeof user.profileImageUrl === 'string'
+      ? user.profileImageUrl
+      : '';
+  }
+  return safe;
 }
 
 function validEmail(email) {
@@ -142,6 +150,23 @@ function validEmail(email) {
 
 function validPassword(password) {
   return typeof password === 'string' && password.length >= 8 && password.length <= 128;
+}
+
+function validProfileImageUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  if (value === '') return true;
+
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:'].includes(url.protocol) &&
+      !url.username &&
+      !url.password &&
+      /^\/api\/images\/[a-f\d]{24}$/i.test(url.pathname) &&
+      !url.search &&
+      !url.hash;
+  } catch (_) {
+    return false;
+  }
 }
 
 function createUserManagementRouter({ express, authenticate, repository, bcrypt }) {
@@ -214,7 +239,7 @@ function createUserManagementRouter({ express, authenticate, repository, bcrypt 
           String(user.userId || user.userID || '') !== req.auth.userId) {
         return res.status(403).json({ message: 'You may only access your own account.' });
       }
-      return res.json(safeUser(user));
+      return res.json(safeUser(user, { includeProfile: true }));
     } catch (error) {
       return next(error);
     }
@@ -224,11 +249,12 @@ function createUserManagementRouter({ express, authenticate, repository, bcrypt 
     try {
       const id = req.params.id;
       const body = req.body || {};
+      const profileFields = ['fullName', 'phoneNumber', 'profileImageUrl'];
       if (!id || id.length > 128) {
         return res.status(422).json({ message: 'Invalid user ID.' });
       }
       if (Object.keys(body).some((key) =>
-        !['email', 'password', 'currentPassword'].includes(key))) {
+        !['email', 'password', 'currentPassword', ...profileFields].includes(key))) {
         return res.status(403).json({ message: 'Protected or unexpected user fields cannot be changed.' });
       }
 
@@ -246,6 +272,27 @@ function createUserManagementRouter({ express, authenticate, repository, bcrypt 
       }
 
       const updates = {};
+      if (Object.prototype.hasOwnProperty.call(body, 'fullName')) {
+        if (typeof body.fullName !== 'string' || body.fullName.trim().length > 120) {
+          return res.status(422).json({ message: 'Full name must be 120 characters or fewer.' });
+        }
+        updates.fullName = body.fullName.trim();
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'phoneNumber')) {
+        if (typeof body.phoneNumber !== 'string' || body.phoneNumber.trim().length > 40) {
+          return res.status(422).json({ message: 'Phone number must be 40 characters or fewer.' });
+        }
+        updates.phoneNumber = body.phoneNumber.trim();
+      }
+
+      if (Object.prototype.hasOwnProperty.call(body, 'profileImageUrl')) {
+        if (!validProfileImageUrl(body.profileImageUrl)) {
+          return res.status(422).json({ message: 'Profile image URL is invalid.' });
+        }
+        updates.profileImageUrl = body.profileImageUrl;
+      }
+
       if (Object.prototype.hasOwnProperty.call(body, 'email')) {
         if (!validEmail(body.email)) {
           return res.status(422).json({ message: 'A valid email address is required.' });
@@ -288,7 +335,7 @@ function createUserManagementRouter({ express, authenticate, repository, bcrypt 
       }
 
       const updated = await repository.update(found, updates);
-      return res.json(safeUser(updated));
+      return res.json(safeUser(updated, { includeProfile: true }));
     } catch (error) {
       return next(error);
     }

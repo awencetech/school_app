@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 
 import '../routes/app_routes.dart';
@@ -186,13 +188,19 @@ Future<void> confirmAndLogout(
   // presented on a new route, so the original app state is the authoritative
   // session owner for both the logout and the post-logout navigation state.
   final appState = context.read<AppState>();
+  final navigator = Navigator.of(context, rootNavigator: true);
   final confirmed = await LogoutConfirmationDialog.show(
     context,
-    onConfirm: appState.logout,
+    onConfirm: () async {},
     cancelLabel: cancelLabel ?? 'No, Stay Logged In',
   );
-  if (!confirmed || !context.mounted) return;
-  Navigator.of(
-    context,
-  ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+  if (!confirmed) return;
+  await appState.logout();
+  if (Firebase.apps.isNotEmpty) {
+    await FirebaseAuth.instance.signOut();
+  }
+  if (!navigator.mounted) return;
+  await WidgetsBinding.instance.endOfFrame;
+  if (!navigator.mounted) return;
+  navigator.pushNamedAndRemoveUntil<void>(AppRoutes.main, (route) => false);
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 class DashboardIconGrid extends StatelessWidget {
@@ -6,6 +7,8 @@ class DashboardIconGrid extends StatelessWidget {
     required this.children,
     this.padding = EdgeInsets.zero,
     this.crossAxisCount = DashboardIconGrid.columnCount,
+    this.maxWebColumns,
+    this.compactWeb = false,
   }) : itemBuilder = null,
        itemCount = null;
 
@@ -15,6 +18,8 @@ class DashboardIconGrid extends StatelessWidget {
     required this.itemBuilder,
     this.padding = EdgeInsets.zero,
     this.crossAxisCount = DashboardIconGrid.columnCount,
+    this.maxWebColumns,
+    this.compactWeb = false,
   }) : children = null;
 
   final List<Widget>? children;
@@ -22,6 +27,8 @@ class DashboardIconGrid extends StatelessWidget {
   final int? itemCount;
   final EdgeInsetsGeometry padding;
   final int crossAxisCount;
+  final int? maxWebColumns;
+  final bool compactWeb;
 
   static const int columnCount = 5;
   static const double crossAxisSpacing = 12;
@@ -32,16 +39,29 @@ class DashboardIconGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final responsiveCount = kIsWeb && compactWeb
+            ? (constraints.maxWidth / 78)
+                  .floor()
+                  .clamp(1, maxWebColumns ?? crossAxisCount)
+                  .toInt()
+            : crossAxisCount;
+        final childAspectRatio = kIsWeb && compactWeb
+            ? 0.82
+            : crossAxisCount >= 5
+            ? 0.68
+            : 1.05;
         return Center(
           child: GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             padding: padding,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: crossAxisCount,
-              crossAxisSpacing: DashboardIconGrid.crossAxisSpacing,
+              crossAxisCount: responsiveCount,
+              crossAxisSpacing: kIsWeb && compactWeb
+                  ? 6
+                  : DashboardIconGrid.crossAxisSpacing,
               mainAxisSpacing: 8,
-              childAspectRatio: crossAxisCount >= 5 ? 0.68 : 1.05,
+              childAspectRatio: childAspectRatio,
             ),
             itemCount: itemCount ?? children!.length,
             itemBuilder: itemBuilder ?? (context, index) => children![index],

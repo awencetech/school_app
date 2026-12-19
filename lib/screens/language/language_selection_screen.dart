@@ -43,7 +43,14 @@ class LanguageSelectionScreen extends StatelessWidget {
     if (confirmed != true) return;
     await state.setLanguage(language);
     if (!context.mounted) return;
-    Navigator.of(context).pushReplacementNamed(AppRoutes.main);
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      // Language is normally opened from Login. Return to that shell instead
+      // of pushing a second MainShell onto the route stack.
+      navigator.pop();
+    } else {
+      navigator.pushReplacementNamed(AppRoutes.main);
+    }
   }
 
   Widget _languagePosterPlaceholder(BuildContext context) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/app_route_observer.dart';
 import '../services/app_state.dart';
 
 /// Central place for route names.
@@ -23,9 +24,19 @@ class AppRoutes {
   static const splash = '/';
   static const language = '/language';
   static const main = '/main';
+
+  static void openLanguage(BuildContext context) {
+    if (ModalRoute.of(context)?.settings.name == language ||
+        appRouteObserver.containsRoute(language)) {
+      return;
+    }
+    Navigator.of(context).pushNamed<void>(language);
+  }
+
   static const forgotPassword = '/forgot-password';
   static const createAccount = '/create-account';
   static const studentDashboard = '/student-dashboard';
+  static const studentDashboardHandbook = '$studentDashboard/handbook';
   static const studentDashboardCalendar = '$studentDashboard/calendar';
   static const studentDashboardDashboardSummaryInfo =
       '$studentDashboard/dashboard-summary-info';

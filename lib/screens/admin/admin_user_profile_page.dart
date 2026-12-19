@@ -1,8 +1,11 @@
-import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../routes/app_routes.dart';
 import 'package:file_picker/file_picker.dart';
+import '../../services/app_state.dart';
+import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
 
 /// Model for user profile data
@@ -52,6 +55,8 @@ class AdminUserProfilePage extends StatefulWidget {
 class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
   late UserProfileData _profileData;
   bool _isEditing = false;
+  bool _isSaving = false;
+  bool _isLoading = false;
 
   // Form controllers for editing
   late TextEditingController _fullNameController;
@@ -61,6 +66,8 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
 
   // Image selection fields
   Uint8List? _selectedImageBytes;
+  String? _selectedImageName;
+  final UserService _userService = UserService();
 
   @override
   void initState() {
@@ -70,17 +77,67 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
     _emailController = TextEditingController(text: _profileData.email);
     _phoneController = TextEditingController(text: _profileData.phoneNumber);
     _usernameController = TextEditingController(text: _profileData.username);
+    _loadProfile();
   }
 
   void _initializeProfileData() {
+    final appState = context.read<AppState>();
+    final email = appState.currentUserEmail ?? appState.currentUserId ?? '';
+    final role = appState.currentUserRole ?? 'Administrator';
+    _selectedImageBytes = appState.profileImageBytes;
     _profileData = UserProfileData(
-      profilePhotoUrl: null,
-      fullName: '',
-      email: '',
+      profilePhotoUrl: appState.currentUserProfileImageUrl,
+      fullName: role.isNotEmpty
+          ? role[0].toUpperCase() + role.substring(1)
+          : 'Administrator',
+      email: email,
       phoneNumber: '',
-      username: '',
-      classRole: '',
+      username: email.contains('@') ? email.split('@').first : email,
+      classRole: role,
     );
+  }
+
+  Future<void> _loadProfile() async {
+    final userId = context.read<AppState>().currentUserId;
+    if (userId == null || userId.isEmpty) return;
+    setState(() => _isLoading = true);
+    try {
+      final user = await _userService.getUserById(userId);
+      if (!mounted) return;
+      final appState = context.read<AppState>();
+      final imageUrl = user.profileImageUrl.trim().isNotEmpty
+          ? user.profileImageUrl.trim()
+          : (appState.currentUserProfileImageUrl ?? '');
+      setState(() {
+        _profileData = _profileData.copyWith(
+          profilePhotoUrl: imageUrl.isEmpty ? null : imageUrl,
+          fullName: user.fullName.trim().isEmpty
+              ? _profileData.fullName
+              : user.fullName.trim(),
+          email: user.email,
+          phoneNumber: user.phoneNumber,
+          username: user.email.contains('@')
+              ? user.email.split('@').first
+              : user.userId,
+          classRole: user.role,
+        );
+        _fullNameController.text = _profileData.fullName;
+        _emailController.text = _profileData.email;
+        _phoneController.text = _profileData.phoneNumber;
+        _usernameController.text = _profileData.username;
+      });
+      if (imageUrl.isNotEmpty &&
+          imageUrl != appState.currentUserProfileImageUrl) {
+        await appState.updateCurrentUserProfile(
+          email: user.email,
+          profileImageUrl: imageUrl,
+        );
+      }
+    } catch (_) {
+      // Keep the locally restored profile available when the API is offline.
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -99,24 +156,21 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
       _emailController.text = _profileData.email;
       _phoneController.text = _profileData.phoneNumber;
       _usernameController.text = _profileData.username;
-      _selectedImageBytes = null;
+      _selectedImageBytes = context.read<AppState>().profileImageBytes;
+      _selectedImageName = null;
     }
     setState(() {
       _isEditing = !_isEditing;
     });
   }
 
-  void _saveChanges() {
+  Future<void> _saveChanges() async {
     if (_fullNameController.text.trim().isEmpty) {
       _showErrorDialog('Full Name cannot be empty');
       return;
     }
     if (_emailController.text.trim().isEmpty) {
       _showErrorDialog('Email cannot be empty');
-      return;
-    }
-    if (_phoneController.text.trim().isEmpty) {
-      _showErrorDialog('Phone Number cannot be empty');
       return;
     }
     if (_usernameController.text.trim().isEmpty) {
@@ -130,20 +184,62 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
       return;
     }
 
-    // Update the profile data
-    setState(() {
-      _profileData = _profileData.copyWith(
+    final appState = context.read<AppState>();
+    final userId = appState.currentUserId;
+    if (userId == null || userId.isEmpty) {
+      _showErrorDialog('Unable to identify the signed-in user.');
+      return;
+    }
+    setState(() => _isSaving = true);
+    try {
+      var imageUrl = _profileData.profilePhotoUrl ?? '';
+      if (_selectedImageBytes != null) {
+        imageUrl = await _userService.uploadProfileImage(
+          fileName: _selectedImageName ?? 'profile-image.jpg',
+          bytes: _selectedImageBytes!,
+        );
+      }
+      final updated = await _userService.updateUser(
+        userId,
         fullName: _fullNameController.text.trim(),
         email: _emailController.text.trim(),
         phoneNumber: _phoneController.text.trim(),
-        username: _usernameController.text.trim(),
+        profileImageUrl: imageUrl,
       );
-      _isEditing = false;
-      // Clear the selected image bytes after saving
-      _selectedImageBytes = null;
-    });
-
-    _showSuccessDialog('Profile updated successfully');
+      await appState.updateCurrentUserProfile(
+        email: updated.email,
+        profileImageUrl: updated.profileImageUrl,
+      );
+      if (_selectedImageBytes != null) {
+        appState.setProfileImageBytes(_selectedImageBytes);
+      }
+      if (!mounted) return;
+      setState(() {
+        _profileData = _profileData.copyWith(
+          profilePhotoUrl: updated.profileImageUrl.isEmpty
+              ? null
+              : updated.profileImageUrl,
+          fullName: updated.fullName,
+          email: updated.email,
+          phoneNumber: updated.phoneNumber,
+          username: updated.email.contains('@')
+              ? updated.email.split('@').first
+              : updated.userId,
+        );
+        _fullNameController.text = _profileData.fullName;
+        _emailController.text = _profileData.email;
+        _phoneController.text = _profileData.phoneNumber;
+        _usernameController.text = _profileData.username;
+        _selectedImageBytes = null;
+        _selectedImageName = null;
+        _isEditing = false;
+      });
+      _showSuccessDialog('Profile updated successfully');
+    } catch (error) {
+      if (mounted) _showErrorDialog('Unable to save profile: $error');
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   bool _isValidEmail(String email) {
@@ -175,14 +271,8 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
 
   Future<void> _pickImage() async {
     try {
-      // ignore: deprecated_member_use
-      final result = await FilePicker.pickFiles(type: FileType.image);
-
-      if (result.isEmpty) {
-        return;
-      }
-
-      final file = result.first;
+      final file = await FilePicker.pickFile(type: FileType.image);
+      if (file == null) return;
 
       // Read file bytes for display
       final bytes = await file.readAsBytes();
@@ -198,11 +288,8 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
       if (mounted) {
         setState(() {
           _selectedImageBytes = bytes;
-          // Update the profile photo URL with a marker for display
-          // In a real app, you would upload this to a server
-          _profileData = _profileData.copyWith(profilePhotoUrl: 'selected');
+          _selectedImageName = file.name;
         });
-        _showSuccessDialog('Image selected successfully');
       }
     } catch (e) {
       if (mounted) {
@@ -213,7 +300,146 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktopWeb = kIsWeb && MediaQuery.sizeOf(context).width >= 768;
+    final profileContent = Column(
+      crossAxisAlignment: isDesktopWeb
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.start,
+      children: [
+        // Profile Photo Section
+        Center(
+          child: Column(
+            children: [
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  border: Border.all(color: AppColors.border, width: 2),
+                  borderRadius: BorderRadius.circular(60),
+                ),
+                child: _selectedImageBytes != null
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(60),
+                        child: Image.memory(
+                          _selectedImageBytes!,
+                          fit: BoxFit.cover,
+                        ),
+                      )
+                    : (_profileData.profilePhotoUrl?.trim().isNotEmpty ?? false)
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(60),
+                        child: Image.network(
+                          _profileData.profilePhotoUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Center(
+                              child: Icon(
+                                Icons.broken_image_outlined,
+                                size: 42,
+                              ),
+                            );
+                          },
+                        ),
+                      )
+                    : Center(
+                        child: Icon(
+                          Icons.person,
+                          size: 60,
+                          color: AppColors.hintText,
+                        ),
+                      ),
+              ),
+              const SizedBox(height: 12),
+              if (_isEditing)
+                ElevatedButton.icon(
+                  onPressed: _pickImage,
+                  icon: const Icon(Icons.camera_alt, size: 16),
+                  label: const Text('Change Photo'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.blueButton,
+                    foregroundColor: AppColors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_isLoading)
+          const Padding(
+            padding: EdgeInsets.only(top: 12),
+            child: LinearProgressIndicator(minHeight: 2),
+          ),
+        const SizedBox(height: 24),
+
+        // Profile Information Section
+        if (!_isEditing)
+          _buildViewMode(isDesktopWeb)
+        else
+          _buildEditMode(isDesktopWeb),
+
+        const SizedBox(height: 24),
+
+        // Action Buttons
+        Center(
+          child: Column(
+            children: [
+              SizedBox(
+                width: isDesktopWeb ? 260 : double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isSaving ? null : _toggleEditMode,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _isEditing
+                        ? AppColors.border
+                        : AppColors.blueButton,
+                    foregroundColor: AppColors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                  child: Text(
+                    _isSaving
+                        ? 'Saving…'
+                        : _isEditing
+                        ? 'Cancel'
+                        : 'Edit Profile',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              if (_isEditing) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: isDesktopWeb ? 260 : double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _isSaving ? null : _saveChanges,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      foregroundColor: AppColors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: Text(
+                      _isSaving ? 'Saving…' : 'Save Changes',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+
     return Scaffold(
+      backgroundColor: isDesktopWeb ? const Color(0xFFF2F5F9) : null,
       appBar: AppBar(
         backgroundColor: AppColors.topBar,
         title: const Text('User Profile'),
@@ -223,165 +449,83 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Profile Photo Section
-            Center(
-              child: Column(
-                children: [
-                  Container(
-                    width: 120,
-                    height: 120,
+        padding: EdgeInsets.all(isDesktopWeb ? 28 : 16),
+        child: isDesktopWeb
+            ? Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Container(
+                    padding: const EdgeInsets.all(28),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
-                      border: Border.all(color: AppColors.border, width: 2),
-                      borderRadius: BorderRadius.circular(60),
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE1E7EF)),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x101C2B43),
+                          blurRadius: 24,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
                     ),
-                    child: _selectedImageBytes != null
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(60),
-                            child: Image.memory(
-                              _selectedImageBytes!,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        : _profileData.profilePhotoUrl != null
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(60),
-                            child: Image.network(
-                              _profileData.profilePhotoUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Center(
-                                  child: Icon(
-                                    Icons.person,
-                                    size: 60,
-                                    color: AppColors.hintText,
-                                  ),
-                                );
-                              },
-                            ),
-                          )
-                        : Center(
-                            child: Icon(
-                              Icons.person,
-                              size: 60,
-                              color: AppColors.hintText,
-                            ),
-                          ),
+                    child: profileContent,
                   ),
-                  const SizedBox(height: 12),
-                  if (_isEditing)
-                    ElevatedButton.icon(
-                      onPressed: _pickImage,
-                      icon: const Icon(Icons.camera_alt, size: 16),
-                      label: const Text('Change Photo'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.blueButton,
-                        foregroundColor: AppColors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Profile Information Section
-            if (!_isEditing) _buildViewMode() else _buildEditMode(),
-
-            const SizedBox(height: 24),
-
-            // Action Buttons
-            Center(
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _toggleEditMode,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _isEditing
-                            ? AppColors.border
-                            : AppColors.blueButton,
-                        foregroundColor: AppColors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                      child: Text(
-                        _isEditing ? 'Cancel' : 'Edit Profile',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_isEditing) ...[
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _saveChanges,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          foregroundColor: AppColors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        child: const Text(
-                          'Save Changes',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
+                ),
+              )
+            : profileContent,
       ),
     );
   }
 
-  Widget _buildViewMode() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildProfileField('Full Name', _profileData.fullName),
-        const SizedBox(height: 16),
-        _buildProfileField('Email', _profileData.email),
-        const SizedBox(height: 16),
-        _buildProfileField('Phone Number', _profileData.phoneNumber),
-        const SizedBox(height: 16),
-        _buildProfileField('Username', _profileData.username),
-        const SizedBox(height: 16),
-        _buildProfileField('Class / Role', _profileData.classRole),
-      ],
-    );
+  Widget _buildViewMode(bool desktop) {
+    return _profileFields(desktop, [
+      _buildProfileField('Full Name', _profileData.fullName),
+      _buildProfileField('Email', _profileData.email),
+      _buildProfileField('Phone Number', _profileData.phoneNumber),
+      _buildProfileField('Username', _profileData.username),
+      _buildProfileField('Class / Role', _profileData.classRole),
+    ]);
   }
 
-  Widget _buildEditMode() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildEditField('Full Name', _fullNameController),
-        const SizedBox(height: 16),
-        _buildEditField('Email', _emailController),
-        const SizedBox(height: 16),
-        _buildEditField('Phone Number', _phoneController),
-        const SizedBox(height: 16),
-        _buildEditField('Username', _usernameController),
-        const SizedBox(height: 16),
-        _buildProfileField('Class / Role', _profileData.classRole),
-      ],
+  Widget _buildEditMode(bool desktop) {
+    return _profileFields(desktop, [
+      _buildEditField('Full Name', _fullNameController),
+      _buildEditField('Email', _emailController),
+      _buildEditField('Phone Number', _phoneController),
+      _buildProfileField('Username', _profileData.username),
+      _buildProfileField('Class / Role', _profileData.classRole),
+    ]);
+  }
+
+  Widget _profileFields(bool desktop, List<Widget> fields) {
+    if (!desktop) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < fields.length; i++) ...[
+            if (i > 0) const SizedBox(height: 12),
+            fields[i],
+          ],
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fieldWidth = (constraints.maxWidth - 16) / 2;
+        return Wrap(
+          spacing: 16,
+          runSpacing: 14,
+          children: [
+            for (var i = 0; i < fields.length; i++)
+              SizedBox(
+                width: i == fields.length - 1 && fields.length.isOdd
+                    ? constraints.maxWidth
+                    : fieldWidth,
+                child: fields[i],
+              ),
+          ],
+        );
+      },
     );
   }
 
@@ -391,7 +535,7 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
       decoration: BoxDecoration(
         color: AppColors.background,
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -406,7 +550,7 @@ class _AdminUserProfilePageState extends State<AdminUserProfilePage> {
           ),
           const SizedBox(height: 4),
           Text(
-            value,
+            value.trim().isEmpty ? 'Not provided' : value,
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w500,

@@ -1,10 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:school_app/config/api_config.dart';
 
 void main() {
   group('ApiConfig', () {
-    test('uses the single approved HTTPS base URL for every build mode', () {
-      expect(ApiConfig.baseUrl, 'https://school-backend-staging.onrender.com');
+    test('selects the platform-specific default API', () {
+      expect(
+        ApiConfig.baseUrl,
+        kIsWeb
+            ? 'https://school-app-1uep.onrender.com'
+            : 'https://school-backend-staging.onrender.com',
+      );
       expect(Uri.parse(ApiConfig.baseUrl).scheme, 'https');
       expect(ApiConfig.baseUrl.endsWith('/'), isFalse);
     });

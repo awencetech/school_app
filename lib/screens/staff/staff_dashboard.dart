@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -19,7 +20,9 @@ import '../../services/social_url_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/safe_image_helper.dart';
+import '../../widgets/adaptive_role_shell.dart';
 import '../../widgets/cards/important_news_marquee.dart';
+import '../../widgets/desktop_role_dashboard.dart';
 import '../../widgets/staff_footer.dart';
 import '../../widgets/dashboard_extra_quick_access.dart';
 import '../../widgets/dashboard_icon_grid.dart';
@@ -292,24 +295,84 @@ class _StaffDashboardState extends State<StaffDashboard> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final config = context.watch<SchoolConfigService>();
+    final schoolName = config.schoolName.trim();
+    final desktopDashboard =
+        kIsWeb &&
+        RoleDesktopMode.isEnabled(context) &&
+        RoleDesktopMode.isDesktop(context) &&
+        MediaQuery.sizeOf(context).width >= 1100;
+
+    Future<void> onBottomNavigation(int index) async {
+      if (index == 1 && context.read<AppState>().isLoggedIn) {
+        showUserActionPopup(context);
+        return;
+      }
+
+      if (index == 2) {
+        setState(() => _selectedBottomIndex = 2);
+        return;
+      }
+
+      if (index == 4) {
+        await confirmAndLogout(context);
+        return;
+      }
+
+      setState(() {
+        _selectedBottomIndex = index;
+      });
+    }
+
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        centerTitle: true,
-        title: Text(
-          context.watch<SchoolConfigService>().schoolName,
-          style: AppTextStyles.appTitle,
-        ),
+        backgroundColor: desktopDashboard
+            ? const Color(0xFF303956)
+            : AppColors.topBar,
+        foregroundColor: desktopDashboard ? Colors.white : null,
+        toolbarHeight: desktopDashboard ? 50 : null,
+        centerTitle: !desktopDashboard,
+        titleSpacing: desktopDashboard ? 16 : null,
+        title: desktopDashboard
+            ? Row(
+                children: [
+                  const Icon(Icons.school_outlined, size: 22),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      schoolName.isEmpty ? 'MMHSS' : schoolName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Text(
+                    'STAFF DASHBOARD',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ],
+              )
+            : Text(config.schoolName, style: AppTextStyles.appTitle),
         automaticallyImplyLeading: false,
       ),
       body: _selectedBottomIndex == 2
           ? const HelpMenuScreen()
           : _selectedBottomIndex == 3
           ? const SupportScreen()
-          : SingleChildScrollView(
+          : ResponsiveRoleDashboardScrollView(
+              desktop: desktopDashboard,
               padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
-              child: Column(
+              leftContent: Column(
                 children: [
                   if (config.posterDisplaySource != null &&
                       config.posterDisplaySource!.isNotEmpty)
@@ -317,7 +380,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                       padding: EdgeInsets.zero,
                       child: SizedBox(
                         width: double.infinity,
-                        height: 220,
+                        height: desktopDashboard ? 280 : 220,
                         child: SafeImageHelper.buildImage(
                           source: config.posterDisplaySource,
                           fit: BoxFit.cover,
@@ -325,6 +388,35 @@ class _StaffDashboardState extends State<StaffDashboard> {
                           fallback: Container(
                             color: AppColors.divider,
                             child: const Center(child: Text('School Poster')),
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (desktopDashboard)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 280,
+                      child: ColoredBox(
+                        color: const Color(0xFF303956),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.school_rounded,
+                                color: Colors.white70,
+                                size: 42,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                schoolName.isEmpty ? 'MMHSS' : schoolName,
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -385,7 +477,8 @@ class _StaffDashboardState extends State<StaffDashboard> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                     child: DashboardExtraQuickAccess(
-                      crossAxisCount: 4,
+                      crossAxisCount: desktopDashboard ? 7 : 8,
+                      compactWeb: desktopDashboard,
                       leadingItems: [
                         _QuickAction(
                           icon: Icons.message,
@@ -553,6 +646,8 @@ class _StaffDashboardState extends State<StaffDashboard> {
                                 crossAxisCount: constraints.maxWidth < 600
                                     ? 4
                                     : 5,
+                                compactWeb: desktopDashboard,
+                                maxWebColumns: desktopDashboard ? 7 : null,
                                 children: [
                                   _InfoChip(
                                     icon: Icons.info,
@@ -666,6 +761,8 @@ class _StaffDashboardState extends State<StaffDashboard> {
                                     crossAxisCount: constraints.maxWidth < 600
                                         ? 3
                                         : 5,
+                                    compactWeb: desktopDashboard,
+                                    maxWebColumns: desktopDashboard ? 7 : null,
                                     children: [
                                       _ClassAction(
                                         icon: Icons.message,
@@ -719,6 +816,8 @@ class _StaffDashboardState extends State<StaffDashboard> {
                               crossAxisCount: constraints.maxWidth < 600
                                   ? 4
                                   : 5,
+                              compactWeb: desktopDashboard,
+                              maxWebColumns: desktopDashboard ? 7 : null,
                               children: [
                                 _SchoolLinkChip(
                                   icon: Icons.language,
@@ -828,30 +927,47 @@ class _StaffDashboardState extends State<StaffDashboard> {
                   ),
                 ],
               ),
+              rightPanel: DesktopRoleDashboardFeed(
+                role: 'staff',
+                messageRoute: () => Navigator.of(
+                  context,
+                ).pushNamed(AppRoutes.staffDashboardMessages),
+                calendarRoute: () => Navigator.of(
+                  context,
+                ).pushNamed(AppRoutes.staffEventCalendar),
+              ),
             ),
-      bottomNavigationBar: StaffFooter(
-        currentIndex: _selectedBottomIndex,
-        onItemSelected: (index) async {
-          if (index == 1 && context.read<AppState>().isLoggedIn) {
-            showUserActionPopup(context);
-            return;
-          }
-
-          if (index == 2) {
-            setState(() => _selectedBottomIndex = 2);
-            return;
-          }
-
-          if (index == 4) {
-            await confirmAndLogout(context);
-            return;
-          }
-
-          setState(() {
-            _selectedBottomIndex = index;
-          });
-        },
-      ),
+      bottomNavigationBar: desktopDashboard
+          ? DesktopRoleDashboardNavigationBar(
+              currentIndex: _selectedBottomIndex,
+              onTap: onBottomNavigation,
+              items: [
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.home),
+                  label: l10n.home,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.person),
+                  label: l10n.user,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.info),
+                  label: l10n.help,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.help),
+                  label: l10n.support,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.logout),
+                  label: l10n.logout,
+                ),
+              ],
+            )
+          : StaffFooter(
+              currentIndex: _selectedBottomIndex,
+              onItemSelected: onBottomNavigation,
+            ),
     );
   }
 }

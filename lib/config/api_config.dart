@@ -1,12 +1,18 @@
+import 'package:flutter/foundation.dart';
+
 class ApiConfig {
   ApiConfig._();
 
   static const _configuredBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://school-backend-staging.onrender.com',
   );
 
-  static String get baseUrl => _configuredBaseUrl;
+  static String get baseUrl {
+    if (_configuredBaseUrl.isNotEmpty) return _configuredBaseUrl;
+    return kIsWeb
+        ? 'https://school-app-1uep.onrender.com'
+        : 'https://school-backend-staging.onrender.com';
+  }
 
   static String normalizeResourceUrl(String url) {
     final normalized = url.trim();

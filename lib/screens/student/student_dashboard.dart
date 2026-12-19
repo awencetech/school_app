@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/news_item.dart';
 import '../../models/group.dart';
 import '../../generated/l10n/app_localizations.dart';
+import '../../routes/app_router.dart';
 import '../../routes/app_routes.dart';
 import '../../services/app_state.dart';
 import '../../services/school_config_service.dart';
@@ -16,15 +18,19 @@ import '../../services/student_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/safe_image_helper.dart';
+import '../../widgets/adaptive_role_shell.dart';
 import '../../widgets/cards/important_news_marquee.dart';
+import '../../widgets/desktop_role_dashboard.dart';
 import '../../widgets/dashboard_bottom_nav.dart';
 import '../../widgets/dashboard_extra_quick_access.dart';
 import '../../widgets/dashboard_icon_grid.dart';
 import '../../widgets/help_menu_screen.dart';
 import '../../widgets/logout_confirmation_dialog.dart';
 import '../support/support_screen.dart';
+import '../announcements/announcements_page.dart';
 import '../admin/homework_today_in_class_page.dart';
 import '../admin/class_demography_page.dart';
+import '../admin/news_letter_page.dart';
 
 /// Student dashboard screen following the supplied school ERP design system.
 class StudentDashboard extends StatefulWidget {
@@ -41,6 +47,34 @@ class _StudentDashboardState extends State<StudentDashboard> {
   String _studentImageUrl = '';
   bool _studentLoading = true;
   String? _studentError;
+  final GlobalKey<NavigatorState> _desktopPanelNavigatorKey =
+      GlobalKey<NavigatorState>();
+
+  void _navigateStudentRoute(BuildContext context, String route) {
+    final desktop =
+        kIsWeb &&
+        RoleDesktopMode.isEnabled(context) &&
+        RoleDesktopMode.isDesktop(context) &&
+        MediaQuery.sizeOf(context).width >= 1100;
+    final panelNavigator = _desktopPanelNavigatorKey.currentState;
+    if (desktop && panelNavigator != null) {
+      panelNavigator.pushNamed<void>(route);
+      return;
+    }
+    Navigator.of(context).pushNamed<void>(route);
+  }
+
+  void _pushStudentPage(BuildContext context, WidgetBuilder builder) {
+    final desktop =
+        kIsWeb &&
+        RoleDesktopMode.isEnabled(context) &&
+        RoleDesktopMode.isDesktop(context) &&
+        MediaQuery.sizeOf(context).width >= 1100;
+    final navigator = desktop
+        ? _desktopPanelNavigatorKey.currentState
+        : Navigator.of(context);
+    navigator?.push<void>(MaterialPageRoute<void>(builder: builder));
+  }
 
   Future<void> _openWebsite(BuildContext context) async {
     final websiteUrl = context.read<SchoolConfigService>().websiteUrl.trim();
@@ -166,12 +200,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
 
   Future<void> _openNewsletter(BuildContext context) async {
     if (!context.mounted) return;
-    Navigator.of(context).pushNamed(AppRoutes.adminDashboardNewsletter);
+    _pushStudentPage(context, (_) => const NewsLetterPage(studentView: true));
   }
 
   Future<void> _openLibrary(BuildContext context) async {
     if (!context.mounted) return;
-    await AppRoutes.openLibrary(context);
+    _navigateStudentRoute(context, AppRoutes.adminDashboardLibrary);
   }
 
   Future<void> _openSocialUrl(
@@ -280,14 +314,13 @@ class _StudentDashboardState extends State<StudentDashboard> {
     return GestureDetector(
       onTap:
           onTap ??
-          () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => _StudentQuickAccessDetailsPage(
-                icon: icon,
-                color: color,
-                title: title,
-                details: details,
-              ),
+          () => _pushStudentPage(
+            context,
+            (_) => _StudentQuickAccessDetailsPage(
+              icon: icon,
+              color: color,
+              title: title,
+              details: details,
             ),
           ),
       child: _QuickAction(icon: icon, label: label, color: color),
@@ -299,25 +332,87 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final l10n = AppLocalizations.of(context);
     final config = context.watch<SchoolConfigService>();
     final schoolName = config.schoolName.trim();
+    final desktopDashboard =
+        kIsWeb &&
+        RoleDesktopMode.isEnabled(context) &&
+        RoleDesktopMode.isDesktop(context) &&
+        MediaQuery.sizeOf(context).width >= 1100;
+
+    Future<void> onBottomNavigation(int index) async {
+      if (index == 4) {
+        await confirmAndLogout(context);
+        return;
+      }
+
+      setState(() {
+        _selectedBottomIndex = index;
+      });
+      if (desktopDashboard && index == 0) {
+        _desktopPanelNavigatorKey.currentState?.popUntil(
+          (route) => route.isFirst,
+        );
+      }
+    }
+
+    final studentDisplayName = _studentName.trim();
 
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
-        backgroundColor: AppColors.topBar,
+        backgroundColor: desktopDashboard
+            ? const Color(0xFF303956)
+            : AppColors.topBar,
+        foregroundColor: desktopDashboard ? Colors.white : null,
+        toolbarHeight: desktopDashboard ? 50 : null,
         centerTitle: true,
-        title: Text(
-          schoolName.isEmpty ? 'MMHS' : schoolName,
-          style: AppTextStyles.appTitle,
-        ),
+        titleSpacing: desktopDashboard ? 0 : null,
+        title: desktopDashboard
+            ? Text(
+                schoolName.isEmpty ? 'MMHSS' : schoolName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              )
+            : Text(
+                schoolName.isEmpty ? 'MMHS' : schoolName,
+                style: AppTextStyles.appTitle,
+              ),
         automaticallyImplyLeading: false,
+        actions: desktopDashboard && studentDisplayName.isNotEmpty
+            ? [
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 240),
+                      child: Text(
+                        studentDisplayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.poppins(
+                          color: Colors.white.withValues(alpha: 0.9),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ]
+            : null,
       ),
       body: _selectedBottomIndex == 2
           ? const HelpMenuScreen()
           : _selectedBottomIndex == 3
           ? const SupportScreen()
-          : SingleChildScrollView(
+          : ResponsiveRoleDashboardScrollView(
+              desktop: desktopDashboard,
               padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
-              child: Column(
+              leftContent: Column(
                 children: [
                   // Poster from school config (if set)
                   if (config.posterDisplaySource != null &&
@@ -326,8 +421,37 @@ class _StudentDashboardState extends State<StudentDashboard> {
                       padding: EdgeInsets.zero,
                       child: SizedBox(
                         width: double.infinity,
-                        height: 220,
+                        height: desktopDashboard ? 280 : 220,
                         child: _buildPosterWidget(config.posterDisplaySource!),
+                      ),
+                    )
+                  else if (desktopDashboard)
+                    SizedBox(
+                      width: double.infinity,
+                      height: 280,
+                      child: ColoredBox(
+                        color: const Color(0xFF303956),
+                        child: Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.school_rounded,
+                                color: Colors.white70,
+                                size: 42,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                schoolName.isEmpty ? 'MMHS' : schoolName,
+                                style: GoogleFonts.poppins(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     )
                   else
@@ -382,12 +506,14 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                     child: DashboardExtraQuickAccess(
-                      crossAxisCount: 5,
+                      crossAxisCount: desktopDashboard ? 7 : 8,
+                      compactWeb: desktopDashboard,
                       leadingItems: [
                         GestureDetector(
-                          onTap: () => Navigator.of(
+                          onTap: () => _navigateStudentRoute(
                             context,
-                          ).pushNamed(AppRoutes.studentDashboardMessages),
+                            AppRoutes.studentDashboardMessages,
+                          ),
                           child: _QuickAction(
                             icon: Icons.message,
                             label: l10n.messages,
@@ -402,9 +528,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                           title: 'Event Calendar',
                           details:
                               'View upcoming school events and important dates.',
-                          onTap: () => Navigator.of(
+                          onTap: () => _navigateStudentRoute(
                             context,
-                          ).pushNamed(AppRoutes.studentDashboardCalendar),
+                            AppRoutes.studentDashboardCalendar,
+                          ),
                         ),
                         _studentQuickAction(
                           context,
@@ -414,7 +541,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
                           title: 'Student Dashboard',
                           details:
                               'Your student dashboard provides quick access to school activities, messages, and student information.',
-                          onTap: () => Navigator.of(context).pushNamed(
+                          onTap: () => _navigateStudentRoute(
+                            context,
                             AppRoutes.studentDashboardDashboardSummaryInfo,
                           ),
                         ),
@@ -426,9 +554,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                           title: 'Write Message',
                           details:
                               'Create and send a message to your school or teachers.',
-                          onTap: () => Navigator.of(
+                          onTap: () => _navigateStudentRoute(
                             context,
-                          ).pushNamed(AppRoutes.studentDashboardWriteMessage),
+                            AppRoutes.studentDashboardWriteMessage,
+                          ),
                         ),
                         _studentQuickAction(
                           context,
@@ -437,9 +566,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                           color: Color(0xFFF4B400),
                           title: 'Request Message',
                           details: 'View and submit requests to the school.',
-                          onTap: () => Navigator.of(
+                          onTap: () => _navigateStudentRoute(
                             context,
-                          ).pushNamed(AppRoutes.studentDashboardRequest),
+                            AppRoutes.studentDashboardRequest,
+                          ),
                         ),
                         _studentQuickAction(
                           context,
@@ -449,9 +579,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                           title: 'Campaigns and Surveys',
                           details:
                               'Read active campaigns and surveys, then respond when required.',
-                          onTap: () => Navigator.of(
+                          onTap: () => _navigateStudentRoute(
                             context,
-                          ).pushNamed(AppRoutes.studentDashboardCampaignSurvey),
+                            AppRoutes.studentDashboardCampaignSurvey,
+                          ),
                         ),
                         _studentQuickAction(
                           context,
@@ -461,24 +592,29 @@ class _StudentDashboardState extends State<StudentDashboard> {
                           title: 'PTM Status',
                           details:
                               'Check parent-teacher meeting status and related updates.',
-                          onTap: () => Navigator.of(
+                          onTap: () => _navigateStudentRoute(
                             context,
-                          ).pushNamed(AppRoutes.studentDashboardPtm),
+                            AppRoutes.studentDashboardPtm,
+                          ),
                         ),
                       ],
-                      onGroupClassBusTap: () => Navigator.of(context).pushNamed(
+                      onGroupClassBusTap: () => _navigateStudentRoute(
+                        context,
                         AppRoutes.studentDashboardGroupsClassDiscussion,
                       ),
                       showCheckApprove: false,
-                      onUniRouteZ2Tap: () => Navigator.of(
+                      onUniRouteZ2Tap: () => _navigateStudentRoute(
                         context,
-                      ).pushNamed(AppRoutes.studentDashboardTrackUniRoute22),
-                      onSp7Tap: () => Navigator.of(
+                        AppRoutes.studentDashboardTrackUniRoute22,
+                      ),
+                      onSp7Tap: () => _navigateStudentRoute(
                         context,
-                      ).pushNamed(AppRoutes.studentDashboardTrackSp7),
-                      onTrackTap: () => Navigator.of(
+                        AppRoutes.studentDashboardTrackSp7,
+                      ),
+                      onTrackTap: () => _navigateStudentRoute(
                         context,
-                      ).pushNamed(AppRoutes.studentDashboardTrack),
+                        AppRoutes.studentDashboardTrack,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -566,12 +702,15 @@ class _StudentDashboardState extends State<StudentDashboard> {
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: DashboardIconGrid.builder(
                             itemCount: 6,
+                            compactWeb: desktopDashboard,
+                            maxWebColumns: desktopDashboard ? 7 : null,
                             itemBuilder: (context, index) {
                               final items = [
                                 GestureDetector(
-                                  onTap: () => Navigator.of(
+                                  onTap: () => _navigateStudentRoute(
                                     context,
-                                  ).pushNamed(AppRoutes.studentDashboardInfo),
+                                    AppRoutes.studentDashboardInfo,
+                                  ),
                                   child: const _InfoChip(
                                     icon: Icons.info,
                                     label: 'Student Info',
@@ -579,7 +718,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                   ),
                                 ),
                                 GestureDetector(
-                                  onTap: () => Navigator.of(context).pushNamed(
+                                  onTap: () => _navigateStudentRoute(
+                                    context,
                                     AppRoutes.studentDashboardAttendance,
                                   ),
                                   child: const _InfoChip(
@@ -589,7 +729,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                   ),
                                 ),
                                 GestureDetector(
-                                  onTap: () => Navigator.of(context).pushNamed(
+                                  onTap: () => _navigateStudentRoute(
+                                    context,
                                     AppRoutes.studentDashboardExamResults,
                                   ),
                                   child: const _InfoChip(
@@ -599,9 +740,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                   ),
                                 ),
                                 GestureDetector(
-                                  onTap: () => Navigator.of(
+                                  onTap: () => _navigateStudentRoute(
                                     context,
-                                  ).pushNamed(AppRoutes.studentDashboardDiary),
+                                    AppRoutes.studentDashboardDiary,
+                                  ),
                                   child: const _InfoChip(
                                     icon: Icons.menu_book,
                                     label: 'Student Diary',
@@ -609,7 +751,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                   ),
                                 ),
                                 GestureDetector(
-                                  onTap: () => Navigator.of(context).pushNamed(
+                                  onTap: () => _navigateStudentRoute(
+                                    context,
                                     AppRoutes.studentDashboardFacultyFeedback,
                                   ),
                                   child: const _InfoChip(
@@ -619,9 +762,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                   ),
                                 ),
                                 GestureDetector(
-                                  onTap: () => Navigator.of(
+                                  onTap: () => _navigateStudentRoute(
                                     context,
-                                  ).pushNamed(AppRoutes.studentDashboardMenu),
+                                    AppRoutes.studentDashboardMenu,
+                                  ),
                                   child: const _InfoChip(
                                     icon: Icons.more_horiz,
                                     label: 'More Info',
@@ -644,9 +788,12 @@ class _StudentDashboardState extends State<StudentDashboard> {
                         ),
                         const SizedBox(height: 10),
                         DashboardIconGrid(
+                          compactWeb: desktopDashboard,
+                          maxWebColumns: desktopDashboard ? 7 : null,
                           children: [
                             GestureDetector(
-                              onTap: () => Navigator.of(context).pushNamed(
+                              onTap: () => _navigateStudentRoute(
+                                context,
                                 AppRoutes.groupClassMenu,
                               ),
                               child: const _ClassTile(
@@ -657,15 +804,13 @@ class _StudentDashboardState extends State<StudentDashboard> {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      const HomeworkTodayInClassPage(
-                                        groupId: 'grade-10-c',
-                                        groupName: '10 C',
-                                        groupYear: '2026-27',
-                                        initialTabIndex: 0,
-                                      ),
+                              onTap: () => _pushStudentPage(
+                                context,
+                                (_) => const HomeworkTodayInClassPage(
+                                  groupId: 'grade-10-c',
+                                  groupName: '10 C',
+                                  groupYear: '2026-27',
+                                  initialTabIndex: 0,
                                 ),
                               ),
                               child: const _ClassTile(
@@ -676,9 +821,10 @@ class _StudentDashboardState extends State<StudentDashboard> {
                               ),
                             ),
                             GestureDetector(
-                              onTap: () => Navigator.of(
+                              onTap: () => _navigateStudentRoute(
                                 context,
-                              ).pushNamed(AppRoutes.studentMoreOptions),
+                                AppRoutes.studentMoreOptions,
+                              ),
                               child: const _ClassTile(
                                 icon: Icons.more_horiz,
                                 label: 'More',
@@ -699,6 +845,8 @@ class _StudentDashboardState extends State<StudentDashboard> {
                         ),
                         const SizedBox(height: 10),
                         DashboardIconGrid(
+                          compactWeb: desktopDashboard,
+                          maxWebColumns: desktopDashboard ? 7 : null,
                           children: [
                             _SchoolLinkTile(
                               icon: Icons.language,
@@ -710,19 +858,28 @@ class _StudentDashboardState extends State<StudentDashboard> {
                               icon: Icons.school,
                               label: l10n.schoolHandbook,
                               color: Color(0xFF1E4D8F),
-                              routeName: AppRoutes.staffHandbook,
+                              onTap: () => _navigateStudentRoute(
+                                context,
+                                AppRoutes.studentDashboardHandbook,
+                              ),
                             ),
                             _SchoolLinkTile(
                               icon: Icons.event,
                               label: l10n.eventsCalendar,
                               color: Color(0xFFD32F2F),
-                              routeName: AppRoutes.staffEventsCelebration,
+                              onTap: () => _navigateStudentRoute(
+                                context,
+                                AppRoutes.studentDashboardCalendar,
+                              ),
                             ),
                             _SchoolLinkTile(
                               icon: Icons.folder_copy_outlined,
                               label: l10n.schoolResources,
                               color: Color(0xFFB97A00),
-                              routeName: AppRoutes.schoolResources,
+                              onTap: () => _navigateStudentRoute(
+                                context,
+                                AppRoutes.studentMenuStudentResources,
+                              ),
                             ),
                             _SchoolLinkTile(
                               icon: Icons.newspaper,
@@ -734,22 +891,25 @@ class _StudentDashboardState extends State<StudentDashboard> {
                               icon: Icons.announcement,
                               label: l10n.announcement,
                               color: Color(0xFF795548),
-                              routeName: AppRoutes.staffAnnouncements,
+                              onTap: () => _pushStudentPage(
+                                context,
+                                (_) =>
+                                    const AnnouncementsPage(studentView: true),
+                              ),
                             ),
                             _SchoolLinkTile(
                               icon: Icons.people,
                               label: l10n.demography,
                               color: Color(0xFF6A1B9A),
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ClassDemographyPage(
-                                    group: Group(
-                                      id: 'grade-10-c',
-                                      name: 'Grade 10 C',
-                                      year: '2026-27',
-                                    ),
-                                    isStaffView: true,
+                              onTap: () => _pushStudentPage(
+                                context,
+                                (_) => ClassDemographyPage(
+                                  group: Group(
+                                    id: 'grade-10-c',
+                                    name: 'Grade 10 C',
+                                    year: '2026-27',
                                   ),
+                                  isStaffView: true,
                                 ),
                               ),
                             ),
@@ -790,42 +950,83 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   ),
                 ],
               ),
+              rightPanel: Navigator(
+                key: _desktopPanelNavigatorKey,
+                initialRoute: Navigator.defaultRouteName,
+                onGenerateRoute: (settings) {
+                  if (settings.name == Navigator.defaultRouteName) {
+                    return MaterialPageRoute<void>(
+                      settings: settings,
+                      builder: (_) => DesktopRoleDashboardFeed(
+                        role: 'student',
+                        messageRoute: () => _navigateStudentRoute(
+                          context,
+                          AppRoutes.studentDashboardMessages,
+                        ),
+                        calendarRoute: () => _navigateStudentRoute(
+                          context,
+                          AppRoutes.studentDashboardCalendar,
+                        ),
+                      ),
+                    );
+                  }
+                  return AppRouter.onGenerateRoute(settings);
+                },
+              ),
             ),
-      bottomNavigationBar: ReusableBottomNavigationBar(
-        currentIndex: _selectedBottomIndex,
-        onItemSelected: (index) async {
-          if (index == 4) {
-            await confirmAndLogout(context);
-            return;
-          }
-
-          setState(() {
-            _selectedBottomIndex = index;
-          });
-        },
-        items: [
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.home),
-            label: l10n.home,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.person),
-            label: l10n.user,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.info),
-            label: l10n.help,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.help),
-            label: l10n.support,
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.logout),
-            label: l10n.logout,
-          ),
-        ],
-      ),
+      bottomNavigationBar: desktopDashboard
+          ? DesktopRoleDashboardNavigationBar(
+              currentIndex: _selectedBottomIndex,
+              onTap: onBottomNavigation,
+              items: [
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.home),
+                  label: l10n.home,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.person),
+                  label: l10n.user,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.info),
+                  label: l10n.help,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.help),
+                  label: l10n.support,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.logout),
+                  label: l10n.logout,
+                ),
+              ],
+            )
+          : ReusableBottomNavigationBar(
+              currentIndex: _selectedBottomIndex,
+              onItemSelected: onBottomNavigation,
+              items: [
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.home),
+                  label: l10n.home,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.person),
+                  label: l10n.user,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.info),
+                  label: l10n.help,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.help),
+                  label: l10n.support,
+                ),
+                BottomNavigationBarItem(
+                  icon: const Icon(Icons.logout),
+                  label: l10n.logout,
+                ),
+              ],
+            ),
     );
   }
 

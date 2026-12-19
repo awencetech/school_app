@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../routes/app_routes.dart';
 // kept minimal: no direct screen imports required for this page
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/adaptive_role_shell.dart';
 
 class AdminOtherOptions extends StatefulWidget {
   const AdminOtherOptions({super.key});
@@ -13,50 +15,38 @@ class AdminOtherOptions extends StatefulWidget {
 }
 
 class _AdminOtherOptionsState extends State<AdminOtherOptions> {
-
   @override
   Widget build(BuildContext context) {
+    final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.white),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text('Other Options'),
-      ),
+      appBar: desktopWeb
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.topBar,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back, color: AppColors.white),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              title: const Text('Other Options'),
+            ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: EdgeInsets.all(desktopWeb ? 28 : 16),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final width = constraints.maxWidth;
-            final crossAxisCount = width < 600 ? 3 : 4;
+            final crossAxisCount = desktopWeb
+                ? (width / 200).floor().clamp(4, 6).toInt()
+                : width < 600
+                ? 3
+                : 4;
 
             final features = [
-              {
-                'label': 'main edit',
-                'icon': Icons.dashboard_outlined,
-              },
-              {
-                'label': 'Add IDs',
-                'icon': Icons.add_circle_outline,
-              },
-              {
-                'label': 'Know Your School',
-                'icon': Icons.school_outlined,
-              },
-              {
-                'label': 'Student',
-                'icon': Icons.people_outline,
-              },
-              {
-                'label': 'Staff',
-                'icon': Icons.badge_outlined,
-              },
-              {
-                'label': 'Staff Resource',
-                'icon': Icons.folder_shared_outlined,
-              },
+              {'label': 'main edit', 'icon': Icons.dashboard_outlined},
+              {'label': 'Add IDs', 'icon': Icons.add_circle_outline},
+              {'label': 'Know Your School', 'icon': Icons.school_outlined},
+              {'label': 'Student', 'icon': Icons.people_outline},
+              {'label': 'Staff', 'icon': Icons.badge_outlined},
+              {'label': 'Staff Resource', 'icon': Icons.folder_shared_outlined},
               {
                 'label': 'Staff Access',
                 'icon': Icons.admin_panel_settings_outlined,
@@ -68,7 +58,7 @@ class _AdminOtherOptionsState extends State<AdminOtherOptions> {
                 crossAxisCount: crossAxisCount,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 0.85,
+                childAspectRatio: desktopWeb ? 1.2 : 0.85,
               ),
               itemCount: features.length,
               itemBuilder: (context, index) {
@@ -80,25 +70,25 @@ class _AdminOtherOptionsState extends State<AdminOtherOptions> {
                     } else if (index == 1) {
                       Navigator.of(context).pushNamed(AppRoutes.adminAdd);
                     } else if (index == 2) {
-                      Navigator.of(context).pushNamed(
-                        AppRoutes.adminKnowYourSchool,
-                      );
+                      Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.adminKnowYourSchool);
                     } else if (index == 3) {
-                      Navigator.of(context).pushNamed(
-                        AppRoutes.adminStudentOptions,
-                      );
+                      Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.adminStudentOptions);
                     } else if (index == 4) {
-                      Navigator.of(context).pushNamed(
-                        AppRoutes.adminStaffOptions,
-                      );
+                      Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.adminStaffOptions);
                     } else if (index == 5) {
-                      Navigator.of(context).pushNamed(
-                        AppRoutes.adminOtherStaffResource,
-                      );
+                      Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.adminOtherStaffResource);
                     } else if (index == 6) {
-                      Navigator.of(context).pushNamed(
-                        AppRoutes.adminStaffAccess,
-                      );
+                      Navigator.of(
+                        context,
+                      ).pushNamed(AppRoutes.adminStaffAccess);
                     }
                   },
                   borderRadius: BorderRadius.circular(12),
@@ -123,7 +113,10 @@ class _AdminOtherOptionsState extends State<AdminOtherOptions> {
                       Text(
                         item['label'] as String,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ],
                   ),
@@ -156,10 +149,9 @@ class _AdminOtherOptionsState extends State<AdminOtherOptions> {
               Navigator.of(context).pushNamed(AppRoutes.supportQuery);
               break;
             case 4:
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.main,
-                (route) => false,
-              );
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
               break;
           }
         },

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../generated/l10n/app_localizations.dart';
+import 'adaptive_role_shell.dart';
 import 'logout_confirmation_dialog.dart';
 
 class StaffFooter extends StatelessWidget {
@@ -11,6 +12,8 @@ class StaffFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (RoleDesktopMode.isEnabled(context)) return const SizedBox.shrink();
+
     final l10n = AppLocalizations.of(context);
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
@@ -33,10 +36,19 @@ class StaffFooter extends StatelessWidget {
       },
       items: [
         BottomNavigationBarItem(icon: const Icon(Icons.home), label: l10n.home),
-        BottomNavigationBarItem(icon: const Icon(Icons.person), label: l10n.user),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.person),
+          label: l10n.user,
+        ),
         BottomNavigationBarItem(icon: const Icon(Icons.info), label: l10n.help),
-        BottomNavigationBarItem(icon: const Icon(Icons.help), label: l10n.support),
-        BottomNavigationBarItem(icon: const Icon(Icons.logout), label: l10n.logout),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.help),
+          label: l10n.support,
+        ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.logout),
+          label: l10n.logout,
+        ),
       ],
     );
   }

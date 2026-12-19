@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'adaptive_role_shell.dart';
 import 'logout_confirmation_dialog.dart';
 
 /// Reusable bottom navigation used inside the dashboard sections only.
@@ -20,6 +21,8 @@ class ReusableBottomNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (RoleDesktopMode.isEnabled(context)) return const SizedBox.shrink();
+
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
       backgroundColor: const Color(0xFF333856),

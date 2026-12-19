@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../routes/app_routes.dart';
@@ -9,6 +10,7 @@ import '../../services/student_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_notifications.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/adaptive_role_shell.dart';
 
 class StudentManagementPage extends StatefulWidget {
   const StudentManagementPage({super.key, this.studentService});
@@ -287,6 +289,8 @@ class _StudentManagementPageState extends State<StudentManagementPage> {
 
   @override
   Widget build(BuildContext context) {
+    final webLayout = kIsWeb && RoleDesktopMode.isEnabled(context);
+    final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     final fields = [
       'Name',
       'Class',
@@ -301,200 +305,345 @@ class _StudentManagementPageState extends State<StudentManagementPage> {
       'Role',
     ];
 
-    final inputDecoration = const InputDecoration(
-      border: OutlineInputBorder(),
-      contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-    );
+    final inputDecoration = desktopWeb
+        ? InputDecoration(
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFFD8E0EA)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(color: Color(0xFFD8E0EA)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
+              ),
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+          )
+        : const InputDecoration(
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          );
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        title: const Text('Student'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.of(context).pop();
-            } else {
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.adminOtherOptions,
-                (route) => false,
-              );
-            }
-          },
-        ),
-      ),
+      appBar: desktopWeb
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.topBar,
+              title: const Text('Student'),
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () {
+                  if (Navigator.canPop(context)) {
+                    Navigator.of(context).pop();
+                  } else {
+                    Navigator.of(context).pushNamedAndRemoveUntil(
+                      AppRoutes.adminOtherOptions,
+                      (route) => false,
+                    );
+                  }
+                },
+              ),
+            ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: _openAddStudentForm,
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
-                    label: const Text('Add Student'),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (_error != null)
-                  Text(_error!, style: const TextStyle(color: Colors.red)),
-                if (_showStudentForm)
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      children: [
-                        for (final field in fields)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: field == 'Class'
-                                ? DropdownButtonFormField<String>(
-                                    initialValue: _selectedClass,
-                                    isExpanded: true,
-                                    icon: const Icon(Icons.keyboard_arrow_down),
-                                    hint: const Text('Class'),
-                                    decoration: inputDecoration.copyWith(
-                                      hintText: 'Class',
-                                    ),
-                                    validator: (value) =>
-                                        (value == null || value.isEmpty)
-                                        ? 'This field is required.'
-                                        : null,
-                                    items: _classOptions
-                                        .map(
-                                          (item) => DropdownMenuItem<String>(
-                                            value: item,
-                                            child: Text(item),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: (value) {
-                                      setState(() => _selectedClass = value);
-                                      _controllers['Class']!.text = value ?? '';
-                                    },
-                                  )
-                                : field == 'Section'
-                                ? DropdownButtonFormField<String>(
-                                    initialValue: _selectedSection,
-                                    isExpanded: true,
-                                    icon: const Icon(Icons.keyboard_arrow_down),
-                                    hint: const Text('Section'),
-                                    decoration: inputDecoration.copyWith(
-                                      hintText: 'Section',
-                                    ),
-                                    validator: (value) =>
-                                        (value == null || value.isEmpty)
-                                        ? 'This field is required.'
-                                        : null,
-                                    items: _sectionOptions
-                                        .map(
-                                          (item) => DropdownMenuItem<String>(
-                                            value: item,
-                                            child: Text(item),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: (value) {
-                                      setState(() => _selectedSection = value);
-                                      _controllers['Section']!.text =
-                                          value ?? '';
-                                    },
-                                  )
-                                : field == 'Student ID'
-                                ? TextFormField(
-                                    controller: _controllers[field],
-                                    enabled: false,
-                                    showCursor: false,
-                                    enableInteractiveSelection: false,
-                                    validator: _required,
-                                    decoration: inputDecoration.copyWith(
-                                      hintText: 'Student ID',
-                                    ),
-                                  )
-                                : TextFormField(
-                                    controller: _controllers[field],
-                                    validator:
-                                        [
-                                          'About',
-                                          'Hobbies & Interest',
-                                          'Address',
-                                        ].contains(field)
-                                        ? null
-                                        : _required,
-                                    maxLines:
-                                        [
-                                          'About',
-                                          'Hobbies & Interest',
-                                          'Address',
-                                        ].contains(field)
-                                        ? 4
-                                        : 1,
-                                    decoration: inputDecoration.copyWith(
-                                      labelText: field,
-                                    ),
-                                  ),
-                          ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: _pickImage,
-                                icon: const Icon(Icons.upload_file),
-                                label: Text(
-                                  _imageBytes != null
-                                      ? 'Replace Image'
-                                      : 'Upload Image',
-                                ),
-                              ),
-                            ),
-                            if (_imageBytes != null)
-                              IconButton(
-                                onPressed: () =>
-                                    setState(() => _imageBytes = null),
-                                icon: const Icon(Icons.delete_outline),
-                                tooltip: 'Remove image',
-                              ),
-                          ],
-                        ),
-                        if (_imageBytes != null) ...[
-                          const SizedBox(height: 12),
-                          if (_imageName.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Text(
-                                _imageName,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.black54,
-                                ),
-                              ),
-                            ),
-                          SizedBox(
-                            height: 140,
-                            child: Image.memory(
-                              _imageBytes!,
-                              fit: BoxFit.contain,
+          ? desktopWeb
+                ? const Center(
+                    child: SizedBox(
+                      width: 240,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircularProgressIndicator(strokeWidth: 2.5),
+                          SizedBox(height: 12),
+                          Text(
+                            'Loading student records',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF526071),
+                              fontSize: 13,
                             ),
                           ),
                         ],
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: _submittingStudent ? null : _saveStudent,
-                          child: _submittingStudent
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('Save Student'),
-                        ),
-                      ],
+                      ),
                     ),
                   )
+                : const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: EdgeInsets.all(
+                desktopWeb
+                    ? 24
+                    : webLayout
+                    ? 20
+                    : 16,
+              ),
+              children: [
+                if (desktopWeb)
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Student Management',
+                          style: TextStyle(
+                            color: Color(0xFF253247),
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: _openAddStudentForm,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 42),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.person_add_alt_1_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Add Student'),
+                      ),
+                    ],
+                  )
+                else
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: _openAddStudentForm,
+                      icon: const Icon(Icons.person_add_alt_1_outlined),
+                      label: const Text('Add Student'),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                if (_error != null)
+                  desktopWeb
+                      ? _desktopErrorBanner(_error!)
+                      : Text(
+                          _error!,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                if (_showStudentForm)
+                  Form(
+                    key: _formKey,
+                    child: Container(
+                      padding: EdgeInsets.all(desktopWeb ? 20 : 0),
+                      decoration: desktopWeb
+                          ? BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFFE2E8F0),
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x0A1F2937),
+                                  blurRadius: 10,
+                                  offset: Offset(0, 3),
+                                ),
+                              ],
+                            )
+                          : null,
+                      child: Column(
+                        children: [
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final twoColumns =
+                                  desktopWeb && constraints.maxWidth >= 760;
+                              final fieldWidth = twoColumns
+                                  ? (constraints.maxWidth - 12) / 2
+                                  : constraints.maxWidth;
+                              return Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: [
+                                  for (final field in fields)
+                                    SizedBox(
+                                      width: fieldWidth,
+                                      child: field == 'Class'
+                                          ? DropdownButtonFormField<String>(
+                                              initialValue: _selectedClass,
+                                              isExpanded: true,
+                                              icon: const Icon(
+                                                Icons.keyboard_arrow_down,
+                                              ),
+                                              hint: const Text('Class'),
+                                              decoration: inputDecoration
+                                                  .copyWith(hintText: 'Class'),
+                                              validator: (value) =>
+                                                  (value == null ||
+                                                      value.isEmpty)
+                                                  ? 'This field is required.'
+                                                  : null,
+                                              items: _classOptions
+                                                  .map(
+                                                    (item) =>
+                                                        DropdownMenuItem<
+                                                          String
+                                                        >(
+                                                          value: item,
+                                                          child: Text(item),
+                                                        ),
+                                                  )
+                                                  .toList(),
+                                              onChanged: (value) {
+                                                setState(
+                                                  () => _selectedClass = value,
+                                                );
+                                                _controllers['Class']!.text =
+                                                    value ?? '';
+                                              },
+                                            )
+                                          : field == 'Section'
+                                          ? DropdownButtonFormField<String>(
+                                              initialValue: _selectedSection,
+                                              isExpanded: true,
+                                              icon: const Icon(
+                                                Icons.keyboard_arrow_down,
+                                              ),
+                                              hint: const Text('Section'),
+                                              decoration: inputDecoration
+                                                  .copyWith(
+                                                    hintText: 'Section',
+                                                  ),
+                                              validator: (value) =>
+                                                  (value == null ||
+                                                      value.isEmpty)
+                                                  ? 'This field is required.'
+                                                  : null,
+                                              items: _sectionOptions
+                                                  .map(
+                                                    (item) =>
+                                                        DropdownMenuItem<
+                                                          String
+                                                        >(
+                                                          value: item,
+                                                          child: Text(item),
+                                                        ),
+                                                  )
+                                                  .toList(),
+                                              onChanged: (value) {
+                                                setState(
+                                                  () =>
+                                                      _selectedSection = value,
+                                                );
+                                                _controllers['Section']!.text =
+                                                    value ?? '';
+                                              },
+                                            )
+                                          : field == 'Student ID'
+                                          ? TextFormField(
+                                              controller: _controllers[field],
+                                              enabled: false,
+                                              showCursor: false,
+                                              enableInteractiveSelection: false,
+                                              validator: _required,
+                                              decoration: inputDecoration
+                                                  .copyWith(
+                                                    hintText: 'Student ID',
+                                                  ),
+                                            )
+                                          : TextFormField(
+                                              controller: _controllers[field],
+                                              validator:
+                                                  [
+                                                    'About',
+                                                    'Hobbies & Interest',
+                                                    'Address',
+                                                  ].contains(field)
+                                                  ? null
+                                                  : _required,
+                                              maxLines:
+                                                  [
+                                                    'About',
+                                                    'Hobbies & Interest',
+                                                    'Address',
+                                                  ].contains(field)
+                                                  ? 4
+                                                  : 1,
+                                              decoration: inputDecoration
+                                                  .copyWith(labelText: field),
+                                            ),
+                                    ),
+                                ],
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _pickImage,
+                                  icon: const Icon(Icons.upload_file),
+                                  label: Text(
+                                    _imageBytes != null
+                                        ? 'Replace Image'
+                                        : 'Upload Image',
+                                  ),
+                                ),
+                              ),
+                              if (_imageBytes != null)
+                                IconButton(
+                                  onPressed: () =>
+                                      setState(() => _imageBytes = null),
+                                  icon: const Icon(Icons.delete_outline),
+                                  tooltip: 'Remove image',
+                                ),
+                            ],
+                          ),
+                          if (_imageBytes != null) ...[
+                            const SizedBox(height: 12),
+                            if (_imageName.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  _imageName,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ),
+                            SizedBox(
+                              height: 140,
+                              child: Image.memory(
+                                _imageBytes!,
+                                fit: BoxFit.contain,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          FilledButton(
+                            onPressed: _submittingStudent ? null : _saveStudent,
+                            child: _submittingStudent
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Save Student'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else if (_error != null && desktopWeb)
+                  const SizedBox.shrink()
+                else if (_students.isEmpty && desktopWeb)
+                  _desktopEmptyState('No student details added yet.')
                 else if (_students.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 32),
@@ -505,6 +654,8 @@ class _StudentManagementPageState extends State<StudentManagementPage> {
                       ),
                     ),
                   )
+                else if (desktopWeb)
+                  _buildDesktopStudentTable()
                 else
                   Column(
                     children: _students
@@ -605,6 +756,172 @@ class _StudentManagementPageState extends State<StudentManagementPage> {
       bottomNavigationBar: _AdminStudentNav(),
     );
   }
+
+  Widget _desktopErrorBanner(String message) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF5F2),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: const Color(0xFFF2C8BC)),
+    ),
+    child: Row(
+      children: [
+        const Icon(Icons.error_outline, size: 19, color: Color(0xFFB5472A)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            message,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Color(0xFF7A3322), fontSize: 13),
+          ),
+        ),
+        const SizedBox(width: 8),
+        TextButton.icon(
+          onPressed: _loadStudents,
+          style: TextButton.styleFrom(
+            foregroundColor: const Color(0xFF8F351F),
+            minimumSize: const Size(0, 36),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+          ),
+          icon: const Icon(Icons.refresh, size: 16),
+          label: const Text('Retry'),
+        ),
+      ],
+    ),
+  );
+
+  Widget _desktopEmptyState(String message) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 520),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: Color(0xFFEAF1FA),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.people_outline,
+                color: AppColors.primary,
+                size: 25,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFF334155),
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildDesktopStudentTable() => Card(
+    color: Colors.white,
+    elevation: 0,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: const BorderSide(color: Color(0xFFE2E8F0)),
+    ),
+    child: Scrollbar(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          horizontalMargin: 18,
+          columnSpacing: 20,
+          headingRowHeight: 50,
+          dataRowMinHeight: 54,
+          dataRowMaxHeight: 68,
+          dividerThickness: 1,
+          headingTextStyle: const TextStyle(
+            color: Color(0xFF475569),
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+          dataTextStyle: const TextStyle(
+            color: Color(0xFF334155),
+            fontSize: 13,
+          ),
+          columns: const [
+            DataColumn(label: Text('Student')),
+            DataColumn(label: Text('Student ID')),
+            DataColumn(label: Text('Class')),
+            DataColumn(label: Text('Section')),
+            DataColumn(label: Text('Admission No.')),
+            DataColumn(label: Text('Parent')),
+            DataColumn(label: Text('Actions')),
+          ],
+          rows: _students
+              .map(
+                (student) => DataRow(
+                  cells: [
+                    DataCell(
+                      SizedBox(
+                        width: 220,
+                        child: Text(
+                          student.name.isEmpty ? 'Student' : student.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    DataCell(Text(student.studentId)),
+                    DataCell(Text(student.className)),
+                    DataCell(Text(student.section)),
+                    DataCell(Text(student.admissionNumber)),
+                    DataCell(
+                      SizedBox(
+                        width: 180,
+                        child: Text(
+                          student.parentName,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    DataCell(
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Edit student',
+                            onPressed: () => _editStudent(student),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete student',
+                            onPressed: () => _deleteStudent(student),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    ),
+  );
 }
 
 class _AdminStudentNav extends StatelessWidget {

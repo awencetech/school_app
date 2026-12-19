@@ -312,7 +312,11 @@ class _StudentMenuTile extends StatelessWidget {
               color: color,
               borderRadius: BorderRadius.circular(2),
             ),
-            child: Icon(icon, size: 13, color: Colors.white),
+            child: Icon(
+              icon,
+              size: kIsWeb ? 20 : 13,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 3),
           Text(

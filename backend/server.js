@@ -5370,14 +5370,30 @@ app.use('/api/users', createUserManagementRouter({
 }));
 
 // Staff handbook CRUD
-app.get('/api/school-handbook/:schoolId', requireRecipientRole(['admin', 'staff']), async (req, res) => {
+app.get('/api/school-handbook/:schoolId', requireRecipientRole(['admin', 'staff', 'student']), async (req, res) => {
   try {
     await connectMongo();
     const handbook = await schoolHandbookCollection.findOne({ schoolId: req.params.schoolId, handbookId: 'staff-handbook' });
     if (!handbook) {
-      const now = new Date().toISOString();
-      const result = await schoolHandbookCollection.insertOne({ schoolId: req.params.schoolId, handbookId: 'staff-handbook', title: 'Staff Handbook', shortDescription: 'Important information and policies for staff.', category: 'Staff Handbook', displayOrder: 1, overview: 'This handbook contains the information, expectations, and procedures that support staff in their day-to-day work at the school. Please read each section carefully and contact the school office when additional guidance is needed.', sections: [{ id: 'introduction', title: 'Introduction', content: '', order: 1 }, { id: 'responsibilities', title: 'Responsibilities', content: '', order: 2 }, { id: 'procedures', title: 'School Procedures', content: '', order: 3 }, { id: 'contacts', title: 'Useful Contacts', content: '', order: 4 }], contacts: [], documentUrl: '', documentName: '', isActive: true, createdAt: now, updatedAt: now });
-      return res.json(sanitizeHandbookForResponse(await schoolHandbookCollection.findOne({ _id: result.insertedId })));
+      return res.json(sanitizeHandbookForResponse({
+        schoolId: req.params.schoolId,
+        handbookId: 'staff-handbook',
+        title: 'Staff Handbook',
+        shortDescription: 'Important information and policies for staff.',
+        category: 'Staff Handbook',
+        displayOrder: 1,
+        overview: 'This handbook contains the information, expectations, and procedures that support staff in their day-to-day work at the school. Please read each section carefully and contact the school office when additional guidance is needed.',
+        sections: [
+          { id: 'introduction', title: 'Introduction', content: '', order: 1 },
+          { id: 'responsibilities', title: 'Responsibilities', content: '', order: 2 },
+          { id: 'procedures', title: 'School Procedures', content: '', order: 3 },
+          { id: 'contacts', title: 'Useful Contacts', content: '', order: 4 },
+        ],
+        contacts: [],
+        documentUrl: '',
+        documentName: '',
+        isActive: true,
+      }));
     }
     return res.json(sanitizeHandbookForResponse(handbook));
   } catch (error) {

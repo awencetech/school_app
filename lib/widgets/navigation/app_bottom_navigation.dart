@@ -6,6 +6,7 @@ import '../../routes/app_routes.dart';
 import '../../services/app_state.dart';
 import '../../theme/app_colors.dart';
 import '../logout_confirmation_dialog.dart';
+import '../adaptive_role_shell.dart';
 
 /// Bottom navigation used on the main area screens.
 class AppBottomNavigation extends StatelessWidget {
@@ -15,6 +16,8 @@ class AppBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (RoleDesktopMode.isEnabled(context)) return const SizedBox.shrink();
+
     AppState? state;
     try {
       state = context.watch<AppState>();
@@ -43,7 +46,7 @@ class AppBottomNavigation extends StatelessWidget {
         label: schoolLabel,
       ),
       BottomNavigationBarItem(
-        icon: const Icon(Icons.explore_outlined),
+        icon: const Icon(Icons.explore),
         label: dashboardLabel,
       ),
       BottomNavigationBarItem(
@@ -75,14 +78,7 @@ class AppBottomNavigation extends StatelessWidget {
         state?.setBottomNavIndex(index);
 
         final currentRoute = ModalRoute.of(context)?.settings.name;
-        final isAuthRoute =
-            currentRoute == AppRoutes.createAccount ||
-            currentRoute == AppRoutes.forgotPassword;
-        final isStudentRoute =
-            currentRoute != AppRoutes.main &&
-            AppState.normalizeSupportedRole(state?.currentUserRole) ==
-                'student';
-        if (isAuthRoute || isStudentRoute) {
+        if (currentRoute != AppRoutes.main) {
           Navigator.of(
             context,
           ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);

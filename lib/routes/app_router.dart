@@ -315,6 +315,9 @@ class AppRouter {
       AppRoutes.forgotPassword => const ForgotPasswordScreen(),
       AppRoutes.createAccount => const CreateAccountScreen(),
       AppRoutes.studentDashboard => const StudentDashboard(),
+      AppRoutes.studentDashboardHandbook => const StaffHandbookPage(
+        studentView: true,
+      ),
       AppRoutes.studentDashboardMessages => const MessagesPage(
         quickAccessTitle: 'Messages',
       ),

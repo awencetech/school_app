@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -17,6 +18,7 @@ class DashboardExtraQuickAccess extends StatelessWidget {
     this.onTrackTap,
     this.showCheckApprove = true,
     this.appBarTitle = 'Quick Access',
+    this.compactWeb = false,
   });
 
   final int crossAxisCount;
@@ -28,6 +30,7 @@ class DashboardExtraQuickAccess extends StatelessWidget {
   final VoidCallback? onTrackTap;
   final bool showCheckApprove;
   final String appBarTitle;
+  final bool compactWeb;
 
   static const _items = [
     _ExtraAction('Groups/class Bus', Icons.directions_bus, Color(0xffe85d4a)),
@@ -47,80 +50,92 @@ class DashboardExtraQuickAccess extends StatelessWidget {
     final localizedAppBarTitle = appBarTitle == 'Quick Access'
         ? l10n.quickAccess
         : appBarTitle;
-    final extraIndexes = [
-      0,
-      if (showCheckApprove) 1,
-      2,
-      3,
-      4,
-    ];
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: DashboardIconGrid.columnCount,
-        crossAxisSpacing: DashboardIconGrid.crossAxisSpacing,
-        mainAxisSpacing: DashboardIconGrid.mainAxisSpacing,
-        childAspectRatio: DashboardIconGrid.childAspectRatio,
-      ),
-      itemCount: leadingItems.length + extraIndexes.length,
-      itemBuilder: (context, index) {
-        if (index < leadingItems.length) {
-          return leadingItems[index];
-        }
+    final extraIndexes = [0, if (showCheckApprove) 1, 2, 3, 4];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final responsiveCount = kIsWeb && compactWeb
+            ? (constraints.maxWidth / 78)
+                  .floor()
+                  .clamp(1, crossAxisCount)
+                  .toInt()
+            : DashboardIconGrid.columnCount;
+        final childAspectRatio = kIsWeb && compactWeb
+            ? 0.82
+            : DashboardIconGrid.childAspectRatio;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: responsiveCount,
+            crossAxisSpacing: kIsWeb && compactWeb
+                ? 6
+                : DashboardIconGrid.crossAxisSpacing,
+            mainAxisSpacing: DashboardIconGrid.mainAxisSpacing,
+            childAspectRatio: childAspectRatio,
+          ),
+          itemCount: leadingItems.length + extraIndexes.length,
+          itemBuilder: (context, index) {
+            if (index < leadingItems.length) {
+              return leadingItems[index];
+            }
 
-        final extraIndex = index - leadingItems.length;
-        final itemIndex = extraIndexes[extraIndex];
-        final item = _localizedItem(l10n, _items[itemIndex]);
-        return InkWell(
-          onTap: itemIndex == 0 && onGroupClassBusTap != null
-              ? onGroupClassBusTap
-              : itemIndex == 1 && onCheckApproveTap != null
-              ? onCheckApproveTap
-              : itemIndex == 2 && onUniRouteZ2Tap != null
-              ? onUniRouteZ2Tap
-              : itemIndex == 3 && onSp7Tap != null
-              ? onSp7Tap
-              : itemIndex == 4 && onTrackTap != null
-              ? onTrackTap
-              : () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => _ExtraQuickAccessDetailsPage(
-                      item: item,
-                      appBarTitle: localizedAppBarTitle,
+            final extraIndex = index - leadingItems.length;
+            final itemIndex = extraIndexes[extraIndex];
+            final item = _localizedItem(l10n, _items[itemIndex]);
+            const itemIconSize = 32.0;
+            return InkWell(
+              onTap: itemIndex == 0 && onGroupClassBusTap != null
+                  ? onGroupClassBusTap
+                  : itemIndex == 1 && onCheckApproveTap != null
+                  ? onCheckApproveTap
+                  : itemIndex == 2 && onUniRouteZ2Tap != null
+                  ? onUniRouteZ2Tap
+                  : itemIndex == 3 && onSp7Tap != null
+                  ? onSp7Tap
+                  : itemIndex == 4 && onTrackTap != null
+                  ? onTrackTap
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => _ExtraQuickAccessDetailsPage(
+                          item: item,
+                          appBarTitle: localizedAppBarTitle,
+                        ),
+                      ),
+                    ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: itemIconSize,
+                    height: itemIconSize,
+                    decoration: BoxDecoration(
+                      color: item.color,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(item.icon, size: 16, color: AppColors.white),
+                  ),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: Text(
+                      item.label,
+                      textAlign: TextAlign.center,
+                      maxLines: kIsWeb && compactWeb ? 2 : 3,
+                      softWrap: true,
+                      overflow: kIsWeb && compactWeb
+                          ? TextOverflow.ellipsis
+                          : TextOverflow.visible,
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w400,
+                        color: const Color(0xff222222),
+                      ),
                     ),
                   ),
-                ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: item.color,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(item.icon, size: 16, color: AppColors.white),
+                ],
               ),
-              const SizedBox(height: 4),
-              Expanded(
-                child: Text(
-                  item.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 3,
-                  softWrap: true,
-                  overflow: TextOverflow.visible,
-                  style: GoogleFonts.poppins(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w400,
-                    color: const Color(0xff222222),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

@@ -17,6 +17,7 @@ class AppState extends ChangeNotifier {
   static const _authEmailKey = 'auth_user_email';
   static const _authRoleKey = 'auth_user_role';
   static const _authTokenKey = 'auth_user_token';
+  static const _profileImageKeyPrefix = 'auth_profile_image_';
 
   LanguageOption? _selectedLanguage;
   int _bottomNavIndex = 0;
@@ -26,6 +27,8 @@ class AppState extends ChangeNotifier {
   String? _currentUserEmail;
   String? _currentUserRole;
   String? _currentAuthToken;
+  String? _currentUserProfileImageUrl;
+  Uint8List? _profileImageBytes;
   Set<String>? _staffAccessGroups;
 
   static Set<String>? cachedStaffAccessGroups;
@@ -47,7 +50,14 @@ class AppState extends ChangeNotifier {
   String? get currentUserEmail => _currentUserEmail;
   String? get currentUserRole => _currentUserRole;
   String? get currentAuthToken => _currentAuthToken;
+  String? get currentUserProfileImageUrl => _currentUserProfileImageUrl;
+  Uint8List? get profileImageBytes => _profileImageBytes;
   Set<String>? get staffAccessGroups => _staffAccessGroups;
+
+  void setProfileImageBytes(Uint8List? bytes) {
+    _profileImageBytes = bytes;
+    notifyListeners();
+  }
 
   bool get isInitialized => _isInitialized;
 
@@ -105,6 +115,12 @@ class AppState extends ChangeNotifier {
             _currentUserEmail = hasRestorableSession ? savedEmail : null;
             _currentUserRole = hasRestorableSession ? normalizedRole : null;
             _currentAuthToken = hasRestorableSession ? savedToken : null;
+            _currentUserProfileImageUrl =
+                hasRestorableSession && savedUserId != null
+                ? await PreferencesService.getString(
+                    _profileImageKeyPrefix + savedUserId,
+                  )
+                : null;
             cachedUserRole = _currentUserRole;
 
             if (savedLoggedInState == true && !hasRestorableSession) {
@@ -184,6 +200,8 @@ class AppState extends ChangeNotifier {
     _currentUserEmail = null;
     _currentUserRole = null;
     _currentAuthToken = null;
+    _currentUserProfileImageUrl = null;
+    _profileImageBytes = null;
     _staffAccessGroups = null;
     cachedStaffAccessGroups = null;
     cachedUserRole = null;
@@ -209,10 +227,14 @@ class AppState extends ChangeNotifier {
       throw ArgumentError.value(role, 'role', 'Unsupported user role.');
     }
 
+    if (_currentUserId != userId) _profileImageBytes = null;
     _currentUserId = userId;
     _currentUserEmail = email;
     _currentUserRole = normalizedRole;
     _currentAuthToken = token;
+    _currentUserProfileImageUrl = await PreferencesService.getString(
+      _profileImageKeyPrefix + userId,
+    );
     cachedUserRole = normalizedRole;
     await PreferencesService.setString(_authUserIdKey, userId);
     await PreferencesService.setString(_authEmailKey, email);
@@ -230,6 +252,26 @@ class AppState extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  Future<void> updateCurrentUserProfile({
+    required String email,
+    required String profileImageUrl,
+  }) async {
+    _currentUserEmail = email;
+    _currentUserProfileImageUrl = profileImageUrl.isEmpty
+        ? null
+        : profileImageUrl;
+    notifyListeners();
+
+    await PreferencesService.setString(_authEmailKey, email);
+    final userId = _currentUserId;
+    if (userId != null) {
+      await PreferencesService.setString(
+        _profileImageKeyPrefix + userId,
+        profileImageUrl,
+      );
+    }
   }
 
   static bool staffCanAccess(String group) {

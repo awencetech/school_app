@@ -18,7 +18,9 @@ import '../../widgets/textfields/custom_text_field.dart';
 
 /// Login tab screen with username/password fields and sign-in/register actions.
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.showHeader = true});
+
+  final bool showHeader;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -337,27 +339,27 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            Container(
-              height: 56,
-              width: double.infinity,
-              color: AppColors.primary,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Text(config.schoolName, style: AppTextStyles.appTitle),
-                  Positioned(
-                    right: 4,
-                    child: IconButton(
-                      tooltip: 'Change language',
-                      icon: const Icon(Icons.language),
-                      color: AppColors.white,
-                      onPressed: () =>
-                          Navigator.of(context).pushNamed(AppRoutes.language),
+            if (widget.showHeader)
+              Container(
+                height: 56,
+                width: double.infinity,
+                color: AppColors.primary,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Text(config.schoolName, style: AppTextStyles.appTitle),
+                    Positioned(
+                      right: 4,
+                      child: IconButton(
+                        tooltip: 'Change language',
+                        icon: const Icon(Icons.language),
+                        color: AppColors.white,
+                        onPressed: () => AppRoutes.openLanguage(context),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),

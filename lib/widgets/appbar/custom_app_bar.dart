@@ -6,29 +6,41 @@ import '../../theme/app_text_styles.dart';
 
 /// App-wide dark blue app bar that matches the design.
 class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const CustomAppBar({super.key, this.title = 'MMHS', this.showBack = false});
+  const CustomAppBar({
+    super.key,
+    this.title = 'MMHS',
+    this.showBack = false,
+    this.centerTitle = false,
+    this.toolbarHeight = 56,
+    this.titleStyle,
+  });
 
   final String title;
   final bool showBack;
+  final bool centerTitle;
+  final double toolbarHeight;
+  final TextStyle? titleStyle;
 
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => Size.fromHeight(toolbarHeight);
 
   @override
   Widget build(BuildContext context) {
     return AppBar(
       backgroundColor: AppColors.topBar,
+      centerTitle: centerTitle,
+      toolbarHeight: toolbarHeight,
       leading: showBack
           ? IconButton(
               onPressed: () => navigateBack(context),
               icon: const Icon(Icons.arrow_back_ios_new),
             )
           : null,
-      title: Text(title, style: AppTextStyles.appTitle),
+      title: Text(title, style: titleStyle ?? AppTextStyles.appTitle),
       actions: [
         IconButton(
           tooltip: 'Language',
-          onPressed: () => Navigator.of(context).pushNamed(AppRoutes.language),
+          onPressed: () => AppRoutes.openLanguage(context),
           icon: const Icon(Icons.language),
         ),
       ],

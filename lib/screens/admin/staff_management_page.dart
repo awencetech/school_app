@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../models/staff_info.dart';
@@ -10,6 +11,7 @@ import '../../services/user_service.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_notifications.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/adaptive_role_shell.dart';
 
 class StaffManagementPage extends StatefulWidget {
   const StaffManagementPage({super.key});
@@ -91,70 +93,207 @@ class _StaffManagementPageState extends State<StaffManagementPage> {
 
   @override
   Widget build(BuildContext context) {
+    final webLayout = kIsWeb && RoleDesktopMode.isEnabled(context);
+    final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        title: const Text('Staff'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadStaff,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilledButton.icon(
-                      onPressed: () => _openForm(),
-                      icon: const Icon(Icons.person_add_outlined),
-                      label: const Text('Add Staff'),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (_error != null)
-                    Text(_error!, style: const TextStyle(color: Colors.red))
-                  else if (_staff.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 100),
-                      child: Center(
-                        child: Text('No Staff information available.'),
-                      ),
-                    )
-                  else
-                    ..._staff.map(
-                      (staff) => Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: ListTile(
-                          leading: _StaffThumbnail(url: staff.imageUrl),
-                          title: Text(staff.name),
-                          subtitle: Text(
-                            '${staff.designation}\n${staff.employeeId}',
-                          ),
-                          isThreeLine: true,
-                          trailing: Wrap(
-                            children: [
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined),
-                                tooltip: 'Edit',
-                                onPressed: () => _openForm(staff),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline),
-                                tooltip: 'Delete',
-                                onPressed: () => _deleteStaff(staff),
-                              ),
-                            ],
+      appBar: desktopWeb
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.topBar,
+              title: const Text('Staff'),
+            ),
+      body: desktopWeb
+          ? _buildDesktopBody()
+          : RefreshIndicator(
+              onRefresh: _loadStaff,
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                      padding: EdgeInsets.all(webLayout ? 20 : 16),
+                      children: [
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: FilledButton.icon(
+                            onPressed: () => _openForm(),
+                            icon: const Icon(Icons.person_add_outlined),
+                            label: const Text('Add Staff'),
                           ),
                         ),
-                      ),
+                        const SizedBox(height: 16),
+                        if (_error != null)
+                          Text(
+                            _error!,
+                            style: const TextStyle(color: Colors.red),
+                          )
+                        else if (_staff.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 100),
+                            child: Center(
+                              child: Text('No Staff information available.'),
+                            ),
+                          )
+                        else
+                          ..._staff.map(
+                            (staff) => Card(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              child: ListTile(
+                                leading: _StaffThumbnail(url: staff.imageUrl),
+                                title: Text(staff.name),
+                                subtitle: Text(
+                                  '${staff.designation}\n${staff.employeeId}',
+                                ),
+                                isThreeLine: true,
+                                trailing: Wrap(
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(Icons.edit_outlined),
+                                      tooltip: 'Edit',
+                                      onPressed: () => _openForm(staff),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline),
+                                      tooltip: 'Delete',
+                                      onPressed: () => _deleteStaff(staff),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                ],
-              ),
-      ),
+            ),
       bottomNavigationBar: _AdminStaffNav(),
     );
   }
+
+  Widget _buildDesktopBody() => RefreshIndicator(
+    onRefresh: _loadStaff,
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(28),
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Staff Management',
+                style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700),
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: () => _openForm(),
+              icon: const Icon(Icons.person_add_outlined),
+              label: const Text('Add Staff'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        if (_loading)
+          const SizedBox(
+            height: 240,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 12),
+                  Text('Loading staff...'),
+                ],
+              ),
+            ),
+          )
+        else if (_error != null)
+          _desktopStateMessage(_error!, icon: Icons.error_outline)
+        else if (_staff.isEmpty)
+          _desktopStateMessage(
+            'No Staff information available.',
+            icon: Icons.people_outline,
+          )
+        else
+          _buildDesktopStaffTable(),
+      ],
+    ),
+  );
+
+  Widget _desktopStateMessage(String message, {required IconData icon}) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
+      child: Column(
+        children: [
+          Icon(icon, size: 36, color: AppColors.secondaryText),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 15),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildDesktopStaffTable() => Card(
+    clipBehavior: Clip.antiAlias,
+    child: Scrollbar(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: DataTable(
+          horizontalMargin: 20,
+          columnSpacing: 24,
+          headingRowHeight: 52,
+          dataRowMinHeight: 56,
+          dataRowMaxHeight: 72,
+          columns: const [
+            DataColumn(label: Text('Staff member')),
+            DataColumn(label: Text('Employee ID')),
+            DataColumn(label: Text('Designation')),
+            DataColumn(label: Text('Category')),
+            DataColumn(label: Text('Role')),
+            DataColumn(label: Text('Actions')),
+          ],
+          rows: _staff
+              .map(
+                (staff) => DataRow(
+                  cells: [
+                    DataCell(
+                      SizedBox(
+                        width: 220,
+                        child: Text(
+                          staff.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    DataCell(Text(staff.employeeId)),
+                    DataCell(Text(staff.designation)),
+                    DataCell(Text(staff.employeeCategory)),
+                    DataCell(Text(staff.role)),
+                    DataCell(
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Edit staff member',
+                            onPressed: () => _openForm(staff),
+                            icon: const Icon(Icons.edit_outlined),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete staff member',
+                            onPressed: () => _deleteStaff(staff),
+                            icon: const Icon(Icons.delete_outline),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    ),
+  );
 }
 
 class StaffFormPage extends StatefulWidget {
@@ -307,108 +446,166 @@ class _StaffFormPageState extends State<StaffFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        title: Text(widget.staff == null ? 'Add Staff' : 'Edit Staff'),
-      ),
+      appBar: desktopWeb
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.topBar,
+              title: Text(widget.staff == null ? 'Add Staff' : 'Edit Staff'),
+            ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            for (final entry in _controllers.entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: entry.key == 'Employee ID'
-                    ? DropdownButtonFormField<String>(
-                        key: ValueKey(_loadingEmployeeIds),
-                        initialValue:
-                            _controllers['Employee ID']!.text.isEmpty ||
-                                !_availableEmployeeIds.contains(
-                                  _controllers['Employee ID']!.text,
-                                )
-                            ? null
-                            : _controllers['Employee ID']!.text,
-                        items: _availableEmployeeIds
-                            .map(
-                              (id) =>
-                                  DropdownMenuItem(value: id, child: Text(id)),
-                            )
-                            .toList(),
-                        onChanged: _loadingEmployeeIds
-                            ? null
-                            : (value) => setState(
-                                () => _controllers['Employee ID']!.text =
-                                    value ?? '',
-                              ),
-                        validator: _required,
-                        decoration: InputDecoration(
-                          labelText: 'Employee ID',
-                          border: const OutlineInputBorder(),
-                          helperText: _employeeIdLoadError,
-                          helperStyle: const TextStyle(color: Colors.red),
-                        ),
-                      )
-                    : TextFormField(
-                        controller: entry.value,
-                        validator:
-                            ['About', 'Hobbies & Interest'].contains(entry.key)
-                            ? null
-                            : _required,
-                        maxLines:
-                            ['About', 'Hobbies & Interest'].contains(entry.key)
-                            ? 4
-                            : 1,
-                        decoration: InputDecoration(
-                          labelText: entry.key,
-                          border: const OutlineInputBorder(),
-                        ),
-                      ),
-              ),
-            Row(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: desktopWeb ? 960 : MediaQuery.sizeOf(context).width,
+            ),
+            child: ListView(
+              padding: EdgeInsets.all(desktopWeb ? 28 : 16),
               children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _saving ? null : _pickImage,
-                    icon: const Icon(Icons.upload_file),
-                    label: Text(
-                      _imageBytes != null || _imageUrl.isNotEmpty
-                          ? 'Replace Image'
-                          : 'Upload Image',
+                if (desktopWeb)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    child: Text(
+                      widget.staff == null
+                          ? 'Add Staff Member'
+                          : 'Edit Staff Member',
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final twoColumns =
+                        desktopWeb && constraints.maxWidth >= 700;
+                    final fieldWidth = twoColumns
+                        ? (constraints.maxWidth - 12) / 2
+                        : constraints.maxWidth;
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (final entry in _controllers.entries)
+                          SizedBox(
+                            width: fieldWidth,
+                            child: entry.key == 'Employee ID'
+                                ? DropdownButtonFormField<String>(
+                                    key: ValueKey(_loadingEmployeeIds),
+                                    initialValue:
+                                        _controllers['Employee ID']!
+                                                .text
+                                                .isEmpty ||
+                                            !_availableEmployeeIds.contains(
+                                              _controllers['Employee ID']!.text,
+                                            )
+                                        ? null
+                                        : _controllers['Employee ID']!.text,
+                                    items: _availableEmployeeIds
+                                        .map(
+                                          (id) => DropdownMenuItem(
+                                            value: id,
+                                            child: Text(id),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: _loadingEmployeeIds
+                                        ? null
+                                        : (value) => setState(
+                                            () =>
+                                                _controllers['Employee ID']!
+                                                        .text =
+                                                    value ?? '',
+                                          ),
+                                    validator: _required,
+                                    decoration: InputDecoration(
+                                      labelText: 'Employee ID',
+                                      border: const OutlineInputBorder(),
+                                      helperText:
+                                          desktopWeb && _loadingEmployeeIds
+                                          ? 'Loading employee IDs...'
+                                          : _employeeIdLoadError,
+                                      helperStyle: TextStyle(
+                                        color: _employeeIdLoadError == null
+                                            ? AppColors.secondaryText
+                                            : Colors.red,
+                                      ),
+                                    ),
+                                  )
+                                : TextFormField(
+                                    controller: entry.value,
+                                    validator:
+                                        [
+                                          'About',
+                                          'Hobbies & Interest',
+                                        ].contains(entry.key)
+                                        ? null
+                                        : _required,
+                                    maxLines:
+                                        [
+                                          'About',
+                                          'Hobbies & Interest',
+                                        ].contains(entry.key)
+                                        ? 4
+                                        : 1,
+                                    decoration: InputDecoration(
+                                      labelText: entry.key,
+                                      border: const OutlineInputBorder(),
+                                    ),
+                                  ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
-                if (_imageBytes != null || _imageUrl.isNotEmpty)
-                  IconButton(
-                    onPressed: _removeImage,
-                    icon: const Icon(Icons.delete_outline),
-                    tooltip: 'Remove image',
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _saving ? null : _pickImage,
+                        icon: const Icon(Icons.upload_file),
+                        label: Text(
+                          _imageBytes != null || _imageUrl.isNotEmpty
+                              ? 'Replace Image'
+                              : 'Upload Image',
+                        ),
+                      ),
+                    ),
+                    if (_imageBytes != null || _imageUrl.isNotEmpty)
+                      IconButton(
+                        onPressed: _removeImage,
+                        icon: const Icon(Icons.delete_outline),
+                        tooltip: 'Remove image',
+                      ),
+                  ],
+                ),
+                if (_imageBytes != null || _imageUrl.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 140,
+                    child: _imageBytes != null
+                        ? Image.memory(_imageBytes!, fit: BoxFit.contain)
+                        : Image.network(
+                            _imageUrl,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) =>
+                                const Icon(Icons.broken_image),
+                          ),
                   ),
+                ],
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: _saving
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text('Save Staff'),
+                ),
               ],
             ),
-            if (_imageBytes != null || _imageUrl.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 140,
-                child: _imageBytes != null
-                    ? Image.memory(_imageBytes!, fit: BoxFit.contain)
-                    : Image.network(
-                        _imageUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) =>
-                            const Icon(Icons.broken_image),
-                      ),
-              ),
-            ],
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('Save Staff'),
-            ),
-          ],
+          ),
         ),
       ),
     );

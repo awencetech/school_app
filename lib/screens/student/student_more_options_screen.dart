@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -313,25 +314,42 @@ class _StudentMoreOptionsScreenState extends State<StudentMoreOptionsScreen> {
                       ),
                     const SizedBox(height: 14),
                   ],
-                  GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                          childAspectRatio: 0.92,
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final webDesktop =
+                          kIsWeb &&
+                          MediaQuery.sizeOf(context).width >= 1100;
+                      final crossAxisCount = kIsWeb
+                          ? (constraints.maxWidth / 78)
+                                .floor()
+                                .clamp(2, webDesktop ? 7 : 5)
+                                .toInt()
+                          : 4;
+
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.zero,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: crossAxisCount,
+                          crossAxisSpacing: kIsWeb ? 6 : 12,
+                          mainAxisSpacing: kIsWeb ? 8 : 12,
+                          childAspectRatio: kIsWeb
+                              ? webDesktop
+                                    ? 0.82
+                                    : 0.92
+                              : 0.92,
                         ),
-                    itemCount: _moreOptions.length,
-                    itemBuilder: (context, index) {
-                      final option = _moreOptions[index];
-                      return _MoreOptionTile(
-                        icon: option.icon,
-                        label: option.label,
-                        color: option.color,
-                        onTap: () => _openOption(option, group),
+                        itemCount: _moreOptions.length,
+                        itemBuilder: (context, index) {
+                          final option = _moreOptions[index];
+                          return _MoreOptionTile(
+                            icon: option.icon,
+                            label: option.label,
+                            color: option.color,
+                            onTap: () => _openOption(option, group),
+                          );
+                        },
                       );
                     },
                   ),
@@ -390,6 +408,7 @@ class _MoreOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final webTile = kIsWeb;
     return Semantics(
       label: label,
       button: true,
@@ -405,12 +424,12 @@ class _MoreOptionTile extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 28,
-                  height: 28,
+                  width: webTile ? 32 : 28,
+                  height: webTile ? 32 : 28,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: color,
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(webTile ? 8 : 3),
                   ),
                   child: Icon(icon, size: 16, color: AppColors.white),
                 ),
@@ -422,7 +441,7 @@ class _MoreOptionTile extends StatelessWidget {
                   overflow: TextOverflow.visible,
                   style: GoogleFonts.poppins(
                     fontSize: 10,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: webTile ? FontWeight.w400 : FontWeight.w500,
                     color: const Color(0xFF222222),
                   ),
                 ),

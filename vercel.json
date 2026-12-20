@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "buildCommand": "node -e \"process.exit(0)\"",
+  "outputDirectory": "build/web",
+  "installCommand": "node -e \"process.exit(0)\"",
+  "cleanUrls": false,
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

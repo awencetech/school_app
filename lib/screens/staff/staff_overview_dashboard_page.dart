@@ -10,6 +10,7 @@ import '../../services/app_state.dart';
 import '../../services/school_news_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/dashboard_bottom_nav.dart';
+import '../../widgets/dashboard_summary_view.dart';
 import '../../widgets/quick_access_app_bar.dart';
 
 class StaffOverviewDashboardPage extends StatefulWidget {
@@ -28,6 +29,12 @@ class _StaffOverviewDashboardPageState
 
   @override
   Widget build(BuildContext context) {
+    final currentRole =
+        context.watch<AppState>().currentUserRole?.trim().toLowerCase() ?? '';
+    final useRoleSummary =
+        currentRole == 'student' ||
+        currentRole == 'admin' ||
+        currentRole == 'staff';
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: widget.quickAccessTitle != null
@@ -51,37 +58,40 @@ class _StaffOverviewDashboardPageState
                 style: TextStyle(color: Colors.white, fontSize: 15),
               ),
             ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(3, 7, 3, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'News Summaries',
-              style: TextStyle(fontSize: 11, color: Color(0xff1d3557)),
+      body: useRoleSummary
+          ? DashboardSummaryView(initialRole: currentRole)
+          : SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(3, 7, 3, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'News Summaries',
+                    style: TextStyle(fontSize: 11, color: Color(0xff1d3557)),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _Tab(
+                        label: 'User Dash',
+                        selected: !_showAdminDashboard,
+                        onTap: () =>
+                            setState(() => _showAdminDashboard = false),
+                      ),
+                      _Tab(
+                        label: 'Admin Dash',
+                        selected: _showAdminDashboard,
+                        onTap: () => setState(() => _showAdminDashboard = true),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  _showAdminDashboard
+                      ? const _AdminDashboardContent()
+                      : const _UserDashboardContent(),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                _Tab(
-                  label: 'User Dash',
-                  selected: !_showAdminDashboard,
-                  onTap: () => setState(() => _showAdminDashboard = false),
-                ),
-                _Tab(
-                  label: 'Admin Dash',
-                  selected: _showAdminDashboard,
-                  onTap: () => setState(() => _showAdminDashboard = true),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            _showAdminDashboard
-                ? const _AdminDashboardContent()
-                : const _UserDashboardContent(),
-          ],
-        ),
-      ),
       bottomNavigationBar: ReusableBottomNavigationBar(
         currentIndex: 2,
         onItemSelected: (index) {

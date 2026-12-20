@@ -128,10 +128,16 @@ class StudentMoreOptionsScreen extends StatefulWidget {
     super.key,
     this.profileService,
     this.groupService,
+    this.embedded = false,
+    this.onPanelBack,
+    this.onOpenDestination,
   });
 
   final StudentService? profileService;
   final GroupService? groupService;
+  final bool embedded;
+  final VoidCallback? onPanelBack;
+  final void Function(String route, Object? arguments)? onOpenDestination;
 
   @override
   State<StudentMoreOptionsScreen> createState() =>
@@ -224,13 +230,160 @@ class _StudentMoreOptionsScreenState extends State<StudentMoreOptionsScreen> {
       );
       return;
     }
-    Navigator.of(
-      context,
-    ).pushNamed(route, arguments: option.requiresGroup ? group : null);
+    final arguments = option.requiresGroup ? group : null;
+    final onOpenDestination = widget.onOpenDestination;
+    if (onOpenDestination != null) {
+      onOpenDestination(route, arguments);
+      return;
+    }
+    Navigator.of(context).pushNamed(route, arguments: arguments);
   }
 
   @override
   Widget build(BuildContext context) {
+    final optionsBody = FutureBuilder<Group?>(
+      future: _groupFuture,
+      builder: (context, snapshot) {
+        final group = snapshot.data;
+        final localizations = AppLocalizations.of(context);
+        final menuContent = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Menu',
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF222222),
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (group != null) ...[
+              Text(
+                group.name,
+                style: GoogleFonts.poppins(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF222222),
+                ),
+              ),
+              if (group.type.trim().isNotEmpty) ...[
+                const SizedBox(height: 8),
+                _groupDetail('Type', group.type),
+              ],
+              if (group.description.trim().isNotEmpty)
+                _groupDetail('Description', group.description),
+              if (group.status.trim().isNotEmpty)
+                _groupDetail('Status', group.status),
+              if (group.year.trim().isNotEmpty)
+                _groupDetail('Year', group.year),
+              const SizedBox(height: 14),
+            ] else if (snapshot.connectionState == ConnectionState.waiting) ...[
+              const SizedBox(height: 10),
+              const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 14),
+            ] else ...[
+              Text(
+                snapshot.hasError
+                    ? '${localizations.studentGroupContextUnavailable}\n${snapshot.error}'
+                    : localizations.studentGroupContextUnavailable,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppColors.secondaryText,
+                ),
+              ),
+              if (snapshot.hasError)
+                TextButton.icon(
+                  onPressed: () =>
+                      setState(() => _groupFuture = _loadStudentGroup()),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(localizations.retry),
+                ),
+              const SizedBox(height: 14),
+            ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final screenWidth = MediaQuery.sizeOf(context).width;
+                final webDesktop = kIsWeb && screenWidth >= 1100;
+                final crossAxisCount = kIsWeb
+                    ? screenWidth >= 1100
+                          ? 7
+                          : screenWidth >= 900
+                          ? 6
+                          : screenWidth >= 700
+                          ? 5
+                          : screenWidth >= 360
+                          ? 6
+                          : 4
+                    : constraints.maxWidth >= 600
+                    ? 5
+                    : constraints.maxWidth >= 360
+                    ? 4
+                    : 3;
+
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: crossAxisCount,
+                    crossAxisSpacing: kIsWeb ? 6 : 10,
+                    mainAxisSpacing: kIsWeb ? 8 : 10,
+                    childAspectRatio: kIsWeb
+                        ? webDesktop
+                              ? 0.82
+                              : 0.92
+                        : 0.86,
+                  ),
+                  itemCount: _moreOptions.length,
+                  itemBuilder: (context, index) {
+                    final option = _moreOptions[index];
+                    return _MoreOptionTile(
+                      icon: option.icon,
+                      label: option.label,
+                      color: option.color,
+                      onTap: () => _openOption(option, group),
+                    );
+                  },
+                );
+              },
+            ),
+          ],
+        );
+        if (widget.embedded) return menuContent;
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: menuContent,
+          ),
+        );
+      },
+    );
+    if (widget.embedded) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Back to shortcuts',
+                onPressed: widget.onPanelBack,
+                icon: const Icon(Icons.arrow_back),
+              ),
+              Text(
+                'More Options',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF222222),
+                ),
+              ),
+            ],
+          ),
+          optionsBody,
+        ],
+      );
+    }
     return Scaffold(
       backgroundColor: AppColors.white,
       appBar: AppBar(
@@ -241,7 +394,7 @@ class _StudentMoreOptionsScreenState extends State<StudentMoreOptionsScreen> {
           icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.white),
         ),
         title: Text(
-          'MMHS',
+          'More Options',
           style: GoogleFonts.poppins(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -250,115 +403,7 @@ class _StudentMoreOptionsScreenState extends State<StudentMoreOptionsScreen> {
         ),
         centerTitle: true,
       ),
-      body: FutureBuilder<Group?>(
-        future: _groupFuture,
-        builder: (context, snapshot) {
-          final group = snapshot.data;
-          final localizations = AppLocalizations.of(context);
-          return SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Menu',
-                    style: GoogleFonts.poppins(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: const Color(0xFF222222),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (group != null) ...[
-                    Text(
-                      group.name,
-                      style: GoogleFonts.poppins(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF222222),
-                      ),
-                    ),
-                    if (group.type.trim().isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      _groupDetail('Type', group.type),
-                    ],
-                    if (group.description.trim().isNotEmpty)
-                      _groupDetail('Description', group.description),
-                    if (group.status.trim().isNotEmpty)
-                      _groupDetail('Status', group.status),
-                    if (group.year.trim().isNotEmpty)
-                      _groupDetail('Year', group.year),
-                    const SizedBox(height: 14),
-                  ] else if (snapshot.connectionState ==
-                      ConnectionState.waiting) ...[
-                    const SizedBox(height: 10),
-                    const Center(child: CircularProgressIndicator()),
-                    const SizedBox(height: 14),
-                  ] else ...[
-                    Text(
-                      snapshot.hasError
-                          ? '${localizations.studentGroupContextUnavailable}\n${snapshot.error}'
-                          : localizations.studentGroupContextUnavailable,
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        color: AppColors.secondaryText,
-                      ),
-                    ),
-                    if (snapshot.hasError)
-                      TextButton.icon(
-                        onPressed: () =>
-                            setState(() => _groupFuture = _loadStudentGroup()),
-                        icon: const Icon(Icons.refresh),
-                        label: Text(localizations.retry),
-                      ),
-                    const SizedBox(height: 14),
-                  ],
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final webDesktop =
-                          kIsWeb &&
-                          MediaQuery.sizeOf(context).width >= 1100;
-                      final crossAxisCount = kIsWeb
-                          ? (constraints.maxWidth / 78)
-                                .floor()
-                                .clamp(2, webDesktop ? 7 : 5)
-                                .toInt()
-                          : 4;
-
-                      return GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: crossAxisCount,
-                          crossAxisSpacing: kIsWeb ? 6 : 12,
-                          mainAxisSpacing: kIsWeb ? 8 : 12,
-                          childAspectRatio: kIsWeb
-                              ? webDesktop
-                                    ? 0.82
-                                    : 0.92
-                              : 0.92,
-                        ),
-                        itemCount: _moreOptions.length,
-                        itemBuilder: (context, index) {
-                          final option = _moreOptions[index];
-                          return _MoreOptionTile(
-                            icon: option.icon,
-                            label: option.label,
-                            color: option.color,
-                            onTap: () => _openOption(option, group),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
+      body: optionsBody,
       bottomNavigationBar: const AppBottomNavigation(),
     );
   }

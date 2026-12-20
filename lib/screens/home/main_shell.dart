@@ -57,11 +57,19 @@ class MainShell extends StatelessWidget {
                       : null,
                 )
               : null,
-          body: isDesktopWeb && state.bottomNavIndex != 4
+          body: isDesktopWeb
               ? ResponsiveRoleDashboardLayout(
                   desktop: true,
-                  leftPanel: SafeArea(child: pages),
-                  rightPanel: const _ComingSoonPanel(),
+                  leftPanel: SafeArea(
+                    child: state.bottomNavIndex == 4
+                        ? SizedBox.expand(child: pages)
+                        : pages,
+                  ),
+                  rightPanel: state.bottomNavIndex == 4
+                      ? const SizedBox.expand(
+                          key: ValueKey('desktop-login-empty-panel'),
+                        )
+                      : const _ComingSoonPanel(),
                 )
               : SafeArea(
                   child: Column(

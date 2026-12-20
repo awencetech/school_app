@@ -32,8 +32,8 @@ class _StaffHandbookPageState extends State<StaffHandbookPage> {
       if (snapshot.connectionState != ConnectionState.done) {
         return _HandbookScaffold(
           title: 'Handbook & Info',
-          child: Center(child: CircularProgressIndicator()),
           studentView: widget.studentView,
+          child: Center(child: CircularProgressIndicator()),
         );
       }
       if (snapshot.hasError) {

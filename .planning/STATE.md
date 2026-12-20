@@ -30,7 +30,8 @@ Progress: [██████░░░░] 66%
 
 ## Project Context
 
-- Scope is limited to the exact Student Menu flow: header back action, ten menu cards, and five footer actions.
+- Scope includes the exact Student Menu flow (header back action, ten menu cards, and five footer actions) and, by user authorization on 2026-12-19, the Admin Dashboard redesign.
+- The Admin Dashboard addition is limited to `lib/screens/admin/admin_dashboard.dart` and the admin-only desktop shell integration needed for the requested two-column layout; do not redesign Student or Staff dashboards.
 - Supported student data must use existing authenticated services. Unsupported student APIs remain unavailable; do not fabricate data or add endpoints.
 - Preserve existing user changes, authentication, routes, branding, and unrelated screens.
 - No commit or push is permitted for this task.

@@ -2,21 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../models/admin_message.dart';
-import '../../models/group_event.dart';
 import '../../models/news_item.dart';
-import '../../models/school_news.dart';
 import '../../models/school_info.dart';
 import '../../generated/l10n/app_localizations.dart';
+import '../../routes/app_router.dart';
+import '../../routes/app_route_access_guard.dart';
 import '../../routes/app_routes.dart';
 import '../../services/dummy_data_service.dart';
-import '../../services/admin_message_service.dart';
-import '../../services/group_event_service.dart';
 import '../../services/school_config_service.dart';
-import '../../services/school_news_service.dart';
 import '../../services/social_url_service.dart';
 import '../../services/app_state.dart';
 import '../../services/user_menu_state.dart';
@@ -28,7 +23,9 @@ import '../../widgets/adaptive_role_shell.dart';
 import '../../widgets/cards/important_news_marquee.dart';
 import '../../widgets/dashboard_extra_quick_access.dart';
 import '../../widgets/dashboard_icon_grid.dart';
+import '../../widgets/dashboard_summary_view.dart';
 import '../../widgets/help_menu_screen.dart';
+import '../../widgets/logout_confirmation_dialog.dart';
 import '../../widgets/user_action_menu.dart';
 import '../support/support_screen.dart';
 
@@ -42,12 +39,18 @@ class AdminDashboard extends StatefulWidget {
 
 class _AdminDashboardState extends State<AdminDashboard> {
   int _selectedBottomIndex = 0;
-  final _messageService = AdminMessageService();
-  final _eventService = GroupEventService();
-  final _newsService = SchoolNewsService();
-  Future<List<AdminMessage>>? _messagesFuture;
-  Future<List<CalendarEvent>>? _eventsFuture;
-  Future<List<SchoolNews>>? _newsFuture;
+  bool _isQuickMenuOpen = false;
+  final GlobalKey<NavigatorState> _desktopRightNavigatorKey =
+      GlobalKey<NavigatorState>();
+
+  void _closeQuickMenu() {
+    if (_isQuickMenuOpen) setState(() => _isQuickMenuOpen = false);
+  }
+
+  void _toggleQuickMenu() {
+    context.read<UserMenuState>().close();
+    setState(() => _isQuickMenuOpen = !_isQuickMenuOpen);
+  }
 
   Future<void> _openUrl(
     BuildContext context,
@@ -143,61 +146,39 @@ class _AdminDashboardState extends State<AdminDashboard> {
       color: const Color(0xFF222222),
     );
     if (splitDesktopDashboard) {
-      _messagesFuture ??= _messageService.getMessagesForRole('admin');
-      _eventsFuture ??= _eventService.getCalendarEvents();
-      _newsFuture ??= _newsService.getSchoolNews(onlyPublished: true);
       return _buildDesktopDashboard();
     }
     return PopScope(
-      canPop: !context.watch<UserMenuState>().isOpen,
+      canPop: !context.watch<UserMenuState>().isOpen && !_isQuickMenuOpen,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && context.read<UserMenuState>().isOpen) {
-          context.read<UserMenuState>().close();
+        if (!didPop) {
+          if (context.read<UserMenuState>().isOpen) {
+            context.read<UserMenuState>().close();
+          } else if (_isQuickMenuOpen) {
+            _closeQuickMenu();
+          }
         }
       },
       child: Scaffold(
         backgroundColor: AppColors.white,
         appBar: AppBar(
           backgroundColor: desktopWeb
-              ? const Color(0xFF303956)
+              ? const Color(0xFF303C5C)
               : AppColors.topBar,
           foregroundColor: desktopWeb ? Colors.white : null,
           toolbarHeight: desktopWeb ? 50 : null,
-          centerTitle: !desktopWeb,
-          titleSpacing: desktopWeb ? 16 : null,
-          title: desktopWeb
-              ? Row(
-                  children: [
-                    const Icon(Icons.school_outlined, size: 22),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        context.watch<SchoolConfigService>().schoolName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Text(
-                      'ADMIN DASHBOARD',
-                      style: GoogleFonts.poppins(
-                        color: Colors.white.withValues(alpha: 0.82),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ],
-                )
-              : Text(
-                  context.watch<SchoolConfigService>().schoolName,
-                  style: AppTextStyles.appTitle,
-                ),
+          centerTitle: true,
+          title: Text(
+            'MMHSS',
+            style: desktopWeb
+                ? GoogleFonts.poppins(
+                    color: Colors.white,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w500,
+                  )
+                : AppTextStyles.appTitle,
+          ),
+          actions: desktopWeb ? _buildDesktopHeaderActions() : null,
           automaticallyImplyLeading: false,
         ),
         body: LayoutBuilder(
@@ -222,13 +203,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
                           final schoolContent = SingleChildScrollView(
                             padding: EdgeInsets.fromLTRB(
-                              webLayout ? 24 : 0,
+                              0,
                               desktopWeb
                                   ? 18
                                   : webLayout
                                   ? 12
                                   : 0,
-                              webLayout ? 24 : 0,
+                              0,
                               webLayout ? 28 : 16,
                             ),
                             child: Column(
@@ -242,9 +223,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     width: double.infinity,
                                     height: webLayout ? 200 : 220,
                                     child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(
-                                        webLayout ? 12 : 0,
-                                      ),
+                                      borderRadius: BorderRadius.zero,
                                       child: SafeImageHelper.buildImage(
                                         source: config.posterDisplaySource,
                                         fit: BoxFit.cover,
@@ -307,6 +286,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         )
                                         .toList(),
                                     height: webLayout ? 38 : 30,
+                                    horizontalPadding: 0,
                                   ),
                                 ),
                                 SizedBox(height: webLayout ? 22 : 16),
@@ -450,6 +430,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     compactWeb: desktopDashboard,
                                     crossAxisCount: desktopDashboard ? 7 : 5,
                                     maxWebColumns: 5,
+                                    mainAxisExtent: desktopDashboard ? 88 : 84,
                                     children: [
                                       _SchoolLinkChip(
                                         icon: Icons.language,
@@ -506,6 +487,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         icon: Icons.announcement,
                                         label: l10n.announcement,
                                         color: Color(0xFF43A047),
+                                        labelFontSize: 8,
+                                        maxLabelLines: 2,
                                         onTap: () =>
                                             Navigator.of(context).pushNamed(
                                               AppRoutes
@@ -604,11 +587,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                   ),
                                   child: DashboardIconGrid(
                                     maxWebColumns: 5,
+                                    mainAxisExtent: desktopDashboard ? 88 : 84,
                                     children: [
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.grid_view_outlined
-                                            : Icons.menu,
+                                        icon: Icons.menu,
                                         label: l10n.otherMenu,
                                         color: Color(0xFFB91C1C),
                                         onTap: () {
@@ -618,9 +600,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.group_outlined
-                                            : Icons.group,
+                                        icon: Icons.group,
                                         label: l10n.listStudents,
                                         color: Color(0xFFF59E0B),
                                         onTap: () {
@@ -630,9 +610,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.person_outline
-                                            : Icons.person,
+                                        icon: Icons.person,
                                         label: l10n.listTeachers,
                                         color: Color(0xFFF43F5E),
                                         onTap: () {
@@ -642,9 +620,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.class_outlined
-                                            : Icons.class_,
+                                        icon: Icons.class_,
                                         label: l10n.listClasses,
                                         color: Color(0xFF16A34A),
                                         onTap: () {
@@ -654,9 +630,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.group_work_outlined
-                                            : Icons.group_work,
+                                        icon: Icons.group_work,
                                         label: l10n.listOtherGroups,
                                         color: Color(0xFF7C3AED),
                                         onTap: () {
@@ -666,9 +640,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.edit_note_outlined
-                                            : Icons.edit,
+                                        icon: Icons.edit,
                                         label: l10n.write,
                                         color: Color(0xFFF97316),
                                         onTap: () {
@@ -678,9 +650,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.newspaper_outlined
-                                            : Icons.newspaper,
+                                        icon: Icons.newspaper,
                                         label: l10n.schoolNews,
                                         color: Color(0xFF3B82F6),
                                         onTap: () {
@@ -690,9 +660,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.medical_services_outlined
-                                            : Icons.medical_services,
+                                        icon: Icons.medical_services,
                                         label: l10n.medicalEventList,
                                         color: Color(0xFF92400E),
                                         onTap: () {
@@ -702,9 +670,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.location_on_outlined
-                                            : Icons.location_on,
+                                        icon: Icons.location_on,
                                         label: l10n.trackBusGps,
                                         color: Color(0xFF0EA5E9),
                                         onTap: () {
@@ -714,9 +680,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.badge_outlined
-                                            : Icons.badge,
+                                        icon: Icons.badge,
                                         label: l10n.employeeAttendance,
                                         color: Color(0xFF2563EB),
                                         onTap: () {
@@ -726,9 +690,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.event_available_outlined
-                                            : Icons.approval,
+                                        icon: Icons.approval,
                                         label: l10n.employeeLeaveApproval,
                                         color: Color(0xFF16A34A),
                                         onTap: () {
@@ -738,9 +700,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         },
                                       ),
                                       _QuickAction(
-                                        icon: webLayout
-                                            ? Icons.people_alt_outlined
-                                            : Icons.people_alt,
+                                        icon: Icons.people_alt,
                                         label: l10n.oneOnOne,
                                         color: Color(0xFF4F46E5),
                                         onTap: () {
@@ -804,6 +764,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       ).pushNamed(AppRoutes.adminChangePassword);
                     },
                   ),
+                if (_isQuickMenuOpen)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      onTap: _closeQuickMenu,
+                      child: const ColoredBox(color: Colors.transparent),
+                    ),
+                  ),
+                if (_isQuickMenuOpen) _buildQuickMenuPopup(),
               ],
             );
             return dashboardContent;
@@ -815,19 +783,32 @@ class _AdminDashboardState extends State<AdminDashboard> {
               RoleDesktopMode.isDesktop(context) &&
               MediaQuery.sizeOf(context).width >= 1100 &&
               !RoleDesktopMode.isEnabled(context),
-          currentIndex: _selectedBottomIndex,
+          quickMenuEnabled: true,
+          currentIndex: _isQuickMenuOpen ? 4 : _selectedBottomIndex,
+          onBeforeUserMenuToggle: _closeQuickMenu,
           onItemSelected: (index) async {
             switch (index) {
               case 0:
-                Navigator.of(context).pushNamedAndRemoveUntil(
-                  AppRoutes.adminDashboard,
-                  (route) => false,
-                );
+                _closeQuickMenu();
+                final rightNavigator = _desktopRightNavigatorKey.currentState;
+                if (rightNavigator?.canPop() == true) {
+                  rightNavigator!.popUntil((route) => route.isFirst);
+                } else {
+                  Navigator.of(context).pushNamedAndRemoveUntil(
+                    AppRoutes.adminDashboard,
+                    (route) => false,
+                  );
+                }
+                break;
+              case 4:
+                _toggleQuickMenu();
                 break;
               case 2:
+                _closeQuickMenu();
                 setState(() => _selectedBottomIndex = 2);
                 break;
               case 3:
+                _closeQuickMenu();
                 setState(() => _selectedBottomIndex = 3);
                 break;
             }
@@ -838,235 +819,750 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _buildDesktopDashboard() {
-    return ColoredBox(
-      color: const Color(0xFFF4F6F9),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _DashboardFeedCard(
-                      title: 'New Messages',
-                      icon: Icons.mark_email_unread_outlined,
-                      route: AppRoutes.adminQuickMessages,
-                      child: FutureBuilder<List<AdminMessage>>(
-                        future: _messagesFuture,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const _DashboardLoadingState();
-                          }
-                          if (snapshot.hasError) {
-                            return _DashboardErrorState(
-                              message: 'Unable to load messages.',
-                              onRetry: () => setState(
-                                () => _messagesFuture = _messageService
-                                    .getMessagesForRole('admin'),
-                              ),
-                            );
-                          }
-                          final messages = [...?snapshot.data]
-                            ..sort((a, b) {
-                              final aDate =
-                                  a.createdAt ??
-                                  DateTime.fromMillisecondsSinceEpoch(0);
-                              final bDate =
-                                  b.createdAt ??
-                                  DateTime.fromMillisecondsSinceEpoch(0);
-                              return bDate.compareTo(aDate);
-                            });
-                          if (messages.isEmpty) {
-                            return const _DashboardEmptyState(
-                              message: 'No messages available.',
-                            );
-                          }
-                          return Column(
-                            children: [
-                              for (final message in messages)
-                                _DashboardListRow(
-                                  icon: message.read
-                                      ? Icons.mark_email_read_outlined
-                                      : Icons.mark_email_unread_outlined,
-                                  color: message.read
-                                      ? const Color(0xFF8490A3)
-                                      : const Color(0xFF3D74C5),
-                                  title: message.subject,
-                                  subtitle: message.senderName,
-                                  trailing: message.createdAt == null
-                                      ? ''
-                                      : DateFormat(
-                                          'd MMM',
-                                        ).format(message.createdAt!),
-                                ),
-                            ],
-                          );
-                        },
+    final userMenuState = context.watch<UserMenuState>();
+    return PopScope(
+      canPop: !userMenuState.isOpen && !_isQuickMenuOpen,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          if (context.read<UserMenuState>().isOpen) {
+            context.read<UserMenuState>().close();
+          } else if (_isQuickMenuOpen) {
+            _closeQuickMenu();
+          }
+        }
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF4F6FA),
+        body: Column(
+          children: [
+            _buildDesktopHeader(),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  return Stack(
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            key: const ValueKey('admin-dashboard-sidebar'),
+                            width: constraints.maxWidth * 0.32,
+                            child: _buildDesktopSidebar(),
+                          ),
+                          const VerticalDivider(
+                            width: 1,
+                            thickness: 1,
+                            color: Color(0xFFE2E7EF),
+                          ),
+                          Expanded(
+                            child: KeyedSubtree(
+                              key: const ValueKey('admin-dashboard-content'),
+                              child: _selectedBottomIndex == 2
+                                  ? const HelpMenuScreen()
+                                  : _selectedBottomIndex == 3
+                                  ? const SupportScreen()
+                                  : _buildDesktopRightPanel(),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _DashboardFeedCard(
-                      title: 'News',
-                      icon: Icons.newspaper_outlined,
-                      route: AppRoutes.adminSchoolNews,
-                      child: FutureBuilder<List<SchoolNews>>(
-                        future: _newsFuture,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const _DashboardLoadingState();
-                          }
-                          if (snapshot.hasError) {
-                            return _DashboardErrorState(
-                              message: 'Unable to load school news.',
-                              onRetry: () => setState(
-                                () => _newsFuture = _newsService.getSchoolNews(
-                                  onlyPublished: true,
-                                ),
-                              ),
-                            );
-                          }
-                          final news = [...?snapshot.data]
-                            ..sort((a, b) {
-                              final aDate =
-                                  a.date ??
-                                  DateTime.fromMillisecondsSinceEpoch(0);
-                              final bDate =
-                                  b.date ??
-                                  DateTime.fromMillisecondsSinceEpoch(0);
-                              return bDate.compareTo(aDate);
-                            });
-                          if (news.isEmpty) {
-                            return const _DashboardEmptyState(
-                              message: 'No published news.',
-                            );
-                          }
-                          return Column(
-                            children: [
-                              for (final item in news)
-                                _DashboardListRow(
-                                  icon: Icons.article_outlined,
-                                  color: const Color(0xFFB36B2E),
-                                  title: item.title,
-                                  subtitle: item.news,
-                                  trailing: item.date == null
-                                      ? ''
-                                      : DateFormat('d MMM').format(item.date!),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
+                      if (userMenuState.isOpen)
+                        Positioned.fill(
+                          child: GestureDetector(
+                            onTap: userMenuState.close,
+                            child: const ColoredBox(color: Colors.transparent),
+                          ),
+                        ),
+                      if (userMenuState.isOpen)
+                        UserActionMenu(
+                          onProfileTap: () async {
+                            userMenuState.close();
+                            if (!mounted) return;
+                            await Navigator.of(
+                              context,
+                            ).pushNamed(AppRoutes.adminUserProfile);
+                          },
+                          onPasswordTap: () async {
+                            userMenuState.close();
+                            if (!mounted) return;
+                            await Navigator.of(
+                              context,
+                            ).pushNamed(AppRoutes.adminChangePassword);
+                          },
+                        ),
+                      if (_isQuickMenuOpen)
+                        Positioned.fill(
+                          child: GestureDetector(
+                            onTap: _closeQuickMenu,
+                            child: const ColoredBox(color: Colors.transparent),
+                          ),
+                        ),
+                      if (_isQuickMenuOpen) _buildQuickMenuPopup(),
+                    ],
+                  );
+                },
               ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _DashboardFeedCard(
-                      title: 'Upcoming Events',
-                      icon: Icons.event_note_outlined,
-                      route: AppRoutes.adminQuickCalendar,
-                      child: FutureBuilder<List<CalendarEvent>>(
-                        future: _eventsFuture,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const _DashboardLoadingState();
-                          }
-                          if (snapshot.hasError) {
-                            return _DashboardErrorState(
-                              message: 'Unable to load events.',
-                              onRetry: () => setState(
-                                () => _eventsFuture = _eventService
-                                    .getCalendarEvents(),
-                              ),
-                            );
-                          }
-                          final today = DateTime.now();
-                          final events = [
-                            ...?snapshot.data,
-                          ]..sort((a, b) => a.startDate.compareTo(b.startDate));
-                          final upcoming = events
-                              .where(
-                                (event) => !DateUtils.dateOnly(
-                                  event.startDate,
-                                ).isBefore(DateUtils.dateOnly(today)),
-                              )
-                              .take(4)
-                              .toList();
-                          if (upcoming.isEmpty) {
-                            return const _DashboardEmptyState(
-                              message: 'No upcoming events.',
-                            );
-                          }
-                          return Column(
-                            children: [
-                              for (final event in upcoming)
-                                _DashboardListRow(
-                                  icon: Icons.event_available_outlined,
-                                  color: const Color(0xFF269B79),
-                                  title: event.title,
-                                  subtitle: event.category ?? event.description,
-                                  trailing: DateFormat(
-                                    'd MMM',
-                                  ).format(event.startDate),
-                                ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _DashboardFeedCard(
-                      title: 'Calendar',
-                      icon: Icons.calendar_month_outlined,
-                      route: AppRoutes.adminQuickCalendar,
-                      child: FutureBuilder<List<CalendarEvent>>(
-                        future: _eventsFuture,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState ==
-                              ConnectionState.waiting) {
-                            return const _DashboardLoadingState();
-                          }
-                          if (snapshot.hasError) {
-                            return _DashboardErrorState(
-                              message: 'Calendar events are unavailable.',
-                              onRetry: () => setState(
-                                () => _eventsFuture = _eventService
-                                    .getCalendarEvents(),
-                              ),
-                            );
-                          }
-                          return _DashboardMonthCalendar(
-                            events: snapshot.data ?? const [],
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
+            ),
+          ],
+        ),
+        bottomNavigationBar: AdminBottomNavigationBar(
+          key: const ValueKey('admin-dashboard-footer'),
+          desktopDashboard: true,
+          quickMenuEnabled: true,
+          currentIndex: _isQuickMenuOpen ? 4 : _selectedBottomIndex,
+          onBeforeUserMenuToggle: _closeQuickMenu,
+          onItemSelected: (index) {
+            switch (index) {
+              case 0:
+                _closeQuickMenu();
+                final rightNavigator = _desktopRightNavigatorKey.currentState;
+                if (rightNavigator?.canPop() == true) {
+                  rightNavigator!.popUntil((route) => route.isFirst);
+                } else {
+                  Navigator.of(context).pushNamedAndRemoveUntil(
+                    AppRoutes.adminDashboard,
+                    (route) => false,
+                  );
+                }
+                break;
+              case 4:
+                _toggleQuickMenu();
+                break;
+              case 2:
+              case 3:
+                _closeQuickMenu();
+                setState(() => _selectedBottomIndex = index);
+                break;
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopHeader() {
+    return SizedBox(
+      key: const ValueKey('admin-dashboard-header'),
+      width: double.infinity,
+      height: 56,
+      child: ColoredBox(
+        color: const Color(0xFF303C5C),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: Text(
+                'MMHSS',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
+                ),
               ),
-            ],
+            ),
+            Positioned(
+              right: 20,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: _buildDesktopHeaderActions(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildDesktopHeaderActions() => [
+    TextButton(
+      onPressed: _logoutFromAdminDashboard,
+      style: TextButton.styleFrom(
+        foregroundColor: Colors.white.withValues(alpha: 0.82),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(44, 44),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      child: Text(
+        'Logout',
+        style: GoogleFonts.poppins(
+          color: Colors.white.withValues(alpha: 0.82),
+          fontSize: 12,
+        ),
+      ),
+    ),
+  ];
+
+  Widget _buildQuickMenuPopup() {
+    final l10n = AppLocalizations.of(context);
+    return Positioned(
+      left: 12,
+      right: 12,
+      bottom: 8,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, child) => Opacity(
+              opacity: value,
+              child: Transform.translate(
+                offset: Offset(0, 8 * (1 - value)),
+                child: child,
+              ),
+            ),
+            child: Material(
+              key: const ValueKey('admin-quick-menu-popup'),
+              color: Colors.white,
+              elevation: 10,
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  border: Border.all(color: const Color(0xFFE0E4EB)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _AdminQuickMenuAction(
+                        icon: Icons.mail_outline,
+                        label: 'Messages\nH/W/CW',
+                        color: const Color(0xFFFF7043),
+                        onTap: () =>
+                            _openQuickMenuRoute(AppRoutes.adminQuickMessages),
+                      ),
+                    ),
+                    Expanded(
+                      child: _AdminQuickMenuAction(
+                        icon: Icons.calendar_month_outlined,
+                        label: 'Calendar\nEvents/Holidays',
+                        color: const Color(0xFFAB1B1B),
+                        onTap: () =>
+                            _openQuickMenuRoute(AppRoutes.adminQuickCalendar),
+                      ),
+                    ),
+                    Expanded(
+                      child: _AdminQuickMenuAction(
+                        icon: Icons.pie_chart_outline,
+                        label: 'Dashboard\nSummary Info',
+                        color: const Color(0xFF123C78),
+                        onTap: () => _openQuickMenuRoute(
+                          AppRoutes.adminQuickDashboardSummary,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: _AdminQuickMenuAction(
+                        icon: Icons.logout_rounded,
+                        label: l10n.logout,
+                        color: const Color(0xFFE00000),
+                        onTap: _logoutFromAdminDashboard,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
+
+  void _openQuickMenuRoute(String route) {
+    _closeQuickMenu();
+    Navigator.of(context).pushNamed(route);
+  }
+
+  void _openDesktopDestination(String route) {
+    final navigator = _desktopRightNavigatorKey.currentState;
+    if (navigator != null) {
+      navigator.pushNamed<void>(route);
+      return;
+    }
+    Navigator.of(context).pushNamed<void>(route);
+  }
+
+  Future<void> _logoutFromAdminDashboard() async {
+    context.read<UserMenuState>().close();
+    _closeQuickMenu();
+    if (!mounted) return;
+    await confirmAndLogout(
+      context,
+      onBeforeLogout: () {
+        if (mounted && _selectedBottomIndex != 0) {
+          setState(() => _selectedBottomIndex = 0);
+        }
+      },
+    );
+  }
+
+  Widget _buildDesktopSidebar() {
+    final config = context.watch<SchoolConfigService>();
+    final l10n = AppLocalizations.of(context);
+    final schoolName = config.schoolName.trim().isEmpty
+        ? 'MMHSS'
+        : config.schoolName.trim();
+    final welcomeText = config.welcome.trim().isEmpty
+        ? 'Welcome to $schoolName'
+        : config.welcome.trim();
+    final bannerSource = config.bannerBase64?.trim().isNotEmpty == true
+        ? config.bannerBase64
+        : config.posterDisplaySource;
+
+    _QuickAction action({
+      required IconData icon,
+      required String label,
+      required Color color,
+      required VoidCallback onTap,
+    }) {
+      return _QuickAction(
+        icon: icon,
+        label: label,
+        color: color,
+        onTap: onTap,
+        desktopCard: true,
+      );
+    }
+
+    Widget schoolLink({
+      required IconData icon,
+      required String label,
+      required Color color,
+      required VoidCallback onTap,
+    }) {
+      return _DashboardShortcutTile(
+        color: color,
+        child: _SchoolLinkChip(
+          icon: icon,
+          label: label,
+          color: color,
+          onTap: onTap,
+        ),
+      );
+    }
+
+    VoidCallback navigate(String route) =>
+        () => _openDesktopDestination(route);
+
+    final quickOptions = <Widget>[
+      action(
+        icon: Icons.message,
+        label: l10n.messages,
+        color: const Color(0xFFFF7043),
+        onTap: navigate(AppRoutes.adminQuickMessages),
+      ),
+      action(
+        icon: Icons.calendar_month,
+        label: l10n.calendar,
+        color: const Color(0xFFE53935),
+        onTap: navigate(AppRoutes.adminQuickCalendar),
+      ),
+      action(
+        icon: Icons.dashboard,
+        label: l10n.dashboardSummary,
+        color: const Color(0xFF1E4D8F),
+        onTap: navigate(AppRoutes.adminQuickDashboardSummary),
+      ),
+      action(
+        icon: Icons.edit,
+        label: l10n.writeMessage,
+        color: const Color(0xFFBF360C),
+        onTap: navigate(AppRoutes.adminQuickWriteMessage),
+      ),
+      action(
+        icon: Icons.assignment_turned_in_outlined,
+        label: l10n.pta,
+        color: const Color(0xFF5E7D1F),
+        onTap: navigate(AppRoutes.adminQuickPtm),
+      ),
+    ];
+
+    final studentActions = <Widget>[
+      action(
+        icon: Icons.group,
+        label: l10n.listStudents,
+        color: const Color(0xFFF59E0B),
+        onTap: navigate(AppRoutes.adminListStudents),
+      ),
+      action(
+        icon: Icons.manage_accounts_outlined,
+        label: 'Student Management',
+        color: const Color(0xFF0F766E),
+        onTap: navigate(AppRoutes.adminStudentOptions),
+      ),
+      action(
+        icon: Icons.class_,
+        label: l10n.listClasses,
+        color: const Color(0xFF16A34A),
+        onTap: navigate(AppRoutes.adminListClasses),
+      ),
+      action(
+        icon: Icons.group_work,
+        label: l10n.listOtherGroups,
+        color: const Color(0xFF7C3AED),
+        onTap: navigate(AppRoutes.adminOtherGroups),
+      ),
+    ];
+
+    final staffActions = <Widget>[
+      action(
+        icon: Icons.person,
+        label: l10n.listTeachers,
+        color: const Color(0xFFF43F5E),
+        onTap: navigate(AppRoutes.adminListTeachers),
+      ),
+      action(
+        icon: Icons.folder_shared_outlined,
+        label: 'Staff Resources',
+        color: const Color(0xFF8D6E63),
+        onTap: navigate(AppRoutes.adminOtherStaffResource),
+      ),
+      action(
+        icon: Icons.badge,
+        label: l10n.employeeAttendance,
+        color: const Color(0xFF2563EB),
+        onTap: navigate(AppRoutes.adminEmployeeAttendance),
+      ),
+      action(
+        icon: Icons.approval,
+        label: l10n.employeeLeaveApproval,
+        color: const Color(0xFF16A34A),
+        onTap: navigate(AppRoutes.adminEmpLeaveApproval),
+      ),
+      action(
+        icon: Icons.people_alt,
+        label: l10n.oneOnOne,
+        color: const Color(0xFF4F46E5),
+        onTap: navigate(AppRoutes.adminOneOnOne),
+      ),
+    ];
+
+    final knowYourSchoolItems = <Widget>[
+      schoolLink(
+        icon: Icons.language,
+        label: l10n.website,
+        color: const Color(0xFF4CAF50),
+        onTap: () => _openUrl(
+          context,
+          context.read<SchoolConfigService>().websiteUrl,
+          'School website link is not available.',
+        ),
+      ),
+      schoolLink(
+        icon: Icons.school,
+        label: l10n.schoolHandbook,
+        color: const Color(0xFFFFC107),
+        onTap: navigate(AppRoutes.adminKnowYourSchoolSchoolHandbookEdit),
+      ),
+      schoolLink(
+        icon: Icons.event,
+        label: l10n.eventsCalendar,
+        color: const Color(0xFFF44336),
+        onTap: navigate(AppRoutes.adminQuickCalendar),
+      ),
+      schoolLink(
+        icon: Icons.folder_copy,
+        label: l10n.schoolResources,
+        color: const Color(0xFF8D6E63),
+        onTap: navigate(AppRoutes.adminKnowYourSchoolSchoolResourcesEdit),
+      ),
+      schoolLink(
+        icon: Icons.newspaper,
+        label: l10n.newsletter,
+        color: const Color(0xFF5C84C3),
+        onTap: navigate(AppRoutes.adminDashboardNewsletter),
+      ),
+      schoolLink(
+        icon: Icons.announcement,
+        label: l10n.announcement,
+        color: const Color(0xFF43A047),
+        onTap: navigate(AppRoutes.adminKnowYourSchoolAnnouncementEdit),
+      ),
+      schoolLink(
+        icon: Icons.people,
+        label: l10n.demography,
+        color: const Color(0xFF388E3C),
+        onTap: navigate(AppRoutes.adminDashboardDemography),
+      ),
+      schoolLink(
+        icon: Icons.facebook,
+        label: l10n.facebook,
+        color: const Color(0xFF3B5998),
+        onTap: () => _openSocialUrl(
+          context,
+          SocialUrlService().getFacebookUrl,
+          'Facebook link is not available.',
+        ),
+      ),
+      schoolLink(
+        icon: Icons.ondemand_video,
+        label: l10n.youtube,
+        color: const Color(0xFFD32F2F),
+        onTap: () => _openSocialUrl(
+          context,
+          SocialUrlService().getYoutubeUrl,
+          'YouTube link is not available.',
+        ),
+      ),
+      schoolLink(
+        icon: Icons.chat,
+        label: l10n.whatsapp,
+        color: const Color(0xFF25D366),
+        onTap: () => _openWhatsapp(context),
+      ),
+      schoolLink(
+        icon: Icons.camera_alt,
+        label: l10n.instagram,
+        color: const Color(0xFFE1306C),
+        onTap: () => _openSocialUrl(
+          context,
+          SocialUrlService().getInstagramUrl,
+          'Instagram link is not available.',
+        ),
+      ),
+      schoolLink(
+        icon: Icons.library_books,
+        label: l10n.library,
+        color: const Color(0xFF795548),
+        onTap: navigate(AppRoutes.adminKnowYourSchoolLibraryEdit),
+      ),
+    ];
+
+    final otherMenuItems = <Widget>[
+      action(
+        icon: Icons.menu,
+        label: l10n.otherMenu,
+        color: const Color(0xFFB91C1C),
+        onTap: navigate(AppRoutes.adminOtherOptions),
+      ),
+      ...studentActions,
+      ...staffActions,
+      action(
+        icon: Icons.edit,
+        label: l10n.write,
+        color: const Color(0xFFF97316),
+        onTap: navigate(AppRoutes.adminWrite),
+      ),
+      action(
+        icon: Icons.newspaper,
+        label: l10n.schoolNews,
+        color: const Color(0xFF3B82F6),
+        onTap: navigate(AppRoutes.adminSchoolNews),
+      ),
+      action(
+        icon: Icons.medical_services,
+        label: l10n.medicalEventList,
+        color: const Color(0xFF92400E),
+        onTap: navigate(AppRoutes.adminMedicalEventList),
+      ),
+      action(
+        icon: Icons.location_on,
+        label: l10n.trackBusGps,
+        color: const Color(0xFF0EA5E9),
+        onTap: navigate(AppRoutes.adminTrackBusGps),
+      ),
+      action(
+        icon: Icons.door_front_door,
+        label: 'Gate\nRegister',
+        color: const Color(0xFF10B981),
+        onTap: navigate(AppRoutes.adminGateRegister),
+      ),
+    ];
+
+    final dailyShortcuts = <Widget>[
+      action(
+        icon: Icons.directions_bus,
+        label: l10n.groupsClassBus,
+        color: const Color(0xFFE85D4A),
+        onTap: navigate(AppRoutes.adminQuickGroupsClassBus),
+      ),
+      action(
+        icon: Icons.fact_check,
+        label: l10n.checkApprove,
+        color: const Color(0xFFD9C900),
+        onTap: navigate(AppRoutes.adminQuickCheckApproval),
+      ),
+      action(
+        icon: Icons.directions_bus,
+        label: l10n.trackUniRoute,
+        color: const Color(0xFF2376A9),
+        onTap: navigate(AppRoutes.adminQuickTrackUniRoute),
+      ),
+      action(
+        icon: Icons.directions_bus,
+        label: l10n.track57,
+        color: const Color(0xFF2376A9),
+        onTap: navigate(AppRoutes.adminQuickTrackSp),
+      ),
+      action(
+        icon: Icons.directions_bus,
+        label: l10n.track,
+        color: const Color(0xFF2376A9),
+        onTap: navigate(AppRoutes.adminQuickTrack),
+      ),
+    ];
+
+    final quickAccessItems = [...quickOptions, ...dailyShortcuts];
+
+    return ColoredBox(
+      color: Colors.white,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AspectRatio(
+              key: const ValueKey('admin-dashboard-poster'),
+              aspectRatio: 2.05,
+              child: ClipRRect(
+                child: SafeImageHelper.buildImage(
+                  source: bannerSource,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                  height: double.infinity,
+                  placeholder: const ColoredBox(color: Color(0xFF303C5C)),
+                  fallback: const ColoredBox(
+                    color: Color(0xFF303C5C),
+                    child: Center(
+                      child: Icon(
+                        Icons.school_outlined,
+                        color: Colors.white,
+                        size: 48,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                children: [
+                  const SizedBox(height: 10),
+                  Text(
+                    schoolName,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFF222B3C),
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    welcomeText,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      color: const Color(0xFF687386),
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+              ),
+            ),
+            ImportantNewsMarquee(
+              key: const ValueKey('admin-dashboard-running-content'),
+              items: config.runningItems
+                  .map((item) => NewsItem(title: item, description: ''))
+                  .toList(),
+              height: 36,
+              horizontalPadding: 0,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 18),
+                  _DashboardSectionTitle(title: l10n.quickAccess),
+                  const SizedBox(height: 8),
+                  _buildDesktopShortcutGrid(quickAccessItems),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: Divider(height: 1, color: Color(0xFFE0E4EB)),
+                  ),
+                  _DashboardSectionTitle(title: l10n.knowYourSchool),
+                  const SizedBox(height: 8),
+                  _buildDesktopShortcutGrid(knowYourSchoolItems),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 14),
+                    child: Divider(height: 1, color: Color(0xFFE0E4EB)),
+                  ),
+                  const _DashboardSectionTitle(title: 'Other Options'),
+                  const SizedBox(height: 8),
+                  _buildDesktopShortcutGrid(otherMenuItems),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktopShortcutGrid(List<Widget> actions) {
+    return DashboardIconGrid(
+      crossAxisCount: 7,
+      maxWebColumns: 7,
+      compactWeb: true,
+      compactWebItemWidth: 65,
+      compactWebChildAspectRatio: 0.68,
+      mainAxisExtent: 88,
+      children: actions,
+    );
+  }
+
+  Widget _buildDesktopRightPanel() {
+    return Navigator(
+      key: _desktopRightNavigatorKey,
+      onGenerateRoute: (settings) {
+        if (settings.name == Navigator.defaultRouteName) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => _buildDesktopRightDashboard(),
+          );
+        }
+        if (settings.name == AppRoutes.adminQuickDashboardSummary) {
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => AppRouteAccessGuard(
+              allowedRoles: AppRouter.allowedRolesForRoute(settings.name),
+              child: _buildDesktopRightSummary(),
+            ),
+          );
+        }
+        return AppRouter.onGenerateRoute(settings);
+      },
+    );
+  }
+
+  Widget _buildDesktopRightSummary() {
+    return DashboardSummaryView(
+      initialRole: 'admin',
+      onBack: () => _desktopRightNavigatorKey.currentState?.pop(),
+    );
+  }
+
+  Widget _buildDesktopRightDashboard() {
+    return const DashboardSummaryView(initialRole: 'admin');
+  }
 }
 
-class _DashboardFeedCard extends StatelessWidget {
+class _DashboardFeedCard extends StatefulWidget {
   const _DashboardFeedCard({
     required this.title,
     required this.icon,
@@ -1080,316 +1576,85 @@ class _DashboardFeedCard extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE1E6ED)),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
-            child: Row(
-              children: [
-                Icon(icon, size: 19, color: const Color(0xFF3B4A69)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: GoogleFonts.poppins(
-                      color: const Color(0xFF303956),
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pushNamed(route),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF425779),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(44, 32),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text('View all', style: TextStyle(fontSize: 11)),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, color: Color(0xFFE8ECF1)),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 280),
-            child: Scrollbar(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                physics: const ClampingScrollPhysics(),
-                child: child,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  State<_DashboardFeedCard> createState() => _DashboardFeedCardState();
 }
 
-class _DashboardListRow extends StatelessWidget {
-  const _DashboardListRow({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.subtitle,
-    required this.trailing,
-  });
-
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String subtitle;
-  final String trailing;
+class _DashboardFeedCardState extends State<_DashboardFeedCard> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(minHeight: 58),
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF0F2F5))),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(icon, color: color, size: 18),
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border.all(
+            color: _hovered ? const Color(0xFFD4DCE8) : const Color(0xFFE1E6ED),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title.isEmpty ? 'Untitled' : title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF303847),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (subtitle.trim().isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF747E8E),
-                        fontSize: 10,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          if (trailing.isNotEmpty) ...[
-            const SizedBox(width: 8),
-            Text(
-              trailing,
-              style: const TextStyle(color: Color(0xFF7C8798), fontSize: 10),
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(
+                0xFF24334F,
+              ).withValues(alpha: _hovered ? 0.1 : 0.025),
+              blurRadius: _hovered ? 14 : 5,
+              offset: Offset(0, _hovered ? 3 : 1),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _DashboardLoadingState extends StatelessWidget {
-  const _DashboardLoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox(
-      height: 84,
-      child: Center(
-        child: SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
         ),
-      ),
-    );
-  }
-}
-
-class _DashboardEmptyState extends StatelessWidget {
-  const _DashboardEmptyState({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-      child: Text(
-        message,
-        style: const TextStyle(color: Color(0xFF778294), fontSize: 12),
-      ),
-    );
-  }
-}
-
-class _DashboardErrorState extends StatelessWidget {
-  const _DashboardErrorState({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 84,
-      child: Center(
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              message,
-              style: const TextStyle(color: Color(0xFF9A5151), fontSize: 12),
-            ),
-            TextButton(
-              onPressed: onRetry,
-              style: TextButton.styleFrom(
-                minimumSize: const Size(60, 30),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: const Text('Retry', style: TextStyle(fontSize: 11)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DashboardMonthCalendar extends StatelessWidget {
-  const _DashboardMonthCalendar({required this.events});
-
-  final List<CalendarEvent> events;
-
-  @override
-  Widget build(BuildContext context) {
-    final month = DateTime.now();
-    final firstOfMonth = DateTime(month.year, month.month);
-    final leadingDays = firstOfMonth.weekday % 7;
-    final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
-    final cellCount = ((leadingDays + daysInMonth + 6) ~/ 7) * 7;
-    final eventDates = events
-        .map((event) => DateUtils.dateOnly(event.startDate))
-        .toSet();
-    const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  DateFormat.yMMMM().format(month),
-                  style: const TextStyle(
-                    color: Color(0xFF35425B),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).pushNamed(AppRoutes.adminQuickCalendar),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(55, 28),
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text('Open', style: TextStyle(fontSize: 10)),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              for (final weekday in weekdays)
-                Expanded(
-                  child: Center(
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+              child: Row(
+                children: [
+                  Icon(widget.icon, size: 20, color: const Color(0xFF3B4A69)),
+                  const SizedBox(width: 8),
+                  Expanded(
                     child: Text(
-                      weekday,
-                      style: const TextStyle(
-                        color: Color(0xFF8993A2),
-                        fontSize: 10,
+                      widget.title,
+                      style: GoogleFonts.poppins(
+                        color: const Color(0xFF303C5C),
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: cellCount,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisExtent: 30,
-            ),
-            itemBuilder: (context, index) {
-              final day = index - leadingDays + 1;
-              if (day < 1 || day > daysInMonth) return const SizedBox.shrink();
-              final date = DateTime(month.year, month.month, day);
-              final hasEvent = eventDates.contains(date);
-              final today = DateUtils.isSameDay(date, DateTime.now());
-              return Center(
-                child: Container(
-                  width: 25,
-                  height: 25,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: hasEvent
-                        ? const Color(0xFF4F83CC)
-                        : Colors.transparent,
-                    shape: BoxShape.circle,
-                    border: today && !hasEvent
-                        ? Border.all(color: const Color(0xFF4F83CC))
-                        : null,
-                  ),
-                  child: Text(
-                    '$day',
-                    style: TextStyle(
-                      color: hasEvent ? Colors.white : const Color(0xFF3F4857),
-                      fontSize: 10,
-                      fontWeight: today || hasEvent
-                          ? FontWeight.w700
-                          : FontWeight.w400,
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed(widget.route),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF425779),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(44, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text(
+                      'View all',
+                      style: TextStyle(fontSize: 11),
                     ),
                   ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFFE8ECF1)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: Scrollbar(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                  physics: const ClampingScrollPhysics(),
+                  child: widget.child,
                 ),
-              );
-            },
-          ),
-        ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1401,15 +1666,29 @@ class _QuickAction extends StatelessWidget {
     required this.label,
     required this.color,
     this.onTap,
+    this.desktopCard = false,
   });
 
   final IconData icon;
   final String label;
   final Color color;
   final VoidCallback? onTap;
+  final bool desktopCard;
 
   @override
   Widget build(BuildContext context) {
+    if (desktopCard) {
+      return _DashboardShortcutTile(
+        color: color,
+        child: _QuickAction(
+          icon: icon,
+          label: label,
+          color: color,
+          onTap: onTap,
+        ),
+      );
+    }
+
     final webLayout = kIsWeb;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -1461,17 +1740,148 @@ class _QuickAction extends StatelessWidget {
   }
 }
 
+class _DashboardShortcutTile extends StatefulWidget {
+  const _DashboardShortcutTile({required this.child, required this.color});
+
+  final Widget child;
+  final Color color;
+
+  @override
+  State<_DashboardShortcutTile> createState() => _DashboardShortcutTileState();
+}
+
+class _DashboardShortcutTileState extends State<_DashboardShortcutTile> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            widget.child,
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 170),
+              curve: Curves.easeOutCubic,
+              width: _hovered ? 24 : 0,
+              height: 2,
+              decoration: BoxDecoration(
+                color: widget.color,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardSectionTitle extends StatelessWidget {
+  const _DashboardSectionTitle({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      style: GoogleFonts.poppins(
+        color: const Color(0xFF303C5C),
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _AdminQuickMenuAction extends StatefulWidget {
+  const _AdminQuickMenuAction({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  State<_AdminQuickMenuAction> createState() => _AdminQuickMenuActionState();
+}
+
+class _AdminQuickMenuActionState extends State<_AdminQuickMenuAction> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: InkWell(
+        onTap: widget.onTap,
+        borderRadius: BorderRadius.circular(8),
+        hoverColor: const Color(0x10303C5C),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedScale(
+                scale: _hovered ? 1.08 : 1,
+                duration: const Duration(milliseconds: 140),
+                curve: Curves.easeOut,
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: widget.color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(widget.icon, size: 17, color: Colors.white),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                widget.label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFF687386),
+                  fontSize: 9,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SchoolLinkChip extends StatelessWidget {
   const _SchoolLinkChip({
     required this.icon,
     required this.label,
     required this.color,
+    this.labelFontSize = 10,
+    this.maxLabelLines = 3,
     this.onTap,
   });
 
   final IconData icon;
   final String label;
   final Color color;
+  final double labelFontSize;
+  final int maxLabelLines;
   final VoidCallback? onTap;
 
   @override
@@ -1498,10 +1908,11 @@ class _SchoolLinkChip extends StatelessWidget {
               label,
               textAlign: TextAlign.center,
               softWrap: true,
-              maxLines: 3,
+              maxLines: maxLabelLines,
               overflow: TextOverflow.visible,
               style: GoogleFonts.poppins(
-                fontSize: 10,
+                fontSize: labelFontSize,
+                height: 1.2,
                 fontWeight: FontWeight.w400,
                 color: const Color(0xFF222222),
               ),
@@ -1513,10 +1924,10 @@ class _SchoolLinkChip extends StatelessWidget {
                 label,
                 textAlign: TextAlign.center,
                 softWrap: true,
-                maxLines: 3,
+                maxLines: maxLabelLines,
                 overflow: TextOverflow.visible,
                 style: GoogleFonts.poppins(
-                  fontSize: 10,
+                  fontSize: labelFontSize,
                   height: 1.2,
                   fontWeight: FontWeight.w400,
                   color: const Color(0xFF222222),

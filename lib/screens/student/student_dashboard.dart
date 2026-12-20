@@ -19,18 +19,22 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/safe_image_helper.dart';
 import '../../widgets/adaptive_role_shell.dart';
+import '../../widgets/admin_bottom_nav.dart';
 import '../../widgets/cards/important_news_marquee.dart';
 import '../../widgets/desktop_role_dashboard.dart';
 import '../../widgets/dashboard_bottom_nav.dart';
 import '../../widgets/dashboard_extra_quick_access.dart';
 import '../../widgets/dashboard_icon_grid.dart';
+import '../../widgets/dashboard_summary_view.dart';
 import '../../widgets/help_menu_screen.dart';
 import '../../widgets/logout_confirmation_dialog.dart';
+import '../../widgets/user_action_popup.dart';
 import '../support/support_screen.dart';
 import '../announcements/announcements_page.dart';
 import '../admin/homework_today_in_class_page.dart';
 import '../admin/class_demography_page.dart';
 import '../admin/news_letter_page.dart';
+import 'student_more_options_screen.dart';
 
 /// Student dashboard screen following the supplied school ERP design system.
 class StudentDashboard extends StatefulWidget {
@@ -47,6 +51,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
   String _studentImageUrl = '';
   bool _studentLoading = true;
   String? _studentError;
+  bool _showMoreOptions = false;
   final GlobalKey<NavigatorState> _desktopPanelNavigatorKey =
       GlobalKey<NavigatorState>();
 
@@ -62,6 +67,15 @@ class _StudentDashboardState extends State<StudentDashboard> {
       return;
     }
     Navigator.of(context).pushNamed<void>(route);
+  }
+
+  void _openStudentPanelDestination(String route, Object? arguments) {
+    final navigator = _desktopPanelNavigatorKey.currentState;
+    if (navigator != null) {
+      navigator.pushNamed<void>(route, arguments: arguments);
+      return;
+    }
+    Navigator.of(context).pushNamed<void>(route, arguments: arguments);
   }
 
   void _pushStudentPage(BuildContext context, WidgetBuilder builder) {
@@ -351,60 +365,53 @@ class _StudentDashboardState extends State<StudentDashboard> {
         _desktopPanelNavigatorKey.currentState?.popUntil(
           (route) => route.isFirst,
         );
+        setState(() => _showMoreOptions = false);
       }
     }
 
-    final studentDisplayName = _studentName.trim();
-
     return Scaffold(
       backgroundColor: AppColors.white,
-      appBar: AppBar(
-        backgroundColor: desktopDashboard
-            ? const Color(0xFF303956)
-            : AppColors.topBar,
-        foregroundColor: desktopDashboard ? Colors.white : null,
-        toolbarHeight: desktopDashboard ? 50 : null,
-        centerTitle: true,
-        titleSpacing: desktopDashboard ? 0 : null,
-        title: desktopDashboard
-            ? Text(
-                schoolName.isEmpty ? 'MMHSS' : schoolName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      appBar: desktopDashboard
+          ? AppBar(
+              backgroundColor: const Color(0xFF303C5C),
+              foregroundColor: Colors.white,
+              toolbarHeight: 56,
+              centerTitle: true,
+              title: Text(
+                'MMHSS',
                 style: GoogleFonts.poppins(
                   color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w500,
                 ),
-              )
-            : Text(
-                schoolName.isEmpty ? 'MMHS' : schoolName,
-                style: AppTextStyles.appTitle,
               ),
-        automaticallyImplyLeading: false,
-        actions: desktopDashboard && studentDisplayName.isNotEmpty
-            ? [
-                Padding(
-                  padding: const EdgeInsets.only(right: 16),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 240),
-                      child: Text(
-                        studentDisplayName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.poppins(
-                          color: Colors.white.withValues(alpha: 0.9),
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+              actions: [
+                TextButton(
+                  onPressed: () => confirmAndLogout(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white.withValues(alpha: 0.82),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(44, 44),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    'Logout',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      fontSize: 12,
                     ),
                   ),
                 ),
-              ]
-            : null,
-      ),
+              ],
+              automaticallyImplyLeading: false,
+            )
+          : AppBar(
+              backgroundColor: AppColors.topBar,
+              foregroundColor: Colors.white,
+              centerTitle: true,
+              title: Text('MMHSS', style: AppTextStyles.appTitle),
+              automaticallyImplyLeading: false,
+            ),
       body: _selectedBottomIndex == 2
           ? const HelpMenuScreen()
           : _selectedBottomIndex == 3
@@ -412,544 +419,555 @@ class _StudentDashboardState extends State<StudentDashboard> {
           : ResponsiveRoleDashboardScrollView(
               desktop: desktopDashboard,
               padding: const EdgeInsets.fromLTRB(0, 0, 0, 16),
-              leftContent: Column(
-                children: [
-                  // Poster from school config (if set)
-                  if (config.posterDisplaySource != null &&
-                      config.posterDisplaySource!.isNotEmpty)
-                    Padding(
-                      padding: EdgeInsets.zero,
-                      child: SizedBox(
-                        width: double.infinity,
-                        height: desktopDashboard ? 280 : 220,
-                        child: _buildPosterWidget(config.posterDisplaySource!),
-                      ),
+              leftContent: _showMoreOptions
+                  ? StudentMoreOptionsScreen(
+                      embedded: true,
+                      onPanelBack: () =>
+                          setState(() => _showMoreOptions = false),
+                      onOpenDestination: _openStudentPanelDestination,
                     )
-                  else if (desktopDashboard)
-                    SizedBox(
-                      width: double.infinity,
-                      height: 280,
-                      child: ColoredBox(
-                        color: const Color(0xFF303956),
-                        child: Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.school_rounded,
-                                color: Colors.white70,
-                                size: 42,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                schoolName.isEmpty ? 'MMHS' : schoolName,
-                                style: GoogleFonts.poppins(
-                                  color: Colors.white,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  const SizedBox(height: 4),
-                  Text(
-                    schoolName.isEmpty ? 'MMHS' : schoolName,
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.poppins(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primaryText,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  if (_studentName.trim().isNotEmpty)
-                    Text(
-                      'Welcome $_studentName',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.poppins(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.secondaryText,
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: ImportantNewsMarquee(
-                      items: config.runningItems
-                          .map((t) => NewsItem(title: t, description: ''))
-                          .toList(),
-                      height: 30,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        l10n.quickAccess,
-                        style: GoogleFonts.poppins(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF222222),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                    child: DashboardExtraQuickAccess(
-                      crossAxisCount: desktopDashboard ? 7 : 8,
-                      compactWeb: desktopDashboard,
-                      leadingItems: [
-                        GestureDetector(
-                          onTap: () => _navigateStudentRoute(
-                            context,
-                            AppRoutes.studentDashboardMessages,
-                          ),
-                          child: _QuickAction(
-                            icon: Icons.message,
-                            label: l10n.messages,
-                            color: Color(0xFFFF7043),
-                          ),
-                        ),
-                        _studentQuickAction(
-                          context,
-                          icon: Icons.calendar_month,
-                          label: l10n.calendar,
-                          color: Color(0xFFE53935),
-                          title: 'Event Calendar',
-                          details:
-                              'View upcoming school events and important dates.',
-                          onTap: () => _navigateStudentRoute(
-                            context,
-                            AppRoutes.studentDashboardCalendar,
-                          ),
-                        ),
-                        _studentQuickAction(
-                          context,
-                          icon: Icons.dashboard,
-                          label: l10n.dashboardSummary,
-                          color: Color(0xFF1E4D8F),
-                          title: 'Student Dashboard',
-                          details:
-                              'Your student dashboard provides quick access to school activities, messages, and student information.',
-                          onTap: () => _navigateStudentRoute(
-                            context,
-                            AppRoutes.studentDashboardDashboardSummaryInfo,
-                          ),
-                        ),
-                        _studentQuickAction(
-                          context,
-                          icon: Icons.edit,
-                          label: l10n.writeMessage,
-                          color: Color(0xFFBF360C),
-                          title: 'Write Message',
-                          details:
-                              'Create and send a message to your school or teachers.',
-                          onTap: () => _navigateStudentRoute(
-                            context,
-                            AppRoutes.studentDashboardWriteMessage,
-                          ),
-                        ),
-                        _studentQuickAction(
-                          context,
-                          icon: Icons.assignment,
-                          label: 'Request',
-                          color: Color(0xFFF4B400),
-                          title: 'Request Message',
-                          details: 'View and submit requests to the school.',
-                          onTap: () => _navigateStudentRoute(
-                            context,
-                            AppRoutes.studentDashboardRequest,
-                          ),
-                        ),
-                        _studentQuickAction(
-                          context,
-                          icon: Icons.fact_check,
-                          label: 'Campaign Survey',
-                          color: Color(0xFF8D6E63),
-                          title: 'Campaigns and Surveys',
-                          details:
-                              'Read active campaigns and surveys, then respond when required.',
-                          onTap: () => _navigateStudentRoute(
-                            context,
-                            AppRoutes.studentDashboardCampaignSurvey,
-                          ),
-                        ),
-                        _studentQuickAction(
-                          context,
-                          icon: Icons.assignment_turned_in,
-                          label: l10n.pta,
-                          color: Color(0xFF5E7D1F),
-                          title: 'PTM Status',
-                          details:
-                              'Check parent-teacher meeting status and related updates.',
-                          onTap: () => _navigateStudentRoute(
-                            context,
-                            AppRoutes.studentDashboardPtm,
-                          ),
-                        ),
-                      ],
-                      onGroupClassBusTap: () => _navigateStudentRoute(
-                        context,
-                        AppRoutes.studentDashboardGroupsClassDiscussion,
-                      ),
-                      showCheckApprove: false,
-                      onUniRouteZ2Tap: () => _navigateStudentRoute(
-                        context,
-                        AppRoutes.studentDashboardTrackUniRoute22,
-                      ),
-                      onSp7Tap: () => _navigateStudentRoute(
-                        context,
-                        AppRoutes.studentDashboardTrackSp7,
-                      ),
-                      onTrackTap: () => _navigateStudentRoute(
-                        context,
-                        AppRoutes.studentDashboardTrack,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  : Column(
                       children: [
-                        Text(
-                          'Student Information',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF222222),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        if (_studentLoading)
-                          const SizedBox(
-                            height: 54,
-                            child: Center(
-                              child: SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
+                        // Poster from school config (if set)
+                        if (config.posterDisplaySource != null &&
+                            config.posterDisplaySource!.isNotEmpty)
+                          Padding(
+                            padding: EdgeInsets.zero,
+                            child: SizedBox(
+                              width: double.infinity,
+                              height: desktopDashboard ? 280 : 220,
+                              child: _buildPosterWidget(
+                                config.posterDisplaySource!,
                               ),
                             ),
                           )
-                        else if (_studentError != null)
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.error_outline,
-                                color: Colors.red,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  _studentError!,
-                                  style: GoogleFonts.poppins(fontSize: 12),
-                                ),
-                              ),
-                              IconButton(
-                                onPressed: _loadStudentInformation,
-                                icon: const Icon(Icons.refresh),
-                                tooltip: 'Retry',
-                              ),
-                            ],
-                          )
-                        else
-                          Row(
-                            children: [
-                              _studentPhoto(),
-                              const SizedBox(width: 14),
-                              Expanded(
+                        else if (desktopDashboard)
+                          SizedBox(
+                            width: double.infinity,
+                            height: 280,
+                            child: ColoredBox(
+                              color: const Color(0xFF303956),
+                              child: Center(
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Text(
-                                      _studentName,
-                                      style: GoogleFonts.poppins(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w500,
-                                        color: const Color(0xFF222222),
-                                      ),
+                                    const Icon(
+                                      Icons.school_rounded,
+                                      color: Colors.white70,
+                                      size: 42,
                                     ),
-                                    const SizedBox(height: 1),
+                                    const SizedBox(height: 8),
                                     Text(
-                                      _studentId,
+                                      schoolName.isEmpty ? 'MMHS' : schoolName,
                                       style: GoogleFonts.poppins(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w400,
-                                        color: const Color(0xFF5F6368),
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ],
+                            ),
+                          )
+                        else
+                          const SizedBox.shrink(),
+                        const SizedBox(height: 4),
+                        Text(
+                          'MMHSS',
+                          textAlign: TextAlign.center,
+                          style: GoogleFonts.poppins(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryText,
                           ),
+                        ),
+                        const SizedBox(height: 12),
+                        ImportantNewsMarquee(
+                          items: config.runningItems
+                              .map((t) => NewsItem(title: t, description: ''))
+                              .toList(),
+                          height: 30,
+                          horizontalPadding: 0,
+                          seamlessLoop: true,
+                        ),
+                        const SizedBox(height: 16),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: _DashboardSectionTitle(
+                              title: l10n.quickAccess,
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 8),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: DashboardIconGrid.builder(
-                            itemCount: 6,
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                          child: DashboardExtraQuickAccess(
+                            crossAxisCount: desktopDashboard ? 7 : 8,
                             compactWeb: desktopDashboard,
-                            maxWebColumns: desktopDashboard ? 7 : null,
-                            itemBuilder: (context, index) {
-                              final items = [
-                                GestureDetector(
-                                  onTap: () => _navigateStudentRoute(
-                                    context,
-                                    AppRoutes.studentDashboardInfo,
-                                  ),
-                                  child: const _InfoChip(
-                                    icon: Icons.info,
-                                    label: 'Student Info',
-                                    iconColor: Color(0xFF22C8C8),
-                                  ),
+                            leadingItems: [
+                              GestureDetector(
+                                onTap: () => _navigateStudentRoute(
+                                  context,
+                                  AppRoutes.studentDashboardMessages,
                                 ),
-                                GestureDetector(
-                                  onTap: () => _navigateStudentRoute(
-                                    context,
-                                    AppRoutes.studentDashboardAttendance,
-                                  ),
-                                  child: const _InfoChip(
-                                    icon: Icons.calendar_today,
-                                    label: 'Attendance',
-                                    iconColor: Color(0xFFF57C00),
-                                  ),
+                                child: _QuickAction(
+                                  icon: Icons.message,
+                                  label: l10n.messages,
+                                  color: Color(0xFFFF7043),
                                 ),
-                                GestureDetector(
-                                  onTap: () => _navigateStudentRoute(
-                                    context,
-                                    AppRoutes.studentDashboardExamResults,
-                                  ),
-                                  child: const _InfoChip(
-                                    icon: Icons.bar_chart,
-                                    label: 'Exam Results',
-                                    iconColor: Color(0xFF2E7D32),
-                                  ),
+                              ),
+                              _studentQuickAction(
+                                context,
+                                icon: Icons.calendar_month,
+                                label: l10n.calendar,
+                                color: Color(0xFFE53935),
+                                title: 'Event Calendar',
+                                details:
+                                    'View upcoming school events and important dates.',
+                                onTap: () => _navigateStudentRoute(
+                                  context,
+                                  AppRoutes.studentDashboardCalendar,
                                 ),
-                                GestureDetector(
-                                  onTap: () => _navigateStudentRoute(
-                                    context,
-                                    AppRoutes.studentDashboardDiary,
-                                  ),
-                                  child: const _InfoChip(
-                                    icon: Icons.menu_book,
-                                    label: 'Student Diary',
-                                    iconColor: Color(0xFF26C6DA),
-                                  ),
+                              ),
+                              _studentQuickAction(
+                                context,
+                                icon: Icons.dashboard,
+                                label: l10n.dashboardSummary,
+                                color: Color(0xFF1E4D8F),
+                                title: 'Student Dashboard',
+                                details:
+                                    'Your student dashboard provides quick access to school activities, messages, and student information.',
+                                onTap: () => _navigateStudentRoute(
+                                  context,
+                                  AppRoutes
+                                      .studentDashboardDashboardSummaryInfo,
                                 ),
-                                GestureDetector(
-                                  onTap: () => _navigateStudentRoute(
-                                    context,
-                                    AppRoutes.studentDashboardFacultyFeedback,
-                                  ),
-                                  child: const _InfoChip(
-                                    icon: Icons.feedback,
-                                    label: 'Faculty Feedback',
-                                    iconColor: Color(0xFF1E88E5),
-                                  ),
+                              ),
+                              _studentQuickAction(
+                                context,
+                                icon: Icons.edit,
+                                label: l10n.writeMessage,
+                                color: Color(0xFFBF360C),
+                                title: 'Write Message',
+                                details:
+                                    'Create and send a message to your school or teachers.',
+                                onTap: () => _navigateStudentRoute(
+                                  context,
+                                  AppRoutes.studentDashboardWriteMessage,
                                 ),
-                                GestureDetector(
-                                  onTap: () => _navigateStudentRoute(
-                                    context,
-                                    AppRoutes.studentDashboardMenu,
-                                  ),
-                                  child: const _InfoChip(
-                                    icon: Icons.more_horiz,
-                                    label: 'More Info',
-                                    iconColor: Color(0xFFFF5252),
-                                  ),
+                              ),
+                              _studentQuickAction(
+                                context,
+                                icon: Icons.assignment,
+                                label: 'Request',
+                                color: Color(0xFFF4B400),
+                                title: 'Request Message',
+                                details:
+                                    'View and submit requests to the school.',
+                                onTap: () => _navigateStudentRoute(
+                                  context,
+                                  AppRoutes.studentDashboardRequest,
                                 ),
-                              ];
-                              return items[index];
-                            },
+                              ),
+                              _studentQuickAction(
+                                context,
+                                icon: Icons.fact_check,
+                                label: 'Campaign Survey',
+                                color: Color(0xFF8D6E63),
+                                title: 'Campaigns and Surveys',
+                                details:
+                                    'Read active campaigns and surveys, then respond when required.',
+                                onTap: () => _navigateStudentRoute(
+                                  context,
+                                  AppRoutes.studentDashboardCampaignSurvey,
+                                ),
+                              ),
+                              _studentQuickAction(
+                                context,
+                                icon: Icons.assignment_turned_in,
+                                label: l10n.pta,
+                                color: Color(0xFF5E7D1F),
+                                title: 'PTM Status',
+                                details:
+                                    'Check parent-teacher meeting status and related updates.',
+                                onTap: () => _navigateStudentRoute(
+                                  context,
+                                  AppRoutes.studentDashboardPtm,
+                                ),
+                              ),
+                            ],
+                            onGroupClassBusTap: () => _navigateStudentRoute(
+                              context,
+                              AppRoutes.studentDashboardGroupsClassDiscussion,
+                            ),
+                            showCheckApprove: false,
+                            onUniRouteZ2Tap: () => _navigateStudentRoute(
+                              context,
+                              AppRoutes.studentDashboardTrackUniRoute22,
+                            ),
+                            onSp7Tap: () => _navigateStudentRoute(
+                              context,
+                              AppRoutes.studentDashboardTrackSp7,
+                            ),
+                            onTrackTap: () => _navigateStudentRoute(
+                              context,
+                              AppRoutes.studentDashboardTrack,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 18),
-                        Text(
-                          'Classes/Groups',
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF222222),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        DashboardIconGrid(
-                          compactWeb: desktopDashboard,
-                          maxWebColumns: desktopDashboard ? 7 : null,
-                          children: [
-                            GestureDetector(
-                              onTap: () => _navigateStudentRoute(
-                                context,
-                                AppRoutes.groupClassMenu,
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _DashboardSectionTitle(
+                                title: 'Student Information',
                               ),
-                              child: const _ClassTile(
-                                icon: Icons.group,
-                                label: 'Group/Class',
-                                value: 'Grade 10 C',
-                                color: Color(0xFF3B8E3C),
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => _pushStudentPage(
-                                context,
-                                (_) => const HomeworkTodayInClassPage(
-                                  groupId: 'grade-10-c',
-                                  groupName: '10 C',
-                                  groupYear: '2026-27',
-                                  initialTabIndex: 0,
-                                ),
-                              ),
-                              child: const _ClassTile(
-                                icon: Icons.message,
-                                label: 'HW/CW',
-                                value: 'Messages',
-                                color: Color(0xFFE64A19),
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => _navigateStudentRoute(
-                                context,
-                                AppRoutes.studentMoreOptions,
-                              ),
-                              child: const _ClassTile(
-                                icon: Icons.more_horiz,
-                                label: 'More',
-                                value: 'Options',
-                                color: Color(0xFF607D8B),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          l10n.knowYourSchool,
-                          style: GoogleFonts.poppins(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF222222),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        DashboardIconGrid(
-                          compactWeb: desktopDashboard,
-                          maxWebColumns: desktopDashboard ? 7 : null,
-                          children: [
-                            _SchoolLinkTile(
-                              icon: Icons.language,
-                              label: l10n.website,
-                              color: Color(0xFF2E7D32),
-                              onTap: () => _openWebsite(context),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.school,
-                              label: l10n.schoolHandbook,
-                              color: Color(0xFF1E4D8F),
-                              onTap: () => _navigateStudentRoute(
-                                context,
-                                AppRoutes.studentDashboardHandbook,
-                              ),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.event,
-                              label: l10n.eventsCalendar,
-                              color: Color(0xFFD32F2F),
-                              onTap: () => _navigateStudentRoute(
-                                context,
-                                AppRoutes.studentDashboardCalendar,
-                              ),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.folder_copy_outlined,
-                              label: l10n.schoolResources,
-                              color: Color(0xFFB97A00),
-                              onTap: () => _navigateStudentRoute(
-                                context,
-                                AppRoutes.studentMenuStudentResources,
-                              ),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.newspaper,
-                              label: l10n.newsletter,
-                              color: Color(0xFF5C84C3),
-                              onTap: () => _openNewsletter(context),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.announcement,
-                              label: l10n.announcement,
-                              color: Color(0xFF795548),
-                              onTap: () => _pushStudentPage(
-                                context,
-                                (_) =>
-                                    const AnnouncementsPage(studentView: true),
-                              ),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.people,
-                              label: l10n.demography,
-                              color: Color(0xFF6A1B9A),
-                              onTap: () => _pushStudentPage(
-                                context,
-                                (_) => ClassDemographyPage(
-                                  group: Group(
-                                    id: 'grade-10-c',
-                                    name: 'Grade 10 C',
-                                    year: '2026-27',
+                              const SizedBox(height: 12),
+                              if (_studentLoading)
+                                const SizedBox(
+                                  height: 54,
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
                                   ),
-                                  isStaffView: true,
+                                )
+                              else if (_studentError != null)
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline,
+                                      color: Colors.red,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        _studentError!,
+                                        style: GoogleFonts.poppins(
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      onPressed: _loadStudentInformation,
+                                      icon: const Icon(Icons.refresh),
+                                      tooltip: 'Retry',
+                                    ),
+                                  ],
+                                )
+                              else
+                                Row(
+                                  children: [
+                                    _studentPhoto(),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _studentName,
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w500,
+                                              color: const Color(0xFF222222),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 1),
+                                          Text(
+                                            _studentId,
+                                            style: GoogleFonts.poppins(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w400,
+                                              color: const Color(0xFF5F6368),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              const SizedBox(height: 8),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: DashboardIconGrid.builder(
+                                  itemCount: 6,
+                                  compactWeb: desktopDashboard,
+                                  maxWebColumns: desktopDashboard ? 7 : null,
+                                  itemBuilder: (context, index) {
+                                    final items = [
+                                      GestureDetector(
+                                        onTap: () => _navigateStudentRoute(
+                                          context,
+                                          AppRoutes.studentDashboardInfo,
+                                        ),
+                                        child: const _InfoChip(
+                                          icon: Icons.info,
+                                          label: 'Student Info',
+                                          iconColor: Color(0xFF22C8C8),
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => _navigateStudentRoute(
+                                          context,
+                                          AppRoutes.studentDashboardAttendance,
+                                        ),
+                                        child: const _InfoChip(
+                                          icon: Icons.calendar_today,
+                                          label: 'Attendance',
+                                          iconColor: Color(0xFFF57C00),
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => _navigateStudentRoute(
+                                          context,
+                                          AppRoutes.studentDashboardExamResults,
+                                        ),
+                                        child: const _InfoChip(
+                                          icon: Icons.bar_chart,
+                                          label: 'Exam Results',
+                                          iconColor: Color(0xFF2E7D32),
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => _navigateStudentRoute(
+                                          context,
+                                          AppRoutes.studentDashboardDiary,
+                                        ),
+                                        child: const _InfoChip(
+                                          icon: Icons.menu_book,
+                                          label: 'Student Diary',
+                                          iconColor: Color(0xFF26C6DA),
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => _navigateStudentRoute(
+                                          context,
+                                          AppRoutes
+                                              .studentDashboardFacultyFeedback,
+                                        ),
+                                        child: const _InfoChip(
+                                          icon: Icons.feedback,
+                                          label: 'Faculty Feedback',
+                                          iconColor: Color(0xFF1E88E5),
+                                        ),
+                                      ),
+                                      GestureDetector(
+                                        onTap: () => _navigateStudentRoute(
+                                          context,
+                                          AppRoutes.studentDashboardMenu,
+                                        ),
+                                        child: const _InfoChip(
+                                          icon: Icons.more_horiz,
+                                          label: 'More Info',
+                                          iconColor: Color(0xFFFF5252),
+                                        ),
+                                      ),
+                                    ];
+                                    return items[index];
+                                  },
                                 ),
                               ),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.facebook,
-                              label: l10n.facebook,
-                              color: Color(0xFF3B5998),
-                              onTap: () => _openFacebook(context),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.ondemand_video,
-                              label: l10n.youtube,
-                              color: Color(0xFFD32F2F),
-                              onTap: () => _openYoutube(context),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.chat,
-                              label: l10n.whatsapp,
-                              color: Color(0xFF25D366),
-                              onTap: () => _openWhatsapp(context),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.camera_alt,
-                              label: l10n.instagram,
-                              color: Color(0xFFE1306C),
-                              onTap: () => _openInstagram(context),
-                            ),
-                            _SchoolLinkTile(
-                              icon: Icons.library_books,
-                              label: l10n.library,
-                              color: Color(0xFF795548),
-                              onTap: () => _openLibrary(context),
-                            ),
-                          ],
+                              const SizedBox(height: 18),
+                              const _DashboardSectionTitle(
+                                title: 'Classes/Groups',
+                              ),
+                              const SizedBox(height: 10),
+                              Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: AppColors.border),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: AppColors.primary.withValues(
+                                        alpha: 0.06,
+                                      ),
+                                      blurRadius: 12,
+                                      offset: const Offset(0, 4),
+                                    ),
+                                  ],
+                                ),
+                                padding: const EdgeInsets.all(14),
+                                child: DashboardIconGrid(
+                                  compactWeb: desktopDashboard,
+                                  maxWebColumns: desktopDashboard ? 7 : null,
+                                  children: [
+                                    GestureDetector(
+                                      onTap: () => _navigateStudentRoute(
+                                        context,
+                                        AppRoutes.groupClassMenu,
+                                      ),
+                                      child: const _ClassTile(
+                                        icon: Icons.group,
+                                        label: 'Group/Class',
+                                        value: 'Grade 10 C',
+                                        color: Color(0xFF3B8E3C),
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () => _pushStudentPage(
+                                        context,
+                                        (_) => const HomeworkTodayInClassPage(
+                                          groupId: 'grade-10-c',
+                                          groupName: '10 C',
+                                          groupYear: '2026-27',
+                                          initialTabIndex: 0,
+                                        ),
+                                      ),
+                                      child: const _ClassTile(
+                                        icon: Icons.message,
+                                        label: 'HW/CW',
+                                        value: 'Messages',
+                                        color: Color(0xFFE64A19),
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () {
+                                        if (desktopDashboard) {
+                                          setState(
+                                            () => _showMoreOptions = true,
+                                          );
+                                        } else {
+                                          _navigateStudentRoute(
+                                            context,
+                                            AppRoutes.studentMoreOptions,
+                                          );
+                                        }
+                                      },
+                                      child: const _ClassTile(
+                                        icon: Icons.more_horiz,
+                                        label: 'More',
+                                        value: 'Options',
+                                        color: Color(0xFF607D8B),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              _DashboardSectionTitle(
+                                title: l10n.knowYourSchool,
+                              ),
+                              const SizedBox(height: 10),
+                              DashboardIconGrid(
+                                compactWeb: desktopDashboard,
+                                maxWebColumns: desktopDashboard ? 7 : null,
+                                children: [
+                                  _SchoolLinkTile(
+                                    icon: Icons.language,
+                                    label: l10n.website,
+                                    color: Color(0xFF2E7D32),
+                                    onTap: () => _openWebsite(context),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.school,
+                                    label: l10n.schoolHandbook,
+                                    color: Color(0xFF1E4D8F),
+                                    onTap: () => _navigateStudentRoute(
+                                      context,
+                                      AppRoutes.studentDashboardHandbook,
+                                    ),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.event,
+                                    label: l10n.eventsCalendar,
+                                    color: Color(0xFFD32F2F),
+                                    onTap: () => _navigateStudentRoute(
+                                      context,
+                                      AppRoutes.studentDashboardCalendar,
+                                    ),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.folder_copy_outlined,
+                                    label: l10n.schoolResources,
+                                    color: Color(0xFFB97A00),
+                                    onTap: () => _navigateStudentRoute(
+                                      context,
+                                      AppRoutes.studentMenuStudentResources,
+                                    ),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.newspaper,
+                                    label: l10n.newsletter,
+                                    color: Color(0xFF5C84C3),
+                                    onTap: () => _openNewsletter(context),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.announcement,
+                                    label: l10n.announcement,
+                                    color: Color(0xFF795548),
+                                    onTap: () => _pushStudentPage(
+                                      context,
+                                      (_) => const AnnouncementsPage(
+                                        studentView: true,
+                                      ),
+                                    ),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.people,
+                                    label: l10n.demography,
+                                    color: Color(0xFF6A1B9A),
+                                    onTap: () => _pushStudentPage(
+                                      context,
+                                      (_) => ClassDemographyPage(
+                                        group: Group(
+                                          id: 'grade-10-c',
+                                          name: 'Grade 10 C',
+                                          year: '2026-27',
+                                        ),
+                                        isStaffView: true,
+                                      ),
+                                    ),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.facebook,
+                                    label: l10n.facebook,
+                                    color: Color(0xFF3B5998),
+                                    onTap: () => _openFacebook(context),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.ondemand_video,
+                                    label: l10n.youtube,
+                                    color: Color(0xFFD32F2F),
+                                    onTap: () => _openYoutube(context),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.chat,
+                                    label: l10n.whatsapp,
+                                    color: Color(0xFF25D366),
+                                    onTap: () => _openWhatsapp(context),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.camera_alt,
+                                    label: l10n.instagram,
+                                    color: Color(0xFFE1306C),
+                                    onTap: () => _openInstagram(context),
+                                  ),
+                                  _SchoolLinkTile(
+                                    icon: Icons.library_books,
+                                    label: l10n.library,
+                                    color: Color(0xFF795548),
+                                    onTap: () => _openLibrary(context),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
               rightPanel: Navigator(
                 key: _desktopPanelNavigatorKey,
                 initialRoute: Navigator.defaultRouteName,
@@ -957,76 +975,33 @@ class _StudentDashboardState extends State<StudentDashboard> {
                   if (settings.name == Navigator.defaultRouteName) {
                     return MaterialPageRoute<void>(
                       settings: settings,
-                      builder: (_) => DesktopRoleDashboardFeed(
-                        role: 'student',
-                        messageRoute: () => _navigateStudentRoute(
-                          context,
-                          AppRoutes.studentDashboardMessages,
-                        ),
-                        calendarRoute: () => _navigateStudentRoute(
-                          context,
-                          AppRoutes.studentDashboardCalendar,
-                        ),
-                      ),
+                      builder: (_) =>
+                          const DashboardSummaryView(initialRole: 'student'),
                     );
                   }
                   return AppRouter.onGenerateRoute(settings);
                 },
               ),
             ),
-      bottomNavigationBar: desktopDashboard
-          ? DesktopRoleDashboardNavigationBar(
-              currentIndex: _selectedBottomIndex,
-              onTap: onBottomNavigation,
-              items: [
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.home),
-                  label: l10n.home,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.person),
-                  label: l10n.user,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.info),
-                  label: l10n.help,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.help),
-                  label: l10n.support,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.logout),
-                  label: l10n.logout,
-                ),
-              ],
-            )
-          : ReusableBottomNavigationBar(
-              currentIndex: _selectedBottomIndex,
-              onItemSelected: onBottomNavigation,
-              items: [
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.home),
-                  label: l10n.home,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.person),
-                  label: l10n.user,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.info),
-                  label: l10n.help,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.help),
-                  label: l10n.support,
-                ),
-                BottomNavigationBarItem(
-                  icon: const Icon(Icons.logout),
-                  label: l10n.logout,
-                ),
-              ],
-            ),
+      bottomNavigationBar: AdminBottomNavigationBar(
+        desktopDashboard: desktopDashboard,
+        quickMenuEnabled: true,
+        onBeforeUserMenuToggle: () {
+          showUserActionPopup(context);
+        },
+        currentIndex: _selectedBottomIndex,
+        onItemSelected: (index) {
+          if (index == 4) {
+            if (desktopDashboard) {
+              setState(() => _showMoreOptions = true);
+            } else {
+              Navigator.of(context).pushNamed(AppRoutes.studentMoreOptions);
+            }
+            return;
+          }
+          onBottomNavigation(index);
+        },
+      ),
     );
   }
 
@@ -1135,6 +1110,25 @@ class _StudentQuickAccessDetailsPage extends StatelessWidget {
   }
 }
 
+class _DashboardSectionTitle extends StatelessWidget {
+  const _DashboardSectionTitle({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final webLayout = kIsWeb;
+    return Text(
+      title,
+      style: GoogleFonts.poppins(
+        fontSize: webLayout ? 19 : 16,
+        fontWeight: FontWeight.w600,
+        color: const Color(0xFF222222),
+      ),
+    );
+  }
+}
+
 class _QuickAction extends StatelessWidget {
   const _QuickAction({
     required this.icon,
@@ -1161,11 +1155,9 @@ class _QuickAction extends StatelessWidget {
           child: Icon(icon, size: 16, color: AppColors.white),
         ),
         const SizedBox(height: 4),
-        Text(
-          label,
-          textAlign: TextAlign.center,
+        DashboardShortcutLabel(
+          label: label,
           maxLines: 3,
-          softWrap: true,
           overflow: TextOverflow.visible,
           style: GoogleFonts.poppins(
             fontSize: 10,
@@ -1204,9 +1196,8 @@ class _InfoChip extends StatelessWidget {
           child: Icon(icon, size: 16, color: AppColors.white),
         ),
         const SizedBox(height: 4),
-        Text(
-          label,
-          textAlign: TextAlign.center,
+        DashboardShortcutLabel(
+          label: label,
           maxLines: 3,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.poppins(
@@ -1247,9 +1238,8 @@ class _ClassTile extends StatelessWidget {
           child: Icon(icon, size: 16, color: AppColors.white),
         ),
         const SizedBox(height: 4),
-        Text(
-          label,
-          textAlign: TextAlign.center,
+        DashboardShortcutLabel(
+          label: label,
           style: GoogleFonts.poppins(
             fontSize: 10,
             fontWeight: FontWeight.w400,
@@ -1257,9 +1247,8 @@ class _ClassTile extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 2),
-        Text(
-          value,
-          textAlign: TextAlign.center,
+        DashboardShortcutLabel(
+          label: value,
           style: GoogleFonts.poppins(
             fontSize: 9,
             fontWeight: FontWeight.w400,
@@ -1276,25 +1265,19 @@ class _SchoolLinkTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.color,
-    this.routeName,
     this.onTap,
   });
 
   final IconData icon;
   final String label;
   final Color color;
-  final String? routeName;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap:
-          onTap ??
-          (routeName == null
-              ? null
-              : () => Navigator.of(context).pushNamed(routeName!)),
+      onTap: onTap,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1308,9 +1291,8 @@ class _SchoolLinkTile extends StatelessWidget {
             child: Icon(icon, size: 16, color: AppColors.white),
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            textAlign: TextAlign.center,
+          DashboardShortcutLabel(
+            label: label,
             maxLines: 3,
             overflow: TextOverflow.visible,
             style: GoogleFonts.poppins(

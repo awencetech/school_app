@@ -73,6 +73,7 @@ class DashboardExtraQuickAccess extends StatelessWidget {
                 : DashboardIconGrid.crossAxisSpacing,
             mainAxisSpacing: DashboardIconGrid.mainAxisSpacing,
             childAspectRatio: childAspectRatio,
+            mainAxisExtent: kIsWeb && compactWeb ? 88 : 84,
           ),
           itemCount: leadingItems.length + extraIndexes.length,
           itemBuilder: (context, index) {
@@ -117,11 +118,9 @@ class DashboardExtraQuickAccess extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Expanded(
-                    child: Text(
-                      item.label,
-                      textAlign: TextAlign.center,
+                    child: DashboardShortcutLabel(
+                      label: item.label,
                       maxLines: kIsWeb && compactWeb ? 2 : 3,
-                      softWrap: true,
                       overflow: kIsWeb && compactWeb
                           ? TextOverflow.ellipsis
                           : TextOverflow.visible,

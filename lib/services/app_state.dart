@@ -23,6 +23,7 @@ class AppState extends ChangeNotifier {
   int _bottomNavIndex = 0;
   bool _isLoggedIn = false;
   bool _isInitialized = false;
+  bool _isLogoutNavigationPending = false;
   String? _currentUserId;
   String? _currentUserEmail;
   String? _currentUserRole;
@@ -45,6 +46,7 @@ class AppState extends ChangeNotifier {
   int get bottomNavIndex => _bottomNavIndex;
 
   bool get isLoggedIn => _isLoggedIn;
+  bool get isLogoutNavigationPending => _isLogoutNavigationPending;
 
   String? get currentUserId => _currentUserId;
   String? get currentUserEmail => _currentUserEmail;
@@ -62,6 +64,14 @@ class AppState extends ChangeNotifier {
   bool get isInitialized => _isInitialized;
 
   bool get hasSelectedLanguage => _selectedLanguage != null;
+
+  void beginLogoutNavigation() {
+    _isLogoutNavigationPending = true;
+  }
+
+  void finishLogoutNavigation() {
+    _isLogoutNavigationPending = false;
+  }
 
   static String? normalizeSupportedRole(String? role) {
     final normalized = role?.trim().toLowerCase();

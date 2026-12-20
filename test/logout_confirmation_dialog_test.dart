@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:school_app/routes/app_route_access_guard.dart';
+import 'package:school_app/routes/app_router.dart';
 import 'package:school_app/routes/app_routes.dart';
 import 'package:school_app/services/app_state.dart';
 import 'package:school_app/widgets/logout_confirmation_dialog.dart';
@@ -186,6 +188,7 @@ void main() {
 
     await tester.tap(find.text('Logout'));
     await tester.pumpAndSettle();
+    expect(find.text('Confirm Logout'), findsOneWidget);
     await tester.tap(find.text('Yes, Logout'));
     await tester.pumpAndSettle();
 
@@ -197,4 +200,101 @@ void main() {
     expect(find.text('Current route: ${AppRoutes.main}'), findsOneWidget);
     expect(Navigator.of(tester.element(find.text('Login'))).canPop(), isFalse);
   });
+
+  testWidgets(
+    'confirmed logout with a route guard clears history and denies Admin back navigation',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final appState = AppState();
+      await appState.initialization;
+      await appState.setAuthenticatedUser(
+        userId: 'guarded-fixture-user',
+        email: 'admin@example.test',
+        role: 'admin',
+      );
+      addTearDown(appState.dispose);
+
+      final navigatorKey = GlobalKey<NavigatorState>();
+      final observer = _MainRoutePushObserver();
+
+      Widget buildRoute(RouteSettings settings) {
+        return Scaffold(
+          body: AppRouteAccessGuard(
+            allowedRoles: AppRouter.allowedRolesForRoute(settings.name),
+            child: Builder(
+              builder: (context) {
+                if (settings.name == AppRoutes.adminDashboard &&
+                    appState.isLoggedIn) {
+                  return ElevatedButton(
+                    onPressed: () {
+                      confirmAndLogout(context);
+                      confirmAndLogout(context);
+                    },
+                    child: const Text('Logout'),
+                  );
+                }
+                return Text(settings.name == AppRoutes.main ? 'Main' : 'Admin');
+              },
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: appState,
+          child: MaterialApp(
+            navigatorKey: navigatorKey,
+            navigatorObservers: [observer],
+            initialRoute: AppRoutes.adminDashboard,
+            onGenerateInitialRoutes: (_) => [
+              MaterialPageRoute<void>(
+                settings: const RouteSettings(name: AppRoutes.adminDashboard),
+                builder: (_) => buildRoute(
+                  const RouteSettings(name: AppRoutes.adminDashboard),
+                ),
+              ),
+            ],
+            onGenerateRoute: (settings) => MaterialPageRoute<void>(
+              settings: settings,
+              builder: (_) => buildRoute(settings),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Logout'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm Logout'), findsOneWidget);
+      await tester.tap(find.text('Yes, Logout'));
+      await tester.pumpAndSettle();
+
+      expect(appState.isLoggedIn, isFalse);
+      expect(appState.currentUserId, isNull);
+      expect(appState.isLogoutNavigationPending, isFalse);
+      expect(find.text('Main'), findsOneWidget);
+      expect(observer.mainPushes, 1, reason: observer.pushedRoutes.toString());
+      expect(navigatorKey.currentState!.canPop(), isFalse);
+
+      navigatorKey.currentState!.pushNamed<void>(AppRoutes.adminDashboard);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Admin'), findsNothing);
+      expect(find.text('Main'), findsOneWidget);
+      expect(navigatorKey.currentState!.canPop(), isFalse);
+    },
+  );
+}
+
+class _MainRoutePushObserver extends NavigatorObserver {
+  int mainPushes = 0;
+  final List<String?> pushedRoutes = [];
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    pushedRoutes.add(route.settings.name);
+    if (route.settings.name == AppRoutes.main) mainPushes++;
+    super.didPush(route, previousRoute);
+  }
 }

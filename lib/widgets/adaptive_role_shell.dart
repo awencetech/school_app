@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../generated/l10n/app_localizations.dart';
@@ -539,6 +540,20 @@ class _AdaptiveRoleShellState extends State<AdaptiveRoleShell> {
     }
   }
 
+  void _confirmLogout(BuildContext context) {
+    final userMenuState = context.read<UserMenuState>();
+    confirmAndLogout(
+      context,
+      onBeforeLogout: () {
+        if (!mounted) return;
+        if (_adminFooterIndex != 0) {
+          setState(() => _adminFooterIndex = 0);
+        }
+        userMenuState.close();
+      },
+    );
+  }
+
   @override
   void dispose() {
     appRouteObserver.currentRouteName.removeListener(_handleRouteChanged);
@@ -587,6 +602,7 @@ class _AdaptiveRoleShellState extends State<AdaptiveRoleShell> {
             }
 
             final roleDashboardRoute =
+                (role == 'admin' && routeName == AppRoutes.adminDashboard) ||
                 (role == 'staff' && routeName == AppRoutes.staffDashboard) ||
                 (role == 'student' && routeName == AppRoutes.studentDashboard);
             if (roleDashboardRoute && constraints.maxWidth >= 1100) {
@@ -687,7 +703,7 @@ class _AdaptiveRoleShellState extends State<AdaptiveRoleShell> {
                                   final navigatorContext =
                                       widget.navigatorKey.currentContext;
                                   if (navigatorContext != null) {
-                                    confirmAndLogout(navigatorContext);
+                                    _confirmLogout(navigatorContext);
                                   }
                                 },
                               ),
@@ -738,6 +754,12 @@ class _AdaptiveRoleShellState extends State<AdaptiveRoleShell> {
                     ),
                     _AdminDesktopFooter(
                       currentIndex: _adminFooterIndex,
+                      onBeforeLogout: () {
+                        if (_adminFooterIndex != 0) {
+                          setState(() => _adminFooterIndex = 0);
+                        }
+                        userMenuState.close();
+                      },
                       onItemSelected: (index) {
                         setState(() => _adminFooterIndex = index);
                         if (index == 0) {
@@ -811,7 +833,7 @@ class _AdaptiveRoleShellState extends State<AdaptiveRoleShell> {
                       final navigatorContext =
                           widget.navigatorKey.currentContext;
                       if (navigatorContext != null) {
-                        confirmAndLogout(navigatorContext);
+                        _confirmLogout(navigatorContext);
                       }
                     },
                   ),
@@ -1209,6 +1231,29 @@ class _AdminWorkspacePanel extends StatelessWidget {
     Color(0xFF8B67A8),
   ];
 
+  static const _mobileTileColors = <String, Color>{
+    AppRoutes.adminDashboard: Color(0xFF1E4D8F),
+    AppRoutes.adminStudentOptions: Color(0xFFF59E0B),
+    AppRoutes.adminStaffOptions: Color(0xFFF43F5E),
+    AppRoutes.adminOtherGroups: Color(0xFF7C3AED),
+    AppRoutes.adminEmployeeAttendance: Color(0xFF2563EB),
+    AppRoutes.adminKnowYourSchool: Color(0xFF4CAF50),
+    AppRoutes.adminQuickDashboardSummary: Color(0xFF1E4D8F),
+    AppRoutes.adminMainEdit: Color(0xFFB91C1C),
+    AppRoutes.adminQuickMessages: Color(0xFFFF7043),
+    AppRoutes.adminOtherOptions: Color(0xFFB91C1C),
+    AppRoutes.adminUserProfile: Color(0xFF4F83CC),
+    AppRoutes.supportQuery: Color(0xFF6A78A8),
+    AppRoutes.adminQuickCalendar: Color(0xFFE53935),
+    AppRoutes.adminQuickWriteMessage: Color(0xFFBF360C),
+    AppRoutes.adminQuickCheckApproval: Color(0xFF5E7D1F),
+    AppRoutes.adminQuickPtm: Color(0xFF5E7D1F),
+    AppRoutes.adminQuickGroupsClassBus: Color(0xFFE85D4A),
+    AppRoutes.adminQuickTrackUniRoute: Color(0xFF2376A9),
+    AppRoutes.adminQuickTrackSp: Color(0xFF2376A9),
+    AppRoutes.adminQuickTrack: Color(0xFF2376A9),
+  };
+
   static List<_RoleNavigationItem> _dailyShortcuts(AppLocalizations l10n) => [
     _RoleNavigationItem(
       l10n.messages,
@@ -1387,118 +1432,124 @@ class _AdminWorkspacePanel extends StatelessWidget {
                               ),
                             ),
                           ],
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                            child: Material(
-                              color: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(
-                                  isDashboard ? 8 : 12,
-                                ),
-                                side: const BorderSide(
-                                  color: Color(0xFFE6EBF2),
-                                ),
+                          if (!isDashboard)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                12,
+                                16,
+                                10,
                               ),
-                              child: InkWell(
-                                onTap: profileIndex < 0
-                                    ? null
-                                    : () => onSelected(items[profileIndex]),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 10,
+                              child: Material(
+                                color: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    isDashboard ? 8 : 12,
                                   ),
-                                  child: Row(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 20,
-                                        backgroundColor: AppColors.primary,
-                                        backgroundImage:
-                                            appState.profileImageBytes != null
-                                            ? MemoryImage(
-                                                appState.profileImageBytes!,
-                                              )
-                                            : (appState
-                                                      .currentUserProfileImageUrl
-                                                      ?.trim()
-                                                      .isNotEmpty ??
-                                                  false)
-                                            ? NetworkImage(
-                                                appState
-                                                    .currentUserProfileImageUrl!,
-                                              )
-                                            : null,
-                                        onBackgroundImageError:
-                                            appState.profileImageBytes !=
-                                                    null ||
-                                                (appState
+                                  side: const BorderSide(
+                                    color: Color(0xFFE6EBF2),
+                                  ),
+                                ),
+                                child: InkWell(
+                                  onTap: profileIndex < 0
+                                      ? null
+                                      : () => onSelected(items[profileIndex]),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        CircleAvatar(
+                                          radius: 20,
+                                          backgroundColor: AppColors.primary,
+                                          backgroundImage:
+                                              appState.profileImageBytes != null
+                                              ? MemoryImage(
+                                                  appState.profileImageBytes!,
+                                                )
+                                              : (appState
                                                         .currentUserProfileImageUrl
                                                         ?.trim()
                                                         .isNotEmpty ??
                                                     false)
-                                            ? (_, __) {}
-                                            : null,
-                                        child:
-                                            appState.profileImageBytes !=
-                                                    null ||
-                                                (appState
-                                                        .currentUserProfileImageUrl
-                                                        ?.trim()
-                                                        .isNotEmpty ??
-                                                    false)
-                                            ? null
-                                            : Text(
-                                                accountName.isEmpty
-                                                    ? 'A'
-                                                    : accountName[0]
-                                                          .toUpperCase(),
-                                                style: const TextStyle(
-                                                  color: Colors.white,
+                                              ? NetworkImage(
+                                                  appState
+                                                      .currentUserProfileImageUrl!,
+                                                )
+                                              : null,
+                                          onBackgroundImageError:
+                                              appState.profileImageBytes !=
+                                                      null ||
+                                                  (appState
+                                                          .currentUserProfileImageUrl
+                                                          ?.trim()
+                                                          .isNotEmpty ??
+                                                      false)
+                                              ? (_, _) {}
+                                              : null,
+                                          child:
+                                              appState.profileImageBytes !=
+                                                      null ||
+                                                  (appState
+                                                          .currentUserProfileImageUrl
+                                                          ?.trim()
+                                                          .isNotEmpty ??
+                                                      false)
+                                              ? null
+                                              : Text(
+                                                  accountName.isEmpty
+                                                      ? 'A'
+                                                      : accountName[0]
+                                                            .toUpperCase(),
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                        ),
+                                        const SizedBox(width: 11),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              const Text(
+                                                'Administrator',
+                                                style: TextStyle(
+                                                  color: Color(0xFF273247),
+                                                  fontSize: 12,
                                                   fontWeight: FontWeight.w700,
                                                 ),
                                               ),
-                                      ),
-                                      const SizedBox(width: 11),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            const Text(
-                                              'Administrator',
-                                              style: TextStyle(
-                                                color: Color(0xFF273247),
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w700,
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                accountName.isEmpty
+                                                    ? 'School administrator'
+                                                    : accountName,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Color(0xFF6B7280),
+                                                  fontSize: 11,
+                                                ),
                                               ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              accountName.isEmpty
-                                                  ? 'School administrator'
-                                                  : accountName,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                color: Color(0xFF6B7280),
-                                                fontSize: 11,
-                                              ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                      const Icon(
-                                        Icons.chevron_right,
-                                        color: Color(0xFF8A94A6),
-                                        size: 20,
-                                      ),
-                                    ],
+                                        const Icon(
+                                          Icons.chevron_right,
+                                          color: Color(0xFF8A94A6),
+                                          size: 20,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
                           _buildNavigationSection(
                             context,
                             title: 'Quick Options',
@@ -1525,9 +1576,7 @@ class _AdminWorkspacePanel extends StatelessWidget {
                               if (isDashboard)
                                 const _RoleNavigationItem(
                                   'Classes & groups',
-                                  kIsWeb
-                                      ? Icons.class_
-                                      : Icons.class_outlined,
+                                  kIsWeb ? Icons.class_ : Icons.class_outlined,
                                   AppRoutes.adminOtherGroups,
                                 ),
                             ],
@@ -1646,7 +1695,9 @@ class _AdminWorkspacePanel extends StatelessWidget {
               final colorIndex = matchingNavigationIndex >= 0
                   ? matchingNavigationIndex
                   : itemIndex % _iconColors.length;
-              final color = _iconColors[colorIndex % _iconColors.length];
+              final color =
+                  _mobileTileColors[item.route] ??
+                  _iconColors[colorIndex % _iconColors.length];
               return Semantics(
                 button: true,
                 selected: selected,
@@ -1686,13 +1737,10 @@ class _AdminWorkspacePanel extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: const Color(0xFF3D4657),
+                            style: GoogleFonts.poppins(
+                              color: const Color(0xFF222222),
                               fontSize: 10,
-                              height: 1.05,
-                              fontWeight: selected
-                                  ? FontWeight.w600
-                                  : FontWeight.w400,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
                         ],
@@ -1939,10 +1987,12 @@ class _AdminDesktopHeader extends StatelessWidget {
 class _AdminDesktopFooter extends StatelessWidget {
   const _AdminDesktopFooter({
     required this.currentIndex,
+    required this.onBeforeLogout,
     required this.onItemSelected,
   });
 
   final int currentIndex;
+  final VoidCallback onBeforeLogout;
   final ValueChanged<int> onItemSelected;
 
   @override
@@ -1958,6 +2008,7 @@ class _AdminDesktopFooter extends StatelessWidget {
               builder: (context) => AdminBottomNavigationBar(
                 desktopDashboard: true,
                 currentIndex: currentIndex,
+                onBeforeLogout: onBeforeLogout,
                 onItemSelected: onItemSelected,
               ),
             ),

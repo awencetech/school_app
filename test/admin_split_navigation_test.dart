@@ -11,6 +11,7 @@ import 'package:school_app/routes/app_route_access_guard.dart';
 import 'package:school_app/routes/app_router.dart';
 import 'package:school_app/routes/app_routes.dart';
 import 'package:school_app/screens/admin/admin_dashboard.dart';
+import 'package:school_app/screens/admin/admin_other_options.dart';
 import 'package:school_app/screens/admin/staff_management_page.dart';
 import 'package:school_app/screens/admin/student_management_page.dart';
 import 'package:school_app/screens/home/main_shell.dart';
@@ -20,6 +21,7 @@ import 'package:school_app/services/main_page_info_repository.dart';
 import 'package:school_app/services/school_config_service.dart';
 import 'package:school_app/services/user_menu_state.dart';
 import 'package:school_app/widgets/adaptive_role_shell.dart';
+import 'package:school_app/widgets/admin_bottom_nav.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -71,6 +73,95 @@ void main() {
       }
     }
   });
+
+  testWidgets(
+    'admin dashboard shortcuts render actual pages beside the left panel',
+    skip: !kIsWeb,
+    (tester) async {
+      AppRouter.markSplashShown();
+      SharedPreferences.setMockInitialValues({});
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1280, 800);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final appState = AppState();
+      await appState.initialization;
+      await appState.setAuthenticatedUser(
+        userId: 'admin-shortcut-test',
+        email: 'admin@example.test',
+        role: 'admin',
+      );
+      addTearDown(appState.dispose);
+
+      final schoolConfig = SchoolConfigService(
+        repository: MainPageInfoRepository(
+          baseUrl: 'https://example.test',
+          client: MockClient((_) async => http.Response('{}', 404)),
+        ),
+      );
+      addTearDown(schoolConfig.dispose);
+
+      final navigatorKey = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AppState>.value(value: appState),
+            ChangeNotifierProvider<SchoolConfigService>.value(
+              value: schoolConfig,
+            ),
+            ChangeNotifierProvider<UserMenuState>(
+              create: (_) => UserMenuState(),
+            ),
+          ],
+          child: MaterialApp(
+            navigatorKey: navigatorKey,
+            initialRoute: AppRoutes.adminDashboard,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            navigatorObservers: [appRouteObserver],
+            builder: (context, navigator) => AdaptiveRoleShell(
+              navigatorKey: navigatorKey,
+              child: navigator!,
+            ),
+            onGenerateRoute: AppRouter.onGenerateRoute,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final sidebar = find.byKey(const ValueKey('admin-dashboard-sidebar'));
+      expect(sidebar, findsOneWidget);
+      final otherOptionsShortcut = find.descendant(
+        of: sidebar,
+        matching: find.text('Other\nMenu'),
+      );
+      await tester.ensureVisible(otherOptionsShortcut);
+      await tester.tap(otherOptionsShortcut);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AdminOtherOptions), findsOneWidget);
+      expect(sidebar, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('admin-dashboard-content')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('admin-desktop-shell')), findsNothing);
+      expect(find.byKey(const ValueKey('admin-desktop-footer')), findsNothing);
+      expect(find.byType(AdminBottomNavigationBar), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('admin-dashboard-footer')),
+          matching: find.text('Home'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AdminOtherOptions), findsNothing);
+      expect(find.text('New Messages'), findsOneWidget);
+      expect(sidebar, findsOneWidget);
+    },
+  );
 
   testWidgets(
     'Admin sidebar keeps its panel, routes pages, and tracks active sections',

@@ -15,11 +15,17 @@ class AdminBottomNavigationBar extends StatelessWidget {
     required this.currentIndex,
     required this.onItemSelected,
     this.desktopDashboard = false,
+    this.quickMenuEnabled = false,
+    this.onBeforeLogout,
+    this.onBeforeUserMenuToggle,
   });
 
   final int currentIndex;
   final ValueChanged<int> onItemSelected;
   final bool desktopDashboard;
+  final bool quickMenuEnabled;
+  final VoidCallback? onBeforeLogout;
+  final VoidCallback? onBeforeUserMenuToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +39,7 @@ class AdminBottomNavigationBar extends StatelessWidget {
       child: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         backgroundColor: desktopDashboard
-            ? const Color(0xFF303956)
+            ? const Color(0xFF303C5C)
             : const Color(0xFF333856),
         selectedItemColor: Colors.white,
         unselectedItemColor: Colors.white.withValues(alpha: 0.8),
@@ -53,14 +59,14 @@ class AdminBottomNavigationBar extends StatelessWidget {
         onTap: (index) async {
           // User button: toggle menu instead of navigating
           if (index == 1) {
+            onBeforeUserMenuToggle?.call();
             context.read<UserMenuState>().toggle();
             return;
           }
 
-          // Logout button
-          if (index == 4) {
+          if (index == 4 && !quickMenuEnabled) {
             context.read<UserMenuState>().close();
-            await confirmAndLogout(context);
+            await confirmAndLogout(context, onBeforeLogout: onBeforeLogout);
             return;
           }
 
@@ -86,8 +92,8 @@ class AdminBottomNavigationBar extends StatelessWidget {
             label: l10n.support,
           ),
           BottomNavigationBarItem(
-            icon: const Icon(Icons.logout),
-            label: l10n.logout,
+            icon: Icon(quickMenuEnabled ? Icons.more_vert : Icons.logout),
+            label: quickMenuEnabled ? l10n.quickMenu : l10n.logout,
           ),
         ],
       ),

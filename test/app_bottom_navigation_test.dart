@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -153,7 +154,7 @@ void main() {
   });
 
   testWidgets(
-    'MainShell shows all public tabs and the LoginScreen at full width',
+    'MainShell keeps Login in the desktop left panel with an empty right side',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1280, 800);
@@ -198,8 +199,12 @@ void main() {
       );
       await tester.pump();
 
+      final expectedPanelWidth = kIsWeb ? 1280 * 0.32 : 1280.0;
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(tester.getSize(find.byType(IndexedStack)).width, closeTo(1280, 1));
+      expect(
+        tester.getSize(find.byType(IndexedStack)).width,
+        closeTo(expectedPanelWidth, 1),
+      );
       expect(
         find.descendant(
           of: find.byType(BottomNavigationBar),
@@ -226,9 +231,16 @@ void main() {
         expect(find.byType(screenType), findsOneWidget, reason: label);
         expect(
           tester.getSize(find.byType(IndexedStack)).width,
-          closeTo(1280, 1),
+          closeTo(expectedPanelWidth, 1),
           reason: label,
         );
+        if (label == 'Login' && kIsWeb) {
+          expect(
+            find.byKey(const ValueKey('desktop-login-empty-panel')),
+            findsOneWidget,
+          );
+          expect(find.text('Coming Soon'), findsNothing);
+        }
       }
 
       tester.view.physicalSize = const Size(390, 844);

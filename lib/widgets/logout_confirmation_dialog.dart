@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -5,6 +7,8 @@ import 'package:provider/provider.dart';
 
 import '../routes/app_routes.dart';
 import '../services/app_state.dart';
+
+bool _logoutInProgress = false;
 
 class LogoutConfirmationDialog extends StatefulWidget {
   const LogoutConfirmationDialog({
@@ -183,24 +187,50 @@ class _LogoutConfirmationDialogState extends State<LogoutConfirmationDialog> {
 Future<void> confirmAndLogout(
   BuildContext context, {
   String? cancelLabel,
+  VoidCallback? onBeforeLogout,
 }) async {
-  // Capture the provider-backed state before opening the dialog. The dialog is
-  // presented on a new route, so the original app state is the authoritative
-  // session owner for both the logout and the post-logout navigation state.
+  if (_logoutInProgress) return;
+
   final appState = context.read<AppState>();
+  if (!appState.isLoggedIn) return;
+
   final navigator = Navigator.of(context, rootNavigator: true);
-  final confirmed = await LogoutConfirmationDialog.show(
-    context,
-    onConfirm: () async {},
-    cancelLabel: cancelLabel ?? 'No, Stay Logged In',
-  );
-  if (!confirmed) return;
-  await appState.logout();
-  if (Firebase.apps.isNotEmpty) {
-    await FirebaseAuth.instance.signOut();
+  _logoutInProgress = true;
+  var ownsLogoutNavigation = false;
+  try {
+    final confirmed = await LogoutConfirmationDialog.show(
+      context,
+      onConfirm: () async {},
+      cancelLabel: cancelLabel ?? 'No, Stay Logged In',
+    );
+    if (!confirmed) return;
+
+    onBeforeLogout?.call();
+    appState.beginLogoutNavigation();
+    ownsLogoutNavigation = true;
+    if (Firebase.apps.isNotEmpty) {
+      await FirebaseAuth.instance.signOut();
+    }
+
+    if (!navigator.mounted) return;
+    final clearSession = appState.logout();
+    unawaited(
+      navigator.pushNamedAndRemoveUntil<void>(AppRoutes.main, (route) => false),
+    );
+    await clearSession;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      appState.finishLogoutNavigation();
+    });
+    ownsLogoutNavigation = false;
+  } catch (error, stackTrace) {
+    debugPrint('ERROR: Failed to log out: $error\n$stackTrace');
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(content: Text('Unable to log out. Please try again.')),
+      );
+    }
+  } finally {
+    if (ownsLogoutNavigation) appState.finishLogoutNavigation();
+    _logoutInProgress = false;
   }
-  if (!navigator.mounted) return;
-  await WidgetsBinding.instance.endOfFrame;
-  if (!navigator.mounted) return;
-  navigator.pushNamedAndRemoveUntil<void>(AppRoutes.main, (route) => false);
 }

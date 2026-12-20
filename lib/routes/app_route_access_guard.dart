@@ -33,6 +33,9 @@ class _AppRouteAccessGuardState extends State<AppRouteAccessGuard> {
 
     final role = AppState.normalizeSupportedRole(appState.currentUserRole);
     if (!appState.isLoggedIn || role == null) {
+      if (appState.isLogoutNavigationPending) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
       _scheduleLoginRedirect(appState);
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

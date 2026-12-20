@@ -15,6 +15,7 @@ class ApiHttpClient {
     http.Client? client,
     Map<String, String>? headers,
     Duration timeout = requestTimeout,
+    int maxRetries = _maxRetries,
   }) async {
     final requestClient = client ?? shared;
 
@@ -22,7 +23,7 @@ class ApiHttpClient {
       final response = await requestClient
           .get(uri, headers: headers)
           .timeout(timeout);
-      if (!_isRetryableStatus(response.statusCode) || attempt >= _maxRetries) {
+      if (!_isRetryableStatus(response.statusCode) || attempt >= maxRetries) {
         return response;
       }
 

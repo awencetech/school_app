@@ -82,6 +82,51 @@ class DashboardIconGrid extends StatelessWidget {
   }
 }
 
+class DashboardShortcutHoverTile extends StatefulWidget {
+  const DashboardShortcutHoverTile({
+    super.key,
+    required this.color,
+    required this.child,
+  });
+
+  final Color color;
+  final Widget child;
+
+  @override
+  State<DashboardShortcutHoverTile> createState() =>
+      _DashboardShortcutHoverTileState();
+}
+
+class _DashboardShortcutHoverTileState
+    extends State<DashboardShortcutHoverTile> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          widget.child,
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 170),
+            curve: Curves.easeOutCubic,
+            width: _hovered ? 24 : 0,
+            height: 2,
+            decoration: BoxDecoration(
+              color: widget.color,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class DashboardShortcutLabel extends StatefulWidget {
   const DashboardShortcutLabel({
     super.key,

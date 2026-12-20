@@ -19,6 +19,7 @@ class DashboardExtraQuickAccess extends StatelessWidget {
     this.showCheckApprove = true,
     this.appBarTitle = 'Quick Access',
     this.compactWeb = false,
+    this.hoverEffects = false,
   });
 
   final int crossAxisCount;
@@ -31,6 +32,7 @@ class DashboardExtraQuickAccess extends StatelessWidget {
   final bool showCheckApprove;
   final String appBarTitle;
   final bool compactWeb;
+  final bool hoverEffects;
 
   static const _items = [
     _ExtraAction('Groups/class Bus', Icons.directions_bus, Color(0xffe85d4a)),
@@ -85,7 +87,7 @@ class DashboardExtraQuickAccess extends StatelessWidget {
             final itemIndex = extraIndexes[extraIndex];
             final item = _localizedItem(l10n, _items[itemIndex]);
             const itemIconSize = 32.0;
-            return InkWell(
+            final tile = InkWell(
               onTap: itemIndex == 0 && onGroupClassBusTap != null
                   ? onGroupClassBusTap
                   : itemIndex == 1 && onCheckApproveTap != null
@@ -134,6 +136,9 @@ class DashboardExtraQuickAccess extends StatelessWidget {
                 ],
               ),
             );
+            return hoverEffects
+                ? DashboardShortcutHoverTile(color: item.color, child: tile)
+                : tile;
           },
         );
       },

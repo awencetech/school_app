@@ -1,17 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:provider/provider.dart';
 
 import '../models/admin_message.dart';
 import '../models/group_event.dart';
-import '../models/news_item.dart';
 import '../models/school_news.dart';
 import '../routes/app_routes.dart';
 import '../services/admin_message_service.dart';
 import '../services/group_event_service.dart';
-import '../services/school_config_service.dart';
 import '../services/school_news_service.dart';
-import 'cards/important_news_marquee.dart';
 
 class DashboardSummaryView extends StatefulWidget {
   const DashboardSummaryView({
@@ -105,11 +101,6 @@ class _DashboardSummaryViewState extends State<DashboardSummaryView> {
 
   @override
   Widget build(BuildContext context) {
-    final runningItems = context.watch<SchoolConfigService>().runningItems;
-    final tickerItems = runningItems
-        .map((item) => NewsItem(title: item, description: ''))
-        .toList(growable: false);
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final twoColumns = constraints.maxWidth >= 760;
@@ -156,12 +147,6 @@ class _DashboardSummaryViewState extends State<DashboardSummaryView> {
                 ),
                 const SizedBox(height: 8),
               ],
-              ImportantNewsMarquee(
-                items: tickerItems,
-                height: 36,
-                horizontalPadding: 0,
-              ),
-              const SizedBox(height: 12),
               if (twoColumns)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -151,6 +151,7 @@ class MainPageInfoRepository {
       _uri(path),
       client: _client,
       timeout: ApiHttpClient.configurationRequestTimeout,
+      maxRetries: 0,
     );
     if (response.statusCode != 200) {
       if (kDebugMode) {
@@ -210,6 +211,7 @@ class MainPageInfoRepository {
       client: _client,
       headers: requestHeaders,
       timeout: ApiHttpClient.configurationRequestTimeout,
+      maxRetries: 0,
     );
     if (!requireAuthentication &&
         response.statusCode == 401 &&
@@ -219,6 +221,7 @@ class MainPageInfoRepository {
         client: _client,
         headers: const <String, String>{},
         timeout: ApiHttpClient.configurationRequestTimeout,
+        maxRetries: 0,
       );
     }
     if (response.statusCode != 200) {

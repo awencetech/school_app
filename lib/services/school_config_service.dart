@@ -61,6 +61,7 @@ class SchoolConfigService extends ChangeNotifier {
   }
 
   final MainPageInfoRepository _repository;
+  bool _disposed = false;
 
   MainPageInfoRepository get repository => _repository;
 
@@ -234,7 +235,14 @@ class SchoolConfigService extends ChangeNotifier {
     await _load();
   }
 
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   Future<void> _load() async {
+    if (_disposed) return;
     _achievementsLoadFailed = false;
     _gradePageUnavailable = false;
     final cached = await PreferencesService.getStrings([
@@ -430,10 +438,12 @@ class SchoolConfigService extends ChangeNotifier {
     }
     posterBase64 = poster != null && poster.isNotEmpty ? poster : null;
 
+    if (_disposed) return;
     notifyListeners();
 
     try {
       final saved = await _repository.getMainPageInfo();
+      if (_disposed) return;
 
       // SERVER IS AUTHORITATIVE: apply server values and persist to SharedPreferences
       schoolName = saved.schoolSettings.schoolName;

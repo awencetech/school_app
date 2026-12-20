@@ -287,6 +287,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                         .toList(),
                                     height: webLayout ? 38 : 30,
                                     horizontalPadding: 0,
+                                    seamlessLoop: true,
                                   ),
                                 ),
                                 SizedBox(height: webLayout ? 22 : 16),
@@ -1474,13 +1475,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ],
               ),
             ),
-            ImportantNewsMarquee(
-              key: const ValueKey('admin-dashboard-running-content'),
-              items: config.runningItems
-                  .map((item) => NewsItem(title: item, description: ''))
-                  .toList(),
-              height: 36,
-              horizontalPadding: 0,
+            Padding(
+              padding: EdgeInsets.zero,
+              child: ImportantNewsMarquee(
+                items: config.runningItems
+                    .map((item) => NewsItem(title: item, description: ''))
+                    .toList(),
+                height: 36,
+                horizontalPadding: 0,
+                seamlessLoop: true,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),

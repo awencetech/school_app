@@ -63,7 +63,7 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
     if (widget.items.isEmpty) return;
     if (_timer != null) return;
     if (!_controller.hasClients) {
-      Future<void>.delayed(const Duration(milliseconds: 50), _start);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _start());
       return;
     }
     _lastTick = DateTime.now();
@@ -150,56 +150,58 @@ class _ImportantNewsMarqueeState extends State<ImportantNewsMarquee> {
         ? ((viewportWidth / loopExtent).ceil() + 2).clamp(20, 1000000).toInt()
         : 20;
 
-    return SizedBox(
-      height: widget.height,
-      child: ClipRRect(
-        borderRadius: BorderRadius.zero,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: const Color(0xFFF4F4F4),
-            borderRadius: BorderRadius.zero,
-            border: const Border.symmetric(
-              horizontal: BorderSide(color: Color(0xFFDCDCDC), width: 0.5),
-            ),
-          ),
-          child: ScrollConfiguration(
-            behavior: ScrollConfiguration.of(
-              context,
-            ).copyWith(scrollbars: false),
-            child: ListView.separated(
-              controller: _controller,
-              scrollDirection: Axis.horizontal,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: EdgeInsets.symmetric(
-                horizontal: widget.horizontalPadding,
-                vertical: 4,
+    return RepaintBoundary(
+      child: SizedBox(
+        height: widget.height,
+        child: ClipRRect(
+          borderRadius: BorderRadius.zero,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFFF4F4F4),
+              borderRadius: BorderRadius.zero,
+              border: const Border.symmetric(
+                horizontal: BorderSide(color: Color(0xFFDCDCDC), width: 0.5),
               ),
-              itemBuilder: (context, index) {
-                final item = widget.items[index % widget.items.length];
-                return Center(
-                  child: Text(
-                    item.title,
-                    style: AppTextStyles.subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                );
-              },
-              separatorBuilder: (context, index) {
-                return Container(
-                  width: 14,
-                  alignment: Alignment.center,
-                  child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: const BoxDecoration(
-                      color: AppColors.divider,
-                      shape: BoxShape.circle,
+            ),
+            child: ScrollConfiguration(
+              behavior: ScrollConfiguration.of(
+                context,
+              ).copyWith(scrollbars: false),
+              child: ListView.separated(
+                controller: _controller,
+                scrollDirection: Axis.horizontal,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.horizontalPadding,
+                  vertical: 4,
+                ),
+                itemBuilder: (context, index) {
+                  final item = widget.items[index % widget.items.length];
+                  return Center(
+                    child: Text(
+                      item.title,
+                      style: AppTextStyles.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                );
-              },
-              itemCount: widget.items.length * repeatCount,
+                  );
+                },
+                separatorBuilder: (context, index) {
+                  return Container(
+                    width: 14,
+                    alignment: Alignment.center,
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AppColors.divider,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  );
+                },
+                itemCount: widget.items.length * repeatCount,
+              ),
             ),
           ),
         ),

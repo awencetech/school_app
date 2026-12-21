@@ -11,6 +11,8 @@ class CustomTextField extends StatefulWidget {
     this.hintText,
     this.controller,
     this.obscureText = false,
+    this.isPasswordVisible,
+    this.onVisibilityChanged,
     this.keyboardType,
     this.textInputAction,
   });
@@ -19,6 +21,8 @@ class CustomTextField extends StatefulWidget {
   final String? hintText;
   final TextEditingController? controller;
   final bool obscureText;
+  final bool? isPasswordVisible;
+  final ValueChanged<bool>? onVisibilityChanged;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
 
@@ -32,12 +36,25 @@ class _CustomTextFieldState extends State<CustomTextField> {
   @override
   void initState() {
     super.initState();
-    _isPasswordVisible = !widget.obscureText;
+    _isPasswordVisible = widget.isPasswordVisible ?? !widget.obscureText;
   }
+
+  @override
+  void didUpdateWidget(covariant CustomTextField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isPasswordVisible != oldWidget.isPasswordVisible &&
+        widget.isPasswordVisible != null) {
+      _isPasswordVisible = widget.isPasswordVisible!;
+    }
+  }
+
+  bool get _effectivePasswordVisible =>
+      widget.isPasswordVisible ?? _isPasswordVisible;
 
   @override
   Widget build(BuildContext context) {
     final showVisibilityToggle = widget.obscureText;
+    final passwordVisible = _effectivePasswordVisible;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -46,7 +63,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
         const SizedBox(height: 8),
         TextField(
           controller: widget.controller,
-          obscureText: showVisibilityToggle && !_isPasswordVisible,
+          obscureText: showVisibilityToggle && !passwordVisible,
           keyboardType: widget.keyboardType,
           textInputAction: widget.textInputAction,
           style: AppTextStyles.body.copyWith(color: AppColors.primaryText),
@@ -55,8 +72,10 @@ class _CustomTextFieldState extends State<CustomTextField> {
             hintStyle: AppTextStyles.body.copyWith(color: AppColors.hintText),
             filled: true,
             fillColor: AppColors.white,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(4),
               borderSide: const BorderSide(color: AppColors.border),
@@ -68,14 +87,14 @@ class _CustomTextFieldState extends State<CustomTextField> {
             suffixIcon: showVisibilityToggle
                 ? IconButton(
                     onPressed: () {
+                      final visible = !_isPasswordVisible;
                       setState(() {
-                        _isPasswordVisible = !_isPasswordVisible;
+                        _isPasswordVisible = visible;
                       });
+                      widget.onVisibilityChanged?.call(visible);
                     },
                     icon: Icon(
-                      _isPasswordVisible
-                          ? Icons.visibility_off
-                          : Icons.visibility,
+                      passwordVisible ? Icons.visibility_off : Icons.visibility,
                       color: AppColors.hintText,
                     ),
                   )
@@ -86,4 +105,3 @@ class _CustomTextFieldState extends State<CustomTextField> {
     );
   }
 }
-

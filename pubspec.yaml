@@ -87,6 +87,11 @@ flutter:
     - assets/icons/
     - assets/data/
 
+  fonts:
+    - family: Noto Sans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+
 # Configuration for flutter_launcher_icons
 flutter_launcher_icons:
   android: true

@@ -36,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _isGoogleLoading = false;
+  bool _isPasswordVisible = false;
 
   @override
   void initState() {
@@ -392,6 +393,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           controller: _passwordController,
                           label: l10n?.password ?? 'Password',
                           obscureText: true,
+                          isPasswordVisible: _isPasswordVisible,
+                          onVisibilityChanged: (visible) {
+                            setState(() => _isPasswordVisible = visible);
+                          },
                           textInputAction: TextInputAction.done,
                         ),
                         const SizedBox(height: 10),

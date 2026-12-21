@@ -22,6 +22,7 @@ class AppTheme {
     final baseTextTheme = GoogleFonts.poppinsTextTheme().apply(
       bodyColor: AppColors.primaryText,
       displayColor: AppColors.primaryText,
+      fontFamilyFallback: const <String>['Noto Sans'],
     );
 
     return ThemeData(

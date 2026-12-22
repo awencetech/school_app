@@ -79,6 +79,7 @@ class _WhatsappEditPageState extends State<WhatsappEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canEdit = canEditKnowYourSchool(context);
     return KnowYourSchoolEditorShell(
       title: 'WhatsApp',
       icon: Icons.chat,
@@ -113,6 +114,7 @@ class _WhatsappEditPageState extends State<WhatsappEditPage> {
                     const SizedBox(height: 18),
                     TextField(
                       controller: _phoneController,
+                      readOnly: !canEdit,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
                         labelText: 'WhatsApp Number *',
@@ -123,6 +125,7 @@ class _WhatsappEditPageState extends State<WhatsappEditPage> {
                     const SizedBox(height: 14),
                     TextField(
                       controller: _messageController,
+                      readOnly: !canEdit,
                       minLines: 4,
                       maxLines: 7,
                       decoration: const InputDecoration(
@@ -141,22 +144,23 @@ class _WhatsappEditPageState extends State<WhatsappEditPage> {
                         ),
                       ),
                     const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _saving ? null : _save,
-                        child: _saving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Text('Save WhatsApp'),
+                    if (canEdit)
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: _saving ? null : _save,
+                          child: _saving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Save WhatsApp'),
+                        ),
                       ),
-                    ),
                   ],
                 ],
               ),

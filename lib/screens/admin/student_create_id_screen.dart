@@ -7,6 +7,7 @@ import 'create_user_screen.dart';
 import '../../services/user_service.dart';
 import '../../models/user.dart';
 import 'update_user_screen.dart';
+import 'user_id_list_content.dart';
 
 class StudentCreateIdScreen extends StatefulWidget {
   const StudentCreateIdScreen({super.key});
@@ -42,15 +43,17 @@ class _StudentCreateIdScreenState extends State<StudentCreateIdScreen> {
   }
 
   void _addStudent() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => const CreateUserScreen(role: 'student'),
-      ),
-    ).then((created) {
-      if (created == true) {
-        _loadStudents();
-      }
-    });
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => const CreateUserScreen(role: 'student'),
+          ),
+        )
+        .then((created) {
+          if (created == true) {
+            _loadStudents();
+          }
+        });
   }
 
   @override
@@ -71,76 +74,21 @@ class _StudentCreateIdScreenState extends State<StudentCreateIdScreen> {
         ),
         title: const Text('Student Create ID'),
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _addStudent,
-                  icon: const Icon(Icons.person_add, size: 18),
-                  label: const Text('Add User'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-              ],
+      body: UserIdListContent(
+        users: _students,
+        isLoading: _isLoading,
+        emptyTitle: 'No Students',
+        emptyIcon: Icons.school_outlined,
+        onAddUser: _addStudent,
+        onEditUser: (student) async {
+          if (student.id == null) return;
+          final updated = await Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => UpdateUserScreen(userId: student.id!),
             ),
-          ),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _students.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.school_outlined,
-                                size: 64,
-                                color: Theme.of(context).primaryColor,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'No Students',
-                                style: Theme.of(context).textTheme.titleLarge,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'No users found.',
-                                style: Theme.of(context).textTheme.bodyMedium,
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        itemCount: _students.length,
-                        itemBuilder: (context, index) {
-                          final student = _students[index];
-                          return Card(
-                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            child: ListTile(
-                              onTap: () async {
-                                final updated = await Navigator.of(context).push(MaterialPageRoute(
-                                  builder: (_) => UpdateUserScreen(userId: student.id!),
-                                ));
-                                if (updated == true) _loadStudents();
-                              },
-                              title: Text('${index + 1}. User ID: ${student.userId}'),
-                              subtitle: Text('Email: ${student.email}'),
-                              trailing: const Icon(Icons.chevron_right),
-                            ),
-                          );
-                        },
-                      ),
-          ),
-        ],
+          );
+          if (updated == true) _loadStudents();
+        },
       ),
       bottomNavigationBar: AdminBottomNavigationBar(
         currentIndex: 0,
@@ -165,10 +113,9 @@ class _StudentCreateIdScreenState extends State<StudentCreateIdScreen> {
               Navigator.of(context).pushNamed(AppRoutes.supportQuery);
               break;
             case 4:
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.main,
-                (route) => false,
-              );
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
               break;
           }
         },

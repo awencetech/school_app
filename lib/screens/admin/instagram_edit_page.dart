@@ -75,6 +75,7 @@ class _InstagramEditPageState extends State<InstagramEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canEdit = canEditKnowYourSchool(context);
     return KnowYourSchoolEditorShell(
       title: 'Instagram',
       icon: Icons.camera_alt,
@@ -102,6 +103,7 @@ class _InstagramEditPageState extends State<InstagramEditPage> {
                   const SizedBox(height: 18),
                   TextField(
                     controller: _controller,
+                    readOnly: !canEdit,
                     keyboardType: TextInputType.url,
                     decoration: const InputDecoration(
                       labelText: 'Instagram URL *',
@@ -118,22 +120,23 @@ class _InstagramEditPageState extends State<InstagramEditPage> {
                       ),
                     ),
                   const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text('Save Instagram link'),
+                  if (canEdit)
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Save Instagram link'),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

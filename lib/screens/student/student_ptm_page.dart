@@ -8,6 +8,7 @@ import '../../services/class_service.dart';
 import '../../services/preferences_service.dart';
 import '../../services/student_ptm_service.dart';
 import '../../services/student_service.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/navigation/app_bottom_navigation.dart';
 import '../../widgets/quick_access_app_bar.dart';
 
@@ -198,13 +199,14 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
   Widget build(BuildContext context) {
     final l10n = Localizations.of<AppLocalizations>(context, AppLocalizations);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.background,
       appBar: widget.quickAccessTitle != null
           ? QuickAccessAppBar(title: widget.quickAccessTitle!)
           : AppBar(
-              backgroundColor: const Color(0xff34395f),
+              backgroundColor: AppColors.topBar,
+              foregroundColor: AppColors.white,
               elevation: 0,
-              toolbarHeight: 44,
+              toolbarHeight: 58,
               automaticallyImplyLeading: false,
               leading: IconButton(
                 onPressed: () => navigateBack(context),
@@ -217,87 +219,100 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
               centerTitle: true,
               title: Text(
                 widget.headerTitle,
-                style: const TextStyle(color: Colors.white, fontSize: 14),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
       body: _loading
           ? const Center(child: Text('Loading PTM...'))
           : RefreshIndicator(
               onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text(
-                    widget.staffMode ? 'PTM' : 'PTM List',
-                    style: const TextStyle(
-                      fontSize: 16,
-                      color: Color(0xff1d3557),
-                      fontWeight: FontWeight.w600,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 960),
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 20,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_error != null)
-                    _ErrorBanner(
-                      message: _error!,
-                      onRetry: _load,
-                      retryLabel: widget.staffMode
-                          ? 'Retry'
-                          : l10n?.retryPtmStatus ?? 'Retry PTM status',
-                    ),
-                  if (widget.staffMode) ...[
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: () =>
-                            setState(() => _showCreateForm = !_showCreateForm),
-                        icon: Icon(
-                          _showCreateForm
-                              ? Icons.close
-                              : Icons.add_circle_outline,
-                          size: 18,
+                    children: [
+                      Text(
+                        widget.staffMode ? 'PTM' : 'PTM List',
+                        style: const TextStyle(
+                          fontSize: 19,
+                          color: AppColors.primaryText,
+                          fontWeight: FontWeight.w600,
                         ),
-                        label: Text(
-                          _showCreateForm ? 'Close Form' : 'Create PTM',
+                      ),
+                      const SizedBox(height: 8),
+                      if (_error != null)
+                        _ErrorBanner(
+                          message: _error!,
+                          onRetry: _load,
+                          retryLabel: widget.staffMode
+                              ? 'Retry'
+                              : l10n?.retryPtmStatus ?? 'Retry PTM status',
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xff34395f),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                      if (widget.staffMode) ...[
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: () => setState(
+                              () => _showCreateForm = !_showCreateForm,
+                            ),
+                            icon: Icon(
+                              _showCreateForm
+                                  ? Icons.close
+                                  : Icons.add_circle_outline,
+                              size: 18,
+                            ),
+                            label: Text(
+                              _showCreateForm ? 'Close Form' : 'Create PTM',
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    if (_showCreateForm) ...[
-                      const SizedBox(height: 12),
-                      _buildForm(),
-                    ],
-                    const SizedBox(height: 14),
-                    const Text(
-                      'Published PTMs',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Color(0xff1d3557),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                  if (_ptms.isEmpty && _error == null)
-                    Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(
-                        child: Text(
-                          widget.staffMode
-                              ? 'No PTM meetings are available.'
-                              : l10n?.noPtmMeetingsAvailable ??
-                                    'No PTM meetings are available.',
-                          style: TextStyle(color: Colors.grey),
+                        if (_showCreateForm) ...[
+                          const SizedBox(height: 12),
+                          _buildForm(),
+                        ],
+                        const SizedBox(height: 14),
+                        const Text(
+                          'Published PTMs',
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: AppColors.primaryText,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                    ),
-                  ..._ptms.map((ptm) => _PtmCard(ptm: ptm)),
-                ],
+                      ],
+                      if (_ptms.isEmpty && _error == null)
+                        Padding(
+                          padding: EdgeInsets.all(24),
+                          child: Center(
+                            child: Text(
+                              widget.staffMode
+                                  ? 'No PTM meetings are available.'
+                                  : l10n?.noPtmMeetingsAvailable ??
+                                        'No PTM meetings are available.',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ),
+                        ),
+                      ..._ptms.map((ptm) => _PtmCard(ptm: ptm)),
+                    ],
+                  ),
+                ),
               ),
             ),
       bottomNavigationBar: const AppBottomNavigation(),
@@ -312,9 +327,12 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
         DropdownButtonFormField<_ClassOption>(
           initialValue: _selectedClass,
           isExpanded: true,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Class / Section',
-            border: OutlineInputBorder(),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
           ),
           items: _classOptions
               .map(
@@ -381,7 +399,10 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
       maxLines: maxLines,
       decoration: InputDecoration(
         labelText: label,
-        border: const OutlineInputBorder(),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
       ),
     ),
   );
@@ -412,7 +433,11 @@ class _ErrorBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.symmetric(vertical: 8),
     padding: const EdgeInsets.all(10),
-    color: const Color(0xffffeeee),
+    decoration: BoxDecoration(
+      color: const Color(0xffffeeee),
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Colors.red.shade100),
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -433,21 +458,27 @@ class _PtmCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(top: 8),
+    margin: const EdgeInsets.only(top: 10),
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+      side: const BorderSide(color: AppColors.border),
+    ),
     child: InkWell(
+      borderRadius: BorderRadius.circular(8),
       onTap: () => showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         builder: (_) => _PtmDetails(ptm: ptm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               ptm.title,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
             ),
             const SizedBox(height: 5),
             Text(
@@ -471,7 +502,7 @@ class _PtmCard extends StatelessWidget {
               child: Text(
                 'View Details',
                 style: TextStyle(
-                  color: Color(0xff34395f),
+                  color: AppColors.primary,
                   fontWeight: FontWeight.w600,
                   fontSize: 12,
                 ),
@@ -490,47 +521,62 @@ class _PtmDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    child: SizedBox(
-      width: double.infinity,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: SizedBox(
+          width: double.infinity,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    ptm.title,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        ptm.title,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(ptm.message),
+                const SizedBox(height: 10),
+                Text(
+                  'Class: ${ptm.classSection}\nDate: ${ptm.date}\nTime: ${ptm.time}\nVenue: ${ptm.venue}',
+                ),
+                const SizedBox(height: 8),
+                Text('Status: ${ptm.status}'),
+                if (ptm.instructions.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text('Instructions: ${ptm.instructions}'),
+                ],
+                if (ptm.imageUrl.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: AspectRatio(
+                      aspectRatio: 16 / 9,
+                      child: Image.network(
+                        ptm.imageUrl,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
+                ],
               ],
             ),
-            const SizedBox(height: 10),
-            Text(ptm.message),
-            const SizedBox(height: 10),
-            Text(
-              'Class: ${ptm.classSection}\nDate: ${ptm.date}\nTime: ${ptm.time}\nVenue: ${ptm.venue}',
-            ),
-            const SizedBox(height: 8),
-            Text('Status: ${ptm.status}'),
-            if (ptm.instructions.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Text('Instructions: ${ptm.instructions}'),
-            ],
-            if (ptm.imageUrl.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Image.network(
-                ptm.imageUrl,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     ),

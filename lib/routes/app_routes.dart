@@ -299,6 +299,12 @@ class AppRoutes {
   static const privacyPolicy = '/privacy-policy';
 }
 
+class KnowYourSchoolEditContext {
+  const KnowYourSchoolEditContext({this.payload});
+
+  final Object? payload;
+}
+
 /// Pops the current route, or leaves a directly opened page safely.
 Future<void> navigateBack(BuildContext context, {String? fallbackRoute}) async {
   final navigator = Navigator.of(context);

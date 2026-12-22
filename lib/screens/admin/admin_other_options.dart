@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
 import '../../routes/app_routes.dart';
 // kept minimal: no direct screen imports required for this page
 import '../../widgets/admin_bottom_nav.dart';
@@ -22,12 +21,27 @@ class _AdminOtherOptionsState extends State<AdminOtherOptions> {
       appBar: desktopWeb
           ? null
           : AppBar(
-              backgroundColor: AppColors.topBar,
+              backgroundColor: const Color(0xFFF7FAFC),
+              foregroundColor: const Color(0xFF26344F),
+              elevation: 0,
+              toolbarHeight: 56,
+              centerTitle: true,
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppColors.white),
+                icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.of(context).pop(),
               ),
-              title: const Text('Other Options'),
+              title: const Text(
+                'Other Options',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFE3E8EF),
+                ),
+              ),
             ),
       body: Padding(
         padding: EdgeInsets.all(desktopWeb ? 28 : 16),
@@ -56,9 +70,9 @@ class _AdminOtherOptionsState extends State<AdminOtherOptions> {
             return GridView.builder(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: crossAxisCount,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: desktopWeb ? 1.2 : 0.85,
+                crossAxisSpacing: desktopWeb ? 16 : 12,
+                mainAxisSpacing: desktopWeb ? 16 : 12,
+                childAspectRatio: desktopWeb ? 1.35 : 0.92,
               ),
               itemCount: features.length,
               itemBuilder: (context, index) {
@@ -93,20 +107,44 @@ class _AdminOtherOptionsState extends State<AdminOtherOptions> {
                   },
                   borderRadius: BorderRadius.circular(12),
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisSize: MainAxisSize.max,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Container(
-                        width: 56,
-                        height: 56,
+                        width: 48,
+                        height: 48,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).primaryColor,
+                          color: const [
+                            Color(0xFF4278D2),
+                            Color(0xFF139A72),
+                            Color(0xFFE97822),
+                            Color(0xFF8B51BA),
+                            Color(0xFF4D80D9),
+                            Color(0xFF149E95),
+                            Color(0xFF6B778D),
+                          ][index % 7],
                           borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const [
+                                Color(0xFF4278D2),
+                                Color(0xFF139A72),
+                                Color(0xFFE97822),
+                                Color(0xFF8B51BA),
+                                Color(0xFF4D80D9),
+                                Color(0xFF149E95),
+                                Color(0xFF6B778D),
+                              ][index % 7]
+                                  .withValues(alpha: 0.22),
+                              blurRadius: 7,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
                         ),
                         child: Icon(
                           item['icon'] as IconData,
                           color: Colors.white,
-                          size: 28,
+                          size: 24,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -115,11 +153,13 @@ class _AdminOtherOptionsState extends State<AdminOtherOptions> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w500,
+                          height: 1.2,
+                          fontWeight: FontWeight.w600,
+                            color: Color(0xFF26344F),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                 );
               },
             );

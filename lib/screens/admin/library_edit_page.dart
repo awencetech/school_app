@@ -86,6 +86,7 @@ class _LibraryEditPageState extends State<LibraryEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canEdit = canEditKnowYourSchool(context);
     return KnowYourSchoolEditorShell(
       title: 'Library',
       icon: Icons.local_library_outlined,
@@ -95,14 +96,15 @@ class _LibraryEditPageState extends State<LibraryEditPage> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _openForm(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add Book'),
+                if (canEdit)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _openForm(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add Book'),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 14),
                 if (_error != null)
                   Text(_error!, style: const TextStyle(color: Colors.red))
@@ -123,8 +125,10 @@ class _LibraryEditPageState extends State<LibraryEditPage> {
                             .map(
                               (book) => _BookAdminCard(
                                 book: book,
-                                onEdit: () => _openForm(book: book),
-                                onDelete: () => _delete(book),
+                                onEdit: canEdit
+                                    ? () => _openForm(book: book)
+                                    : null,
+                                onDelete: canEdit ? () => _delete(book) : null,
                               ),
                             )
                             .toList(),
@@ -144,8 +148,8 @@ class _BookAdminCard extends StatelessWidget {
     required this.onDelete,
   });
   final LibraryBook book;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -169,20 +173,22 @@ class _BookAdminCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Edit',
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined, size: 19),
-                ),
-                IconButton(
-                  tooltip: 'Delete',
-                  onPressed: onDelete,
-                  icon: const Icon(
-                    Icons.delete_outline,
-                    size: 19,
-                    color: Colors.red,
+                if (onEdit != null)
+                  IconButton(
+                    tooltip: 'Edit',
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined, size: 19),
                   ),
-                ),
+                if (onDelete != null)
+                  IconButton(
+                    tooltip: 'Delete',
+                    onPressed: onDelete,
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      size: 19,
+                      color: Colors.red,
+                    ),
+                  ),
               ],
             ),
             Text('By: ${book.author}'),

@@ -5,6 +5,29 @@ import '../routes/app_routes.dart';
 import '../theme/app_colors.dart';
 import 'admin_bottom_nav.dart';
 
+const _knowYourSchoolEditRoutes = <String>{
+  AppRoutes.adminKnowYourSchoolWebsiteEdit,
+  AppRoutes.adminKnowYourSchoolSchoolHandbookEdit,
+  AppRoutes.adminKnowYourSchoolEventsCelebrationEdit,
+  AppRoutes.adminKnowYourSchoolEventsCelebrationEditAddEvent,
+  AppRoutes.adminKnowYourSchoolEventsCelebrationEditEditEvent,
+  AppRoutes.adminKnowYourSchoolSchoolResourcesEdit,
+  AppRoutes.adminKnowYourSchoolNewsletterEdit,
+  AppRoutes.adminKnowYourSchoolAnnouncementEdit,
+  AppRoutes.adminKnowYourSchoolDemographyEdit,
+  AppRoutes.adminKnowYourSchoolFacebookEdit,
+  AppRoutes.adminKnowYourSchoolYoutubeEdit,
+  AppRoutes.adminKnowYourSchoolWhatsappEdit,
+  AppRoutes.adminKnowYourSchoolInstagramEdit,
+  AppRoutes.adminKnowYourSchoolLibraryEdit,
+};
+
+bool canEditKnowYourSchool(BuildContext context) {
+  final route = ModalRoute.of(context);
+  return route?.settings.arguments is KnowYourSchoolEditContext &&
+      _knowYourSchoolEditRoutes.contains(route?.settings.name);
+}
+
 class KnowYourSchoolEditorShell extends StatelessWidget {
   const KnowYourSchoolEditorShell({
     super.key,
@@ -23,11 +46,21 @@ class KnowYourSchoolEditorShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final routeName = ModalRoute.of(context)?.settings.name ?? '';
+    final showAdminIcons = routeName.startsWith(AppRoutes.adminKnowYourSchool);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: AppColors.white,
+        backgroundColor: const Color(0xFFF7FAFC),
+        foregroundColor: const Color(0xFF26344F),
+        elevation: 0,
+        toolbarHeight: 56,
+        centerTitle: true,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: Color(0xFFE3E8EF)),
+        ),
         leading: IconButton(
           onPressed: () => navigateBack(context),
           icon: const Icon(Icons.arrow_back),
@@ -57,6 +90,7 @@ class KnowYourSchoolEditorShell extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _EditorHeader(
+                        showIcon: showAdminIcons,
                         icon: icon,
                         title: title,
                         description: description,
@@ -71,18 +105,20 @@ class KnowYourSchoolEditorShell extends StatelessWidget {
           },
         ),
       ),
-      bottomNavigationBar: AdminBottomNavigationBar(
-        currentIndex: 0,
-        onItemSelected: (index) {
-          if (index == 0) {
-            Navigator.of(context).pushNamedAndRemoveUntil(
-              AppRoutes.adminDashboard,
-              (route) => false,
-            );
-          }
-        },
-      ),
-      bottomSheet: bottomSheet,
+      bottomNavigationBar: showAdminIcons
+          ? AdminBottomNavigationBar(
+              currentIndex: 0,
+              onItemSelected: (index) {
+                if (index == 0) {
+                  Navigator.of(context).pushNamedAndRemoveUntil(
+                    AppRoutes.adminDashboard,
+                    (route) => false,
+                  );
+                }
+              },
+            )
+          : null,
+      bottomSheet: showAdminIcons ? bottomSheet : null,
     );
   }
 }
@@ -132,12 +168,12 @@ class EditorActionBar extends StatelessWidget {
           color: AppColors.white,
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         child: Row(
           children: [
             for (var index = 0; index < children.length; index++) ...[
-              if (index > 0) const SizedBox(width: 10),
-              Expanded(child: children[index]),
+              if (index > 0) const SizedBox(width: 12),
+              Expanded(child: SizedBox(height: 44, child: children[index])),
             ],
           ],
         ),
@@ -148,11 +184,13 @@ class EditorActionBar extends StatelessWidget {
 
 class _EditorHeader extends StatelessWidget {
   const _EditorHeader({
+    required this.showIcon,
     required this.icon,
     required this.title,
     required this.description,
   });
 
+  final bool showIcon;
   final IconData icon;
   final String title;
   final String description;
@@ -163,7 +201,7 @@ class _EditorHeader extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.topBar, AppColors.primaryDark],
+          colors: [Color(0xFF26344F), Color(0xFF20709C)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -172,16 +210,21 @@ class _EditorHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(14),
+          if (showIcon)
+            SizedBox(
+              width: 46,
+              height: 46,
+              child: Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: AppColors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, size: 22, color: AppColors.white),
+              ),
             ),
-            child: Icon(icon, color: AppColors.white),
-          ),
-          const SizedBox(width: 14),
+          if (showIcon) const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

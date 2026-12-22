@@ -36,6 +36,11 @@ class _UnavailableSplashRepository extends _MemorySplashRepository {
   Future<MainPageInfo> getMainPageInfo() async {
     throw StateError('Server unavailable');
   }
+
+  @override
+  Future<MainPageInfo> updateSplashScreen(Map<String, dynamic> payload) async {
+    throw StateError('Server unavailable');
+  }
 }
 
 void main() {
@@ -178,7 +183,103 @@ void main() {
 
     expect(service.since, isEmpty);
     expect(find.text('Since '), findsNothing);
-    expect(find.text('Splash screen updated successfully.'), findsOneWidget);
+    expect(find.text('Splash screen saved successfully!'), findsOneWidget);
+  });
+
+  testWidgets('failed splash save shows red error and restores Save', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = SplashConfigService(
+      repository: _UnavailableSplashRepository(),
+    );
+    await service.initialization;
+    addTearDown(service.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SplashConfigService>.value(
+        value: service,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SplashScreenEditor(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.labelText == 'Title',
+      ),
+      'School title',
+    );
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save'), findsOneWidget);
+    expect(find.textContaining('server did not confirm'), findsOneWidget);
+  });
+
+  testWidgets('quote clears from editor preview immediately after save', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final service = SplashConfigService(repository: _MemorySplashRepository());
+    await service.initialization;
+    addTearDown(service.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SplashConfigService>.value(
+        value: service,
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SplashScreenEditor(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'Quote (optional)',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'Quote (optional)',
+      ),
+      'A quote that should disappear',
+    );
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('"A quote that should disappear"'), findsOneWidget);
+
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == 'Quote (optional)',
+      ),
+      '',
+    );
+    await tester.ensureVisible(find.text('Save'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('"A quote that should disappear"'), findsNothing);
+    expect(service.quote, isEmpty);
   });
 
   testWidgets('admin-saved Since appears on splash and clears when removed', (
@@ -288,6 +389,35 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Language selection'), findsOneWidget);
+  });
+
+  test('quote saves, reloads, and clears when empty', () async {
+    SharedPreferences.setMockInitialValues({});
+    final repository = _MemorySplashRepository();
+    final service = SplashConfigService(repository: repository);
+    await service.initialization;
+    addTearDown(service.dispose);
+
+    expect(await service.save(quote: 'A new quote'), isTrue);
+    expect(service.quote, 'A new quote');
+
+    final reloaded = SplashConfigService(repository: repository);
+    await reloaded.initialization;
+    addTearDown(reloaded.dispose);
+    expect(reloaded.quote, 'A new quote');
+
+    expect(await reloaded.save(quote: ''), isTrue);
+    expect(reloaded.quote, isEmpty);
+    await reloaded.reloadForEditor();
+    expect(reloaded.quote, isEmpty);
+
+    final reopened = SplashConfigService(repository: repository);
+    await reopened.initialization;
+    addTearDown(reopened.dispose);
+    expect(reopened.quote, isEmpty);
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('splash_quote'), isEmpty);
   });
 
   test('optional Since value saves, reloads, and clears', () async {

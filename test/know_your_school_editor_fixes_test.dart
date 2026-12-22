@@ -11,6 +11,7 @@ import 'package:school_app/models/news_item.dart';
 import 'package:school_app/models/staff_handbook.dart';
 import 'package:school_app/models/sports_achievement_entry.dart';
 import 'package:school_app/models/topper_entry.dart';
+import 'package:school_app/routes/app_routes.dart';
 import 'package:school_app/screens/admin/know_your_school_detail_page.dart';
 import 'package:school_app/screens/admin/school_handbook_edit_page.dart';
 import 'package:school_app/services/main_page_info_repository.dart';
@@ -135,6 +136,23 @@ class _SuccessfulStaffHandbookService extends StaffHandbookService {
   }
 }
 
+Widget _editorApp({
+  required String routeName,
+  required Widget page,
+  bool allowEditing = true,
+}) => MaterialApp(
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  supportedLocales: AppLocalizations.supportedLocales,
+  initialRoute: 'test-editor',
+  onGenerateRoute: (settings) => MaterialPageRoute<void>(
+    settings: RouteSettings(
+      name: routeName,
+      arguments: allowEditing ? const KnowYourSchoolEditContext() : null,
+    ),
+    builder: (_) => page,
+  ),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -184,10 +202,9 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider<SchoolConfigService>.value(
         value: config,
-        child: const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: KnowYourSchoolDetailPage(
+        child: _editorApp(
+          routeName: AppRoutes.adminKnowYourSchoolWebsiteEdit,
+          page: const KnowYourSchoolDetailPage(
             title: 'Website',
             icon: Icons.language,
           ),
@@ -207,16 +224,39 @@ void main() {
     expect(config.websiteUrl, 'https://example.test');
   });
 
+  testWidgets('website route is view-only without edit context', (
+    tester,
+  ) async {
+    final config = _FakeSchoolConfigService(saveResult: true);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<SchoolConfigService>.value(
+        value: config,
+        child: _editorApp(
+          routeName: AppRoutes.adminKnowYourSchoolWebsiteEdit,
+          page: const KnowYourSchoolDetailPage(
+            title: 'Website',
+            icon: Icons.language,
+          ),
+          allowEditing: false,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Save website link'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue);
+  });
+
   testWidgets('handbook save stays disabled after initial load failure', (
     tester,
   ) async {
     final service = _FailingStaffHandbookService();
 
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: SchoolHandbookEditPage(service: service),
+      _editorApp(
+        routeName: AppRoutes.adminKnowYourSchoolSchoolHandbookEdit,
+        page: SchoolHandbookEditPage(service: service),
       ),
     );
     await tester.pump();
@@ -254,10 +294,9 @@ void main() {
     final service = _SuccessfulStaffHandbookService();
 
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: SchoolHandbookEditPage(service: service),
+      _editorApp(
+        routeName: AppRoutes.adminKnowYourSchoolSchoolHandbookEdit,
+        page: SchoolHandbookEditPage(service: service),
       ),
     );
     await tester.pumpAndSettle();
@@ -271,5 +310,26 @@ void main() {
     expect(service.savedHandbook?.sections, isEmpty);
     expect(find.text('Introduction'), findsNothing);
     expect(find.text('Section deleted successfully!'), findsOneWidget);
+  });
+
+  testWidgets('handbook stays view-only without the menu edit context', (
+    tester,
+  ) async {
+    final service = _SuccessfulStaffHandbookService();
+
+    await tester.pumpWidget(
+      _editorApp(
+        routeName: AppRoutes.adminKnowYourSchoolSchoolHandbookEdit,
+        page: SchoolHandbookEditPage(service: service),
+        allowEditing: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Introduction'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Delete'), findsNothing);
+    expect(find.text('Add Section'), findsNothing);
+    expect(find.text('Save Changes'), findsNothing);
   });
 }

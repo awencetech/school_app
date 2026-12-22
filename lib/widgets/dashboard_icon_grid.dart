@@ -12,6 +12,7 @@ class DashboardIconGrid extends StatelessWidget {
     this.compactWebItemWidth = 78,
     this.compactWebChildAspectRatio = 0.82,
     this.mainAxisExtent,
+    this.rowSpacing = DashboardIconGrid.mainAxisSpacing,
   }) : itemBuilder = null,
        itemCount = null;
 
@@ -26,6 +27,7 @@ class DashboardIconGrid extends StatelessWidget {
     this.compactWebItemWidth = 78,
     this.compactWebChildAspectRatio = 0.82,
     this.mainAxisExtent,
+    this.rowSpacing = DashboardIconGrid.mainAxisSpacing,
   }) : children = null;
 
   final List<Widget>? children;
@@ -38,6 +40,7 @@ class DashboardIconGrid extends StatelessWidget {
   final double compactWebItemWidth;
   final double compactWebChildAspectRatio;
   final double? mainAxisExtent;
+  final double rowSpacing;
 
   static const int columnCount = 5;
   static const double crossAxisSpacing = 12;
@@ -69,7 +72,7 @@ class DashboardIconGrid extends StatelessWidget {
               crossAxisSpacing: kIsWeb && compactWeb
                   ? 6
                   : DashboardIconGrid.crossAxisSpacing,
-              mainAxisSpacing: 8,
+              mainAxisSpacing: rowSpacing,
               childAspectRatio: childAspectRatio,
               mainAxisExtent: mainAxisExtent,
             ),

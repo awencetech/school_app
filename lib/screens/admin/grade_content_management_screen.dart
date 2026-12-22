@@ -32,6 +32,7 @@ class _GradeContentManagementScreenState
   List<TopperEntry> _gradeXII = [];
   List<SportsAchievementEntry> _sportsAchievements = [];
   bool _isLoading = true;
+  bool _isSaving = false;
   String? _loadError;
 
   @override
@@ -562,6 +563,8 @@ class _GradeContentManagementScreenState
   }
 
   Future<void> _saveChanges() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
     if (_gradeX.length > 3 || _gradeXII.length > 3) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -606,6 +609,7 @@ class _GradeContentManagementScreenState
     );
 
     if (!mounted) return;
+    setState(() => _isSaving = false);
     if (saved) {
       _loadSavedData();
       AppNotifications.showSaved(context);
@@ -638,9 +642,20 @@ class _GradeContentManagementScreenState
   }
 
   Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w700),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.only(left: 10),
+      decoration: const BoxDecoration(
+        border: Border(left: BorderSide(color: Color(0xFF2EB0D7), width: 3)),
+      ),
+      child: Text(
+        title,
+        style: GoogleFonts.poppins(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF1C2D43),
+        ),
+      ),
     );
   }
 
@@ -685,13 +700,20 @@ class _GradeContentManagementScreenState
                   ),
                 ],
               ),
-              AspectRatio(
-                aspectRatio: 4 / 5,
+              SizedBox(
+                height: 520,
                 child: ClipRRect(
                   borderRadius: const BorderRadius.vertical(
                     bottom: Radius.circular(16),
                   ),
-                  child: _buildImageFromString(imageData, fit: BoxFit.cover),
+                  child: Container(
+                    width: double.infinity,
+                    color: Colors.white,
+                    child: _buildImageFromString(
+                      imageData,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -746,8 +768,8 @@ class _GradeContentManagementScreenState
                           )
                         : _buildImageFromString(
                             topper.photoBase64,
-                            fit: BoxFit.cover,
-                            alignment: Alignment.topCenter,
+                            fit: BoxFit.contain,
+                            alignment: Alignment.center,
                           ),
                   ),
                 );
@@ -845,7 +867,7 @@ class _GradeContentManagementScreenState
             mainAxisSpacing: 12,
             mainAxisExtent: crossAxisCount == 2 ? 296 : 320,
           ),
-          itemCount: toppers.length + (toppers.length < 3 ? 1 : 0),
+          itemCount: toppers.length + (isGradeX && toppers.length < 3 ? 1 : 0),
           itemBuilder: (context, index) {
             if (index < toppers.length) {
               return _buildTopperCard(toppers[index], index, isGradeX);
@@ -961,10 +983,18 @@ class _GradeContentManagementScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.topBar,
+        backgroundColor: const Color(0xFFF7FAFC),
+        foregroundColor: const Color(0xFF26344F),
+        elevation: 0,
+        toolbarHeight: 56,
+        centerTitle: true,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: Color(0xFFE3E8EF)),
+        ),
         title: FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
+          alignment: Alignment.center,
           child: Text(
             'Grade Content Management',
             maxLines: 1,
@@ -1035,6 +1065,14 @@ class _GradeContentManagementScreenState
                   _buildSectionTitle('Sports Achievements'),
                   const SizedBox(height: 12),
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF20709C),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(150, 44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
                     onPressed: () => _showAchievementSheet(),
                     icon: const Icon(Icons.add),
                     label: Text(
@@ -1066,11 +1104,30 @@ class _GradeContentManagementScreenState
                     children: [
                       Expanded(
                         child: FilledButton(
-                          onPressed: _saveChanges,
-                          child: Text(
-                            'Save Changes',
-                            style: GoogleFonts.poppins(color: AppColors.white),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF20709C),
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(double.infinity, 44),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
                           ),
+                          onPressed: _isSaving ? null : _saveChanges,
+                          child: _isSaving
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Save Changes',
+                                  style: GoogleFonts.poppins(
+                                    color: AppColors.white,
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(width: 12),

@@ -131,6 +131,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final configuredSchoolName = context
+        .watch<SchoolConfigService>()
+        .schoolName
+        .trim();
+    final headerSchoolName = configuredSchoolName.isEmpty
+        ? 'MMHSS'
+        : configuredSchoolName;
     final webLayout = kIsWeb;
     final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     final splitDesktopDashboard =
@@ -169,7 +176,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           toolbarHeight: desktopWeb ? 50 : null,
           centerTitle: true,
           title: Text(
-            'MMHSS',
+            headerSchoolName,
             style: desktopWeb
                 ? GoogleFonts.poppins(
                     color: Colors.white,
@@ -192,11 +199,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     ? const SupportScreen()
                     : FutureBuilder<SchoolInfo>(
                         future: DummyDataService.getSchoolInfo(),
-                        builder: (context, snapshot) {
+                        builder: (context, _) {
                           final config = context.watch<SchoolConfigService>();
-                          final schoolName = config.schoolName.isNotEmpty
-                              ? config.schoolName
-                              : snapshot.data?.name ?? 'MMHS';
+                          final schoolName = config.schoolName.trim().isEmpty
+                              ? 'MMHSS'
+                              : config.schoolName.trim();
                           final welcomeText = config.welcome.isNotEmpty
                               ? config.welcome
                               : 'Welcome ${context.watch<AppState>().currentUserId ?? 'Admin'}';
@@ -329,6 +336,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                   ),
                                   child: DashboardExtraQuickAccess(
                                     crossAxisCount: desktopDashboard ? 7 : 8,
+                                    mainAxisExtent: desktopDashboard ? 80 : 72,
+                                    compactAdminGrid: true,
                                     compactWeb: desktopDashboard,
                                     appBarTitle: l10n.quickAccess,
                                     leadingItems: [
@@ -431,7 +440,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     compactWeb: desktopDashboard,
                                     crossAxisCount: desktopDashboard ? 7 : 5,
                                     maxWebColumns: 5,
-                                    mainAxisExtent: desktopDashboard ? 88 : 84,
+                                    rowSpacing: 4,
+                                    mainAxisExtent: desktopDashboard ? 80 : 72,
                                     children: [
                                       _SchoolLinkChip(
                                         icon: Icons.language,
@@ -486,7 +496,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                       ),
                                       _SchoolLinkChip(
                                         icon: Icons.announcement,
-                                        label: l10n.announcement,
+                                        label: 'Announce',
                                         color: Color(0xFF43A047),
                                         labelFontSize: 8,
                                         maxLabelLines: 2,
@@ -588,7 +598,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                   ),
                                   child: DashboardIconGrid(
                                     maxWebColumns: 5,
-                                    mainAxisExtent: desktopDashboard ? 88 : 84,
+                                    rowSpacing: 4,
+                                    mainAxisExtent: desktopDashboard ? 80 : 72,
                                     children: [
                                       _QuickAction(
                                         icon: Icons.menu,
@@ -942,6 +953,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _buildDesktopHeader() {
+    final schoolName = context.watch<SchoolConfigService>().schoolName.trim();
     return SizedBox(
       key: const ValueKey('admin-dashboard-header'),
       width: double.infinity,
@@ -954,7 +966,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 300),
               child: Text(
-                'MMHSS',
+                schoolName.isEmpty ? 'MMHSS' : schoolName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
@@ -1284,7 +1296,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
       schoolLink(
         icon: Icons.announcement,
-        label: l10n.announcement,
+        label: 'Announce',
         color: const Color(0xFF43A047),
         onTap: navigate(AppRoutes.adminKnowYourSchoolAnnouncementEdit),
       ),
@@ -1525,7 +1537,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
       compactWeb: true,
       compactWebItemWidth: 65,
       compactWebChildAspectRatio: 0.68,
-      mainAxisExtent: 88,
+      rowSpacing: 4,
+      mainAxisExtent: 80,
       children: actions,
     );
   }
@@ -1693,52 +1706,46 @@ class _QuickAction extends StatelessWidget {
       );
     }
 
-    final webLayout = kIsWeb;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 16, color: AppColors.white),
-          ),
-          const SizedBox(height: 4),
-          if (webLayout)
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 3,
-              softWrap: true,
-              overflow: TextOverflow.visible,
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                fontWeight: FontWeight.w400,
-                color: const Color(0xFF222222),
+      child: SizedBox.expand(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.max,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(8),
               ),
-            )
-          else
-            Expanded(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 3,
-                softWrap: true,
-                overflow: TextOverflow.visible,
-                style: GoogleFonts.poppins(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF222222),
+              child: Icon(icon, size: 16, color: AppColors.white),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: 78,
+              height: 36,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  softWrap: true,
+                  overflow: TextOverflow.visible,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    height: 1.2,
+                    fontWeight: FontWeight.w400,
+                    color: const Color(0xFF222222),
+                  ),
                 ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1762,23 +1769,25 @@ class _DashboardShortcutTileState extends State<_DashboardShortcutTile> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            widget.child,
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 170),
-              curve: Curves.easeOutCubic,
-              width: _hovered ? 24 : 0,
-              height: 2,
-              decoration: BoxDecoration(
-                color: widget.color,
-                borderRadius: BorderRadius.circular(2),
+      child: SizedBox.expand(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(child: Center(child: widget.child)),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 170),
+                curve: Curves.easeOutCubic,
+                width: _hovered ? 24 : 0,
+                height: 2,
+                decoration: BoxDecoration(
+                  color: widget.color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1890,55 +1899,46 @@ class _SchoolLinkChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final webLayout = kIsWeb;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 16, color: AppColors.white),
-          ),
-          const SizedBox(height: 4),
-          if (webLayout)
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              softWrap: true,
-              maxLines: maxLabelLines,
-              overflow: TextOverflow.visible,
-              style: GoogleFonts.poppins(
-                fontSize: labelFontSize,
-                height: 1.2,
-                fontWeight: FontWeight.w400,
-                color: const Color(0xFF222222),
+      child: SizedBox.expand(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.max,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(8),
               ),
-            )
-          else
+              child: Icon(icon, size: 16, color: AppColors.white),
+            ),
+            const SizedBox(height: 4),
             SizedBox(
-              height: 45,
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                softWrap: true,
-                maxLines: maxLabelLines,
-                overflow: TextOverflow.visible,
-                style: GoogleFonts.poppins(
-                  fontSize: labelFontSize,
-                  height: 1.2,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF222222),
+              width: 78,
+              height: 36,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  softWrap: true,
+                  maxLines: maxLabelLines,
+                  overflow: TextOverflow.visible,
+                  style: GoogleFonts.poppins(
+                    fontSize: labelFontSize,
+                    height: 1.2,
+                    fontWeight: FontWeight.w400,
+                    color: const Color(0xFF222222),
+                  ),
                 ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

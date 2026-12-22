@@ -159,6 +159,7 @@ class _AnnouncementEditPageState extends State<AnnouncementEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canEdit = canEditKnowYourSchool(context);
     return KnowYourSchoolEditorShell(
       title: 'Announcements',
       icon: Icons.campaign_outlined,
@@ -168,14 +169,15 @@ class _AnnouncementEditPageState extends State<AnnouncementEditPage> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => _openForm(),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add Announcement'),
+                if (canEdit)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _openForm(),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add Announcement'),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 18),
                 Expanded(
                   child: _announcements.isEmpty
@@ -217,29 +219,30 @@ class _AnnouncementEditPageState extends State<AnnouncementEditPage> {
                                       'To: ${item.to.isEmpty ? '—' : item.to.join(', ')}',
                                     ),
                                     const SizedBox(height: 12),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: OutlinedButton.icon(
-                                            onPressed: () =>
-                                                _openForm(announcement: item),
-                                            icon: const Icon(Icons.edit),
-                                            label: const Text('Edit'),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: OutlinedButton.icon(
-                                            onPressed: () =>
-                                                _deleteAnnouncement(item),
-                                            icon: const Icon(
-                                              Icons.delete_outline,
+                                    if (canEdit)
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: OutlinedButton.icon(
+                                              onPressed: () =>
+                                                  _openForm(announcement: item),
+                                              icon: const Icon(Icons.edit),
+                                              label: const Text('Edit'),
                                             ),
-                                            label: const Text('Delete'),
                                           ),
-                                        ),
-                                      ],
-                                    ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: OutlinedButton.icon(
+                                              onPressed: () =>
+                                                  _deleteAnnouncement(item),
+                                              icon: const Icon(
+                                                Icons.delete_outline,
+                                              ),
+                                              label: const Text('Delete'),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                   ],
                                 ),
                               ),

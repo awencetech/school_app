@@ -3,6 +3,7 @@ import '../../routes/app_routes.dart';
 
 import '../../models/staff_handbook.dart';
 import '../../services/staff_handbook_service.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/staff_footer.dart';
 import '../../widgets/navigation/app_bottom_navigation.dart';
 
@@ -85,13 +86,18 @@ class _StaffHandbookPageState extends State<StaffHandbookPage> {
       return _HandbookScaffold(
         title: 'Handbook & Info',
         studentView: widget.studentView,
-        child: GridView.count(
-          padding: const EdgeInsets.fromLTRB(2, 5, 2, 8),
-          crossAxisCount: 2,
-          crossAxisSpacing: 5,
-          mainAxisSpacing: 5,
-          childAspectRatio: .78,
-          children: cards,
+        child: LayoutBuilder(
+          builder: (context, constraints) => GridView.builder(
+            padding: const EdgeInsets.all(16),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 360,
+              mainAxisExtent: 420,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+            ),
+            itemCount: cards.length,
+            itemBuilder: (context, index) => cards[index],
+          ),
         ),
       );
     },
@@ -122,44 +128,79 @@ class HandbookDetailPage extends StatelessWidget {
     return _HandbookScaffold(
       title: 'Handbook & Info',
       studentView: studentView,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (section != null && section.imageUrl.isNotEmpty)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  section.imageUrl,
-                  height: 185,
-                  width: double.infinity,
-                  fit: BoxFit.contain,
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          padding: EdgeInsets.all(constraints.maxWidth < 600 ? 16 : 28),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: AppColors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppColors.border),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0D182331),
+                      blurRadius: 16,
+                      offset: Offset(0, 5),
+                    ),
+                  ],
                 ),
-              )
-            else
-              const _HandbookIllustration(height: 185),
-            const SizedBox(height: 12),
-            Text(
-              section == null || section.subSections.isEmpty
-                  ? 'Handbook & Info'
-                  : section.heading,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (section != null && section.imageUrl.isNotEmpty)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 440),
+                          child: Image.network(
+                            section.imageUrl,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      )
+                    else
+                      const _HandbookIllustration(height: 220),
+                    const SizedBox(height: 18),
+                    Text(
+                      section == null || section.subSections.isEmpty
+                          ? 'Handbook & Info'
+                          : section.heading,
+                      style: const TextStyle(
+                        color: AppColors.primaryText,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Important information and policies for staff.',
+                      style: TextStyle(
+                        color: AppColors.secondaryText,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Text(
+                      section == null || section.subSections.isEmpty
+                          ? 'Create handbook sections from the admin page.'
+                          : section.subSections.first.content,
+                      style: const TextStyle(
+                        color: AppColors.primaryText,
+                        fontSize: 15,
+                        height: 1.55,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 7),
-            const Text(
-              'Important information and policies for staff.',
-              style: TextStyle(fontSize: 11),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              section == null || section.subSections.isEmpty
-                  ? 'Create handbook sections from the admin page.'
-                  : section.subSections.first.content,
-              style: const TextStyle(fontSize: 12, height: 1.45),
-            ),
-            const Spacer(),
-          ],
+          ),
         ),
       ),
     );
@@ -384,30 +425,38 @@ class _HandbookCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xffd5d5d5)),
-        borderRadius: BorderRadius.circular(3),
-        boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 2)],
-      ),
+  Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
+    elevation: 0,
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(8),
+      side: const BorderSide(color: AppColors.border),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11),
+          SizedBox(
+            height: 42,
+            child: Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.primaryText,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
-          const SizedBox(height: 6),
-          Expanded(
+          const SizedBox(height: 10),
+          AspectRatio(
+            aspectRatio: 16 / 9,
             child: imageUrl.trim().isNotEmpty
                 ? ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(6),
                     child: Image.network(
                       imageUrl,
                       fit: BoxFit.contain,
@@ -417,22 +466,31 @@ class _HandbookCard extends StatelessWidget {
                   )
                 : const _HandbookIllustration(),
           ),
-          const SizedBox(height: 6),
-          Text(
-            summary,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 9),
-          ),
-          TextButton(
-            onPressed: onTap,
-            style: TextButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              padding: EdgeInsets.zero,
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          const SizedBox(height: 10),
+          Expanded(
+            child: Text(
+              summary,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.secondaryText,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
-            child: const Text('Read more...', style: TextStyle(fontSize: 9)),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: onTap,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.primary,
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(0, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('Read more...'),
+            ),
           ),
         ],
       ),
@@ -446,9 +504,12 @@ class _HandbookIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    color: const Color(0xffdbe7ed),
+    decoration: BoxDecoration(
+      color: const Color(0xffeef2f5),
+      borderRadius: BorderRadius.circular(6),
+    ),
     child: const Center(
-      child: Icon(Icons.menu_book_outlined, size: 64, color: Color(0xff315c75)),
+      child: Icon(Icons.menu_book_outlined, size: 48, color: AppColors.primary),
     ),
   );
 }
@@ -464,22 +525,34 @@ class _HandbookScaffold extends StatelessWidget {
   final bool studentView;
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.white,
+    backgroundColor: AppColors.background,
     appBar: AppBar(
-      toolbarHeight: 39,
+      backgroundColor: AppColors.topBar,
+      foregroundColor: AppColors.white,
+      toolbarHeight: 56,
       elevation: 0,
       leading: IconButton(
         onPressed: () => navigateBack(context),
         icon: const Icon(Icons.arrow_back, size: 20),
       ),
-      title: const Text('Handbook', style: TextStyle(fontSize: 14)),
+      title: const Text(
+        'Handbook',
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
     ),
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 6),
-          child: Text(title, style: const TextStyle(fontSize: 11)),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.primaryText,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
         const Divider(height: 1),
         Expanded(child: child),

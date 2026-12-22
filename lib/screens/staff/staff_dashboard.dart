@@ -364,6 +364,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
     final l10n = AppLocalizations.of(context);
     final config = context.watch<SchoolConfigService>();
     final schoolName = config.schoolName.trim();
+    final headerSchoolName = schoolName.isEmpty ? 'MMHSS' : schoolName;
     final desktopDashboard =
         kIsWeb &&
         RoleDesktopMode.isEnabled(context) &&
@@ -425,7 +426,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                 toolbarHeight: 56,
                 centerTitle: true,
                 title: Text(
-                  'MMHSS',
+                  headerSchoolName,
                   style: GoogleFonts.poppins(
                     color: Colors.white,
                     fontSize: 17,
@@ -456,7 +457,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                 backgroundColor: AppColors.topBar,
                 foregroundColor: Colors.white,
                 centerTitle: true,
-                title: Text('MMHSS', style: AppTextStyles.appTitle),
+                title: Text(headerSchoolName, style: AppTextStyles.appTitle),
                 automaticallyImplyLeading: false,
               ),
         body: Stack(
@@ -516,9 +517,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                                           ),
                                           const SizedBox(height: 8),
                                           Text(
-                                            schoolName.isEmpty
-                                                ? 'MMHSS'
-                                                : schoolName,
+                                            headerSchoolName,
                                             style: GoogleFonts.poppins(
                                               color: Colors.white,
                                               fontSize: 18,
@@ -532,7 +531,7 @@ class _StaffDashboardState extends State<StaffDashboard> {
                                 ),
                               const SizedBox(height: 4),
                               Text(
-                                context.watch<SchoolConfigService>().schoolName,
+                                headerSchoolName,
                                 textAlign: TextAlign.center,
                                 style: GoogleFonts.poppins(
                                   fontSize: 22,
@@ -886,101 +885,113 @@ class _StaffDashboardState extends State<StaffDashboard> {
                                               : double.infinity,
                                         ),
                                         child: Container(
-                                      decoration: BoxDecoration(
-                                        color: AppColors.white,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: AppColors.border,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: AppColors.primary.withValues(
-                                              alpha: 0.06,
+                                          decoration: BoxDecoration(
+                                            color: AppColors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
                                             ),
-                                            blurRadius: 12,
-                                            offset: const Offset(0, 4),
+                                            border: Border.all(
+                                              color: AppColors.border,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: AppColors.primary
+                                                    .withValues(alpha: 0.06),
+                                                blurRadius: 12,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ],
                                           ),
-                                        ],
-                                      ),
-                                      padding: const EdgeInsets.fromLTRB(
-                                        10,
-                                        8,
-                                        10,
-                                        8,
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          _assignedClassTitle(),
-                                          const SizedBox(height: 6),
-                                          LayoutBuilder(
-                                            builder: (context, constraints) {
-                                              return DashboardIconGrid(
-                                                crossAxisCount: 3,
-                                                compactWeb: desktopDashboard,
-                                                maxWebColumns: 3,
-                                                mainAxisExtent: 76,
-                                                children: [
-                                                  _ClassAction(
-                                                    icon: Icons.message,
-                                                    label:
-                                                        'Write Group\nMessages',
-                                                    color: Color(0xFF4CAF50),
-                                                    onTap: () =>
-                                                        _navigateStaffRoute(
-                                                          context,
-                                                          AppRoutes
-                                                              .staffWriteGroupMessage,
-                                                        ),
-                                                  ),
-                                                  _ClassAction(
-                                                    icon: Icons.upload_file,
-                                                    label: 'Upload\nHW,CW',
-                                                    color: Color(0xFFD32F2F),
-                                                    onTap: () =>
-                                                        _navigateStaffRoute(
-                                                          context,
-                                                          AppRoutes
-                                                              .staffUploadHomework,
-                                                        ),
-                                                  ),
-                                                  GestureDetector(
-                                                    onTap: () {
-                                                      if (desktopDashboard) {
-                                                        setState(
-                                                          () =>
-                                                              _showMoreOptions =
-                                                                  true,
-                                                        );
-                                                      } else {
-                                                        _navigateStaffRoute(
-                                                          context,
-                                                          AppRoutes
-                                                              .teacherGroupClassMenu,
-                                                          arguments: {
-                                                            'group':
-                                                                _assignedGroup,
-                                                            'viewOnly': false,
-                                                          },
-                                                        );
-                                                      }
-                                                    },
-                                                    child: const _ClassAction(
-                                                      icon: Icons.more_horiz,
-                                                      label: 'More Options',
-                                                      color: Color(0xFF1976D2),
-                                                    ),
-                                                  ),
-                                                ],
-                                              );
-                                            },
+                                          padding: const EdgeInsets.fromLTRB(
+                                            10,
+                                            8,
+                                            10,
+                                            8,
                                           ),
-                                        ],
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              _assignedClassTitle(),
+                                              const SizedBox(height: 6),
+                                              LayoutBuilder(
+                                                builder: (context, constraints) {
+                                                  return DashboardIconGrid(
+                                                    crossAxisCount: 3,
+                                                    compactWeb:
+                                                        desktopDashboard,
+                                                    maxWebColumns: 3,
+                                                    mainAxisExtent: 76,
+                                                    children: [
+                                                      _ClassAction(
+                                                        icon: Icons.message,
+                                                        label:
+                                                            'Write Group\nMessages',
+                                                        color: Color(
+                                                          0xFF4CAF50,
+                                                        ),
+                                                        onTap: () =>
+                                                            _navigateStaffRoute(
+                                                              context,
+                                                              AppRoutes
+                                                                  .staffWriteGroupMessage,
+                                                            ),
+                                                      ),
+                                                      _ClassAction(
+                                                        icon: Icons.upload_file,
+                                                        label: 'Upload\nHW,CW',
+                                                        color: Color(
+                                                          0xFFD32F2F,
+                                                        ),
+                                                        onTap: () =>
+                                                            _navigateStaffRoute(
+                                                              context,
+                                                              AppRoutes
+                                                                  .staffUploadHomework,
+                                                            ),
+                                                      ),
+                                                      GestureDetector(
+                                                        onTap: () {
+                                                          if (desktopDashboard) {
+                                                            setState(
+                                                              () =>
+                                                                  _showMoreOptions =
+                                                                      true,
+                                                            );
+                                                          } else {
+                                                            _navigateStaffRoute(
+                                                              context,
+                                                              AppRoutes
+                                                                  .teacherGroupClassMenu,
+                                                              arguments: {
+                                                                'group':
+                                                                    _assignedGroup,
+                                                                'viewOnly':
+                                                                    false,
+                                                              },
+                                                            );
+                                                          }
+                                                        },
+                                                        child:
+                                                            const _ClassAction(
+                                                              icon: Icons
+                                                                  .more_horiz,
+                                                              label:
+                                                                  'More Options',
+                                                              color: Color(
+                                                                0xFF1976D2,
+                                                              ),
+                                                            ),
+                                                      ),
+                                                    ],
+                                                  );
+                                                },
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ),
                                     const SizedBox(height: 10),
                                     _DashboardSectionTitle(
                                       title: l10n.knowYourSchool,

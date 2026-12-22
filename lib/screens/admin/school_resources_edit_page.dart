@@ -262,6 +262,7 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canEdit = canEditKnowYourSchool(context);
     return KnowYourSchoolEditorShell(
       title: 'School Resources',
       icon: Icons.folder_copy_outlined,
@@ -269,11 +270,12 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilledButton.icon(
-            onPressed: () => _openForm(),
-            icon: const Icon(Icons.add),
-            label: const Text('Add Resource'),
-          ),
+          if (canEdit)
+            FilledButton.icon(
+              onPressed: () => _openForm(),
+              icon: const Icon(Icons.add),
+              label: const Text('Add Resource'),
+            ),
           const SizedBox(height: 16),
           Expanded(
             child: _loading
@@ -392,7 +394,10 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
                                           ),
                                           onPressed: () =>
                                               _showPreviewDialog(resource),
-                                          icon: const Icon(Icons.visibility, size: 20),
+                                          icon: const Icon(
+                                            Icons.visibility,
+                                            size: 20,
+                                          ),
                                           color: AppColors.primary,
                                         ),
                                         IconButton(
@@ -405,38 +410,48 @@ class _SchoolResourcesEditPageState extends State<SchoolResourcesEditPage> {
                                           ),
                                           onPressed: () =>
                                               _showInfoDialog(resource),
-                                          icon: const Icon(Icons.info_outline, size: 20),
-                                          color: AppColors.primary,
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Delete',
-                                          visualDensity: VisualDensity.compact,
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(
-                                            minWidth: 32,
-                                            minHeight: 32,
-                                          ),
-                                          onPressed: () =>
-                                              _deleteResource(resource),
                                           icon: const Icon(
-                                            Icons.delete_outline,
+                                            Icons.info_outline,
                                             size: 20,
                                           ),
-                                          color: Colors.red.shade700,
-                                        ),
-                                        IconButton(
-                                          tooltip: 'Edit',
-                                          visualDensity: VisualDensity.compact,
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(
-                                            minWidth: 32,
-                                            minHeight: 32,
-                                          ),
-                                          onPressed: () =>
-                                              _openForm(resource: resource),
-                                          icon: const Icon(Icons.edit_outlined, size: 20),
                                           color: AppColors.primary,
                                         ),
+                                        if (canEdit) ...[
+                                          IconButton(
+                                            tooltip: 'Delete',
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 32,
+                                              minHeight: 32,
+                                            ),
+                                            onPressed: () =>
+                                                _deleteResource(resource),
+                                            icon: const Icon(
+                                              Icons.delete_outline,
+                                              size: 20,
+                                            ),
+                                            color: Colors.red.shade700,
+                                          ),
+                                          IconButton(
+                                            tooltip: 'Edit',
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 32,
+                                              minHeight: 32,
+                                            ),
+                                            onPressed: () =>
+                                                _openForm(resource: resource),
+                                            icon: const Icon(
+                                              Icons.edit_outlined,
+                                              size: 20,
+                                            ),
+                                            color: AppColors.primary,
+                                          ),
+                                        ],
                                         IconButton(
                                           tooltip: 'Download',
                                           visualDensity: VisualDensity.compact,

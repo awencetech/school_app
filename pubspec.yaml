@@ -91,6 +91,9 @@ flutter:
     - family: Noto Sans
       fonts:
         - asset: assets/fonts/NotoSans-Regular.ttf
+    - family: MaterialIcons
+      fonts:
+        - asset: assets/fonts/MaterialIcons-Regular.otf
 
 # Configuration for flutter_launcher_icons
 flutter_launcher_icons:

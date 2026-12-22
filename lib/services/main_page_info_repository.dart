@@ -189,11 +189,20 @@ class MainPageInfoRepository {
     if (payload is! Map<String, dynamic>) {
       throw const FormatException('Invalid splash screen payload');
     }
-    return MainPageInfo.fromJson(
-      Map<String, dynamic>.from(
-        _normalizePayload(payload) as Map<String, dynamic>,
-      ),
+    final normalized = Map<String, dynamic>.from(
+      _normalizePayload(payload) as Map<String, dynamic>,
     );
+    final nestedSplash = normalized['splashScreen'];
+    final nestedData = normalized['data'];
+    final splashPayload = nestedSplash is Map
+        ? Map<String, dynamic>.from(nestedSplash)
+        : nestedData is Map
+        ? Map<String, dynamic>.from(nestedData)
+        : normalized;
+    return MainPageInfo.fromJson(<String, dynamic>{
+      ...normalized,
+      'splashScreen': splashPayload,
+    });
   }
 
   Future<MainPageInfo> _fetchMainPageInfo({

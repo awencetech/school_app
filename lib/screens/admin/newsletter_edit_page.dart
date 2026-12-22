@@ -227,6 +227,7 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canEdit = canEditKnowYourSchool(context);
     return KnowYourSchoolEditorShell(
       title: 'Newsletter',
       icon: Icons.newspaper_outlined,
@@ -238,11 +239,13 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
               children: [
                 TextField(
                   controller: _headingController,
+                  readOnly: !canEdit,
                   decoration: const InputDecoration(labelText: 'Heading *'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _introductionController,
+                  readOnly: !canEdit,
                   maxLines: 4,
                   decoration: const InputDecoration(
                     labelText: 'Introduction *',
@@ -294,14 +297,15 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
                     child: const Center(child: Text('No cover image selected')),
                   ),
                 const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _pickImage,
-                    icon: const Icon(Icons.upload),
-                    label: const Text('Upload cover image'),
+                if (canEdit)
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _pickImage,
+                      icon: const Icon(Icons.upload),
+                      label: const Text('Upload cover image'),
+                    ),
                   ),
-                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -314,11 +318,12 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
                         ),
                       ),
                     ),
-                    TextButton.icon(
-                      onPressed: _addSection,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add section'),
-                    ),
+                    if (canEdit)
+                      TextButton.icon(
+                        onPressed: _addSection,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add section'),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -341,15 +346,17 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
                                   ),
                                 ),
                               ),
-                              IconButton(
-                                onPressed: () => _removeSection(index),
-                                icon: const Icon(Icons.delete_outline),
-                              ),
+                              if (canEdit)
+                                IconButton(
+                                  onPressed: () => _removeSection(index),
+                                  icon: const Icon(Icons.delete_outline),
+                                ),
                             ],
                           ),
                           const SizedBox(height: 8),
                           TextField(
                             controller: section.subHeadingController,
+                            readOnly: !canEdit,
                             decoration: const InputDecoration(
                               labelText: 'Subheading',
                             ),
@@ -357,6 +364,7 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
                           const SizedBox(height: 12),
                           TextField(
                             controller: section.contentController,
+                            readOnly: !canEdit,
                             maxLines: 4,
                             decoration: const InputDecoration(
                               labelText: 'Content',
@@ -370,22 +378,24 @@ class _NewsletterEditPageState extends State<NewsletterEditPage> {
                 const SizedBox(height: 80),
               ],
             ),
-      bottomSheet: EditorActionBar(
-        children: [
-          OutlinedButton(
-            onPressed: _deleteNewsletter,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.red.shade700,
-              side: BorderSide(color: Colors.red.shade300),
-            ),
-            child: const Text('Delete'),
-          ),
-          FilledButton(
-            onPressed: _saving ? null : _saveNewsletter,
-            child: Text(_saving ? 'Saving...' : 'Save'),
-          ),
-        ],
-      ),
+      bottomSheet: canEdit
+          ? EditorActionBar(
+              children: [
+                OutlinedButton(
+                  onPressed: _deleteNewsletter,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.red.shade700,
+                    side: BorderSide(color: Colors.red.shade300),
+                  ),
+                  child: const Text('Delete'),
+                ),
+                FilledButton(
+                  onPressed: _saving ? null : _saveNewsletter,
+                  child: Text(_saving ? 'Saving...' : 'Save'),
+                ),
+              ],
+            )
+          : null,
     );
   }
 }

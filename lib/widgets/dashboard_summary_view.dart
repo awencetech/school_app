@@ -105,7 +105,7 @@ class _DashboardSummaryViewState extends State<DashboardSummaryView> {
       builder: (context, constraints) {
         final twoColumns = constraints.maxWidth >= 760;
         return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -119,12 +119,15 @@ class _DashboardSummaryViewState extends State<DashboardSummaryView> {
                     ),
                     const SizedBox(width: 4),
                   ],
-                  Text(
-                    'Dashboard',
-                    style: const TextStyle(
-                      color: Color(0xFF303C5C),
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
+                  Expanded(
+                    child: Text(
+                      'Dashboard',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF1C2D43),
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -145,7 +148,7 @@ class _DashboardSummaryViewState extends State<DashboardSummaryView> {
                     ],
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
               ],
               if (twoColumns)
                 Row(
@@ -161,7 +164,7 @@ class _DashboardSummaryViewState extends State<DashboardSummaryView> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -356,7 +359,7 @@ class _RoleTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? const Color(0xFFE5E9ED) : Colors.white,
+      color: selected ? const Color(0xFF20709C) : Colors.white,
       child: InkWell(
         onTap: onTap,
         child: Container(
@@ -365,14 +368,14 @@ class _RoleTab extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border.all(
               color: selected
-                  ? const Color(0xFF9BA7B5)
-                  : const Color(0xFFD8DDE4),
+                  ? const Color(0xFF20709C)
+                  : const Color(0xFFDDE5EB),
             ),
           ),
           child: Text(
             label,
             style: TextStyle(
-              color: const Color(0xFF303C5C),
+              color: selected ? Colors.white : const Color(0xFF53627A),
               fontSize: 12,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
@@ -401,14 +404,24 @@ class _SummaryCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: const Color(0xFFD9DEE5)),
-        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: const Color(0xFFE1E8EF)),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D1C2D43),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            color: const Color(0xFFEEEEEE),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF7FAFC),
+              border: Border(bottom: BorderSide(color: Color(0xFFE3E8EF))),
+            ),
             padding: const EdgeInsets.fromLTRB(10, 7, 6, 7),
             child: Row(
               children: [
@@ -416,7 +429,7 @@ class _SummaryCard extends StatelessWidget {
                   child: Text(
                     title,
                     style: const TextStyle(
-                      color: Color(0xFF222222),
+                      color: Color(0xFF1C2D43),
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -425,7 +438,7 @@ class _SummaryCard extends StatelessWidget {
                 TextButton(
                   onPressed: () => Navigator.of(context).pushNamed(route),
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF425779),
+                    foregroundColor: const Color(0xFF20709C),
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     minimumSize: const Size(44, 30),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -522,12 +535,12 @@ class _NewsSummaryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 7),
+      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(9),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FBFF),
-        border: Border.all(color: const Color(0xFFD7E3F2)),
-        borderRadius: BorderRadius.circular(4),
+        color: const Color(0xFFF5FBFD),
+        border: Border.all(color: const Color(0xFFE1EDF3)),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -839,7 +852,7 @@ class _SummaryCalendarState extends State<_SummaryCalendar> {
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: selected
-                            ? const Color(0xFF3D74C5)
+                            ? const Color(0xFF20709C)
                             : Colors.transparent,
                         shape: BoxShape.circle,
                       ),
@@ -904,13 +917,13 @@ class _CalendarModeButton extends StatelessWidget {
       child: OutlinedButton(
         onPressed: onTap,
         style: OutlinedButton.styleFrom(
-          backgroundColor: selected ? const Color(0xFFE5E9ED) : Colors.white,
-          foregroundColor: const Color(0xFF303C5C),
+          backgroundColor: selected ? const Color(0xFF20709C) : Colors.white,
+          foregroundColor: selected ? Colors.white : const Color(0xFF53627A),
           padding: const EdgeInsets.symmetric(vertical: 5),
           minimumSize: const Size(0, 28),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           side: BorderSide(
-            color: selected ? const Color(0xFF9BA7B5) : const Color(0xFFD8DDE4),
+            color: selected ? const Color(0xFF20709C) : const Color(0xFFDDE5EB),
           ),
         ),
         child: Text(label, style: const TextStyle(fontSize: 10)),

@@ -1,7 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../../theme/app_colors.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/school_config_service.dart';
@@ -26,6 +25,7 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
   String? _posterUrl;
   bool _hasUserEdited = false;
   bool _isSyncing = false;
+  bool _isSaving = false;
   late final SchoolConfigService _config;
 
   @override
@@ -102,13 +102,16 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+
     final config = context.read<SchoolConfigService>();
     final runningItems = _runningController.text
         .split('\n')
         .where((line) => line.trim().isNotEmpty)
         .toList();
 
-    await config.save(
+    final saved = await config.save(
       schoolName: _nameController.text.trim(),
       quote: _quoteController.text.trim(),
       welcome: _welcomeController.text.trim(),
@@ -119,15 +122,39 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
     );
 
     if (!mounted) return;
-    AppNotifications.showSaved(context);
+    setState(() => _isSaving = false);
+    if (saved) {
+      AppNotifications.showSaved(context);
+    } else {
+      AppNotifications.showError(
+        context,
+        'Unable to save school settings. Please try again.',
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        title: const Text('Edit School Settings'),
+        backgroundColor: const Color(0xFFF7FAFC),
+        foregroundColor: const Color(0xFF26344F),
+        elevation: 0,
+        toolbarHeight: 56,
+        centerTitle: true,
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(
+          'Edit School Settings',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: Color(0xFFE3E8EF)),
+        ),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16.0),
@@ -228,9 +255,15 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
               ),
             const SizedBox(height: 20),
             ElevatedButton.icon(
-              onPressed: _save,
-              icon: const Icon(Icons.save),
-              label: const Text('Save'),
+              onPressed: _isSaving ? null : _save,
+              icon: _isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save),
+              label: Text(_isSaving ? 'Saving...' : 'Save'),
             ),
           ],
         ),

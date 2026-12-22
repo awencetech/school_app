@@ -446,8 +446,11 @@ class SchoolConfigService extends ChangeNotifier {
       if (_disposed) return;
 
       // SERVER IS AUTHORITATIVE: apply server values and persist to SharedPreferences
-      schoolName = saved.schoolSettings.schoolName;
-      await PreferencesService.setString(_nameKey, schoolName);
+      final serverSchoolName = saved.schoolSettings.schoolName.trim();
+      if (serverSchoolName.isNotEmpty) {
+        schoolName = serverSchoolName;
+        await PreferencesService.setString(_nameKey, schoolName);
+      }
 
       quote = saved.schoolSettings.schoolQuote;
       await PreferencesService.setString(_quoteKey, quote);
@@ -832,10 +835,7 @@ class SchoolConfigService extends ChangeNotifier {
   }) async {
     final requestedWebsite = website ?? websiteUrl;
 
-    if (schoolName != null) {
-      this.schoolName = schoolName;
-      await PreferencesService.setString(_nameKey, schoolName);
-    }
+    final requestedSchoolName = schoolName?.trim();
     if (quote != null) {
       this.quote = quote;
       await PreferencesService.setString(_quoteKey, quote);
@@ -1086,7 +1086,9 @@ class SchoolConfigService extends ChangeNotifier {
     try {
       final payload = MainPageInfo(
         schoolSettings: SchoolSettingsModel(
-          schoolName: this.schoolName,
+          schoolName: requestedSchoolName?.isNotEmpty == true
+              ? requestedSchoolName!
+              : this.schoolName,
           schoolLogo: this.logoBase64 ?? '',
           schoolPoster: this.posterUrl ?? this.posterBase64 ?? '',
           selectedLanguage: '',
@@ -1179,6 +1181,13 @@ class SchoolConfigService extends ChangeNotifier {
               payload.schoolContent.toJson(),
             )
           : await _repository.updateMainPageInfo(payload);
+      if (requestedSchoolName?.isNotEmpty == true) {
+        this.schoolName = requestedSchoolName!;
+      } else if (updated.schoolSettings.schoolName.trim().isNotEmpty) {
+        this.schoolName = updated.schoolSettings.schoolName.trim();
+      }
+      await PreferencesService.setString(_nameKey, this.schoolName);
+
       if (website != null) {
         websiteUrl = website;
         await PreferencesService.setString(_websiteKey, website);

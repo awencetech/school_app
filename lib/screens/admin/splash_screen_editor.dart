@@ -12,6 +12,7 @@ import '../../theme/app_colors.dart';
 import '../../utils/safe_image_helper.dart';
 import '../../widgets/splash_branding_content.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../utils/app_notifications.dart';
 
 class SplashScreenEditor extends StatefulWidget {
   const SplashScreenEditor({super.key});
@@ -72,6 +73,8 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
+
     // Basic validation
     final title = _titleController.text.trim();
     final since = _sinceController.text.trim();
@@ -109,29 +112,34 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
       imageOffsetY: _imageOffsetY,
     );
 
-    setState(() => _isSaving = false);
-
     if (!mounted) return;
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Splash screen updated successfully.')),
-      );
-      // Keep UI in sync with saved values
+      await svc.reloadForEditor();
+      if (!mounted) return;
+      // Replace all preview-backed state from the latest persisted value.
       setState(() {
+        _isSaving = false;
         _titleController.text = svc.title;
         _subtitleController.text = svc.subtitle;
-        _quoteController.text = svc.quote;
+        _quoteController.value = TextEditingValue(
+          text: svc.quote,
+          selection: TextSelection.collapsed(offset: svc.quote.length),
+        );
         _sinceController.text = svc.since;
         _imageBase64 = svc.imageBase64;
         _imageScale = svc.imageScale;
         _imageOffsetX = svc.imageOffsetX;
         _imageOffsetY = svc.imageOffsetY;
       });
+      AppNotifications.showSaved(
+        context,
+        message: 'Splash screen saved successfully!',
+      );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Unable to save splash screen. Please try again.'),
-        ),
+      setState(() => _isSaving = false);
+      AppNotifications.showError(
+        context,
+        'Unable to save splash screen. The server did not confirm the update.',
       );
     }
   }
@@ -170,8 +178,15 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
   Widget build(BuildContext context) {
     // Keep the preview content aligned with the live splash screen.
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.topBar,
+        backgroundColor: AppColors.background,
+        foregroundColor: const Color(0xFF1F2937),
+        elevation: 0,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: Color(0xFFE5E7EB)),
+        ),
         title: const Text('Splash Screen'),
         leading: IconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -216,7 +231,7 @@ class _SplashScreenEditorState extends State<SplashScreenEditor> {
             TextField(
               controller: _quoteController,
               decoration: const InputDecoration(
-                labelText: 'Quote',
+                labelText: 'Quote (optional)',
                 border: OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() {}),

@@ -5,10 +5,12 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../models/group.dart';
 import '../../models/group_event.dart';
+import '../../models/class_timetable.dart';
 import '../../generated/l10n/app_localizations.dart';
 import '../../routes/app_routes.dart';
 import '../../services/group_event_service.dart';
 import '../../services/group_service.dart';
+import '../../services/class_timetable_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../utils/slug_generator.dart';
@@ -49,6 +51,11 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
   late DateTime _displayedMonth;
   late DateTime _selectedDate;
   List<CalendarEvent> _events = [];
+  final ClassTimetableService _timetableService = ClassTimetableService();
+  List<ClassTimetableEntry> _timetableEntries = [];
+  bool _timetableLoading = true;
+  String? _timetableError;
+  late DateTime _timetableWeekStart;
   _CalendarView _view = _CalendarView.month;
   bool _isLoading = true;
   String? _errorMessage;
@@ -75,7 +82,9 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
     final today = DateTime.now();
     _displayedMonth = DateTime(today.year, today.month);
     _selectedDate = DateUtils.dateOnly(today);
+    _timetableWeekStart = today.subtract(Duration(days: today.weekday - 1));
     _loadEvents();
+    _loadTimetable();
   }
 
   Future<void> _loadEvents() async {
@@ -110,13 +119,59 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
     }
   }
 
+  Future<void> _loadTimetable() async {
+    try {
+      final groupId = widget.groupId.trim().isNotEmpty
+          ? widget.groupId.trim()
+          : widget.groupName.trim();
+      final entries = await _timetableService.getForGroup(groupId);
+      if (!mounted) return;
+      setState(() {
+        _timetableEntries = entries;
+        _timetableLoading = false;
+        _timetableError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _timetableLoading = false;
+        _timetableError = error is ApiException
+            ? error.message
+            : 'Unable to load class timetable.';
+      });
+    }
+  }
+
+  void _changeTimetableWeek(int offset) {
+    setState(() {
+      _timetableWeekStart = _timetableWeekStart.add(Duration(days: offset * 7));
+    });
+  }
+
+  void _goToTimetableToday() {
+    final today = DateTime.now();
+    setState(() {
+      _timetableWeekStart = today.subtract(Duration(days: today.weekday - 1));
+    });
+  }
+
   void _changeMonth(int offset) {
     setState(() {
-      _displayedMonth = DateTime(
-        _displayedMonth.year,
-        _displayedMonth.month + offset,
-      );
-      _selectedDate = DateTime(_displayedMonth.year, _displayedMonth.month, 1);
+      if (_view == _CalendarView.month) {
+        _displayedMonth = DateTime(
+          _displayedMonth.year,
+          _displayedMonth.month + offset,
+        );
+        _selectedDate = DateTime(
+          _displayedMonth.year,
+          _displayedMonth.month,
+          1,
+        );
+      } else {
+        final dayOffset = _view == _CalendarView.week ? 7 : 1;
+        _selectedDate = _selectedDate.add(Duration(days: offset * dayOffset));
+        _displayedMonth = DateTime(_selectedDate.year, _selectedDate.month);
+      }
     });
   }
 
@@ -164,16 +219,36 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
       appBar: widget.quickAccessTitle != null
           ? QuickAccessAppBar(title: widget.quickAccessTitle!)
           : AppBar(
-              backgroundColor: AppColors.topBar,
+              backgroundColor: const Color(0xFFF7FAFC),
+              foregroundColor: const Color(0xFF26344F),
+              elevation: 0,
               centerTitle: true,
-              title: Text('Future Events', style: AppTextStyles.appTitle),
+              title: Text(
+                'Future Events',
+                style: GoogleFonts.poppins(
+                  color: const Color(0xFF26344F),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppColors.white),
+                icon: const Icon(Icons.arrow_back, color: Color(0xFF26344F)),
                 onPressed: _goBack,
+              ),
+              bottom: const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFFE3E8EF)),
+                    ),
+                  ),
+                  child: SizedBox(height: 1),
+                ),
               ),
             ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(2, 4, 2, 28),
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -186,6 +261,12 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
                   color: AppColors.primaryText,
                 ),
               ),
+              const SizedBox(height: 8),
+              _buildReferenceHeader(),
+              const SizedBox(height: 10),
+              _buildUpcomingEventsList(),
+              const SizedBox(height: 14),
+              _buildEventsCalendarHeading(),
               const SizedBox(height: 5),
               _buildCalendarToolbar(),
             ],
@@ -198,15 +279,20 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
               _buildErrorState()
             else if (widget.isEdit)
               _buildEditContent()
-            else if (_view == _CalendarView.day)
-              _buildDayView()
             else ...[
-              _buildCalendarGrid(
-                dates: _view == _CalendarView.month
-                    ? _monthDates()
-                    : _weekDates(),
-              ),
-              if (_events.isEmpty) _buildMessage('No upcoming events'),
+              if (_view == _CalendarView.day)
+                _buildDayView()
+              else
+                _buildCalendarGrid(
+                  dates: _view == _CalendarView.month
+                      ? _monthDates()
+                      : _weekDates(),
+                ),
+              if (_events.isEmpty) _buildMessage('No events scheduled'),
+            ],
+            if (!widget.isEdit) ...[
+              const SizedBox(height: 14),
+              _buildClassTimetableSection(),
             ],
           ],
         ),
@@ -256,51 +342,473 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
     );
   }
 
-  Widget _buildCalendarToolbar() {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        _CompactToolbarButton(
-          label: 'month',
-          selected: _view == _CalendarView.month,
-          onTap: () => setState(() => _view = _CalendarView.month),
+  Widget _buildReferenceHeader() {
+    return Container(
+      padding: const EdgeInsets.only(left: 10),
+      decoration: const BoxDecoration(
+        border: Border(left: BorderSide(color: Color(0xFF2BAAC8), width: 3)),
+      ),
+      child: Text(
+        'Future Upcoming Events & Reminders',
+        style: GoogleFonts.poppins(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF26344F),
         ),
-        _CompactToolbarButton(
-          label: 'week',
-          selected: _view == _CalendarView.week,
-          onTap: () => setState(() => _view = _CalendarView.week),
-        ),
-        _CompactToolbarButton(
-          label: 'day',
-          selected: _view == _CalendarView.day,
-          onTap: () => setState(() => _view = _CalendarView.day),
-        ),
-        const Spacer(),
-        Flexible(
-          child: Text(
-            _monthTitle(_displayedMonth),
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+
+  Widget _buildUpcomingEventsList() {
+    if (_isLoading) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Upcoming List of Events',
             style: GoogleFonts.poppins(
-              fontSize: 10,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
               color: AppColors.primaryText,
             ),
           ),
+          const SizedBox(height: 6),
+          const SizedBox(
+            height: 92,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        ],
+      );
+    }
+
+    if (_errorMessage != null) {
+      return const SizedBox.shrink();
+    }
+
+    final today = DateUtils.dateOnly(DateTime.now());
+    final upcoming = _events.where((event) {
+      final end = DateUtils.dateOnly(event.endDate ?? event.startDate);
+      return !end.isBefore(today);
+    }).toList()..sort((a, b) => a.startDate.compareTo(b.startDate));
+
+    if (upcoming.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Upcoming List of Events',
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryText,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            height: 70,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              border: Border.all(color: const Color(0xFFE3E8EF)),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'No upcoming events',
+              style: GoogleFonts.poppins(
+                color: AppColors.secondaryText,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Upcoming List of Events',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: AppColors.primaryText,
+          ),
         ),
-        const Spacer(),
-        _CompactToolbarButton(label: 'today', onTap: _goToToday),
-        _CompactToolbarButton(
-          label: '<',
-          onTap: () => _changeMonth(-1),
-          width: 25,
-        ),
-        _CompactToolbarButton(
-          label: '>',
-          onTap: () => _changeMonth(1),
-          width: 25,
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 92,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: upcoming.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final event = upcoming[index];
+              return LayoutBuilder(
+                builder: (context, constraints) {
+                  final width = MediaQuery.sizeOf(context).width;
+                  final cardWidth = width >= 1100
+                      ? 260.0
+                      : width >= 700
+                      ? 220.0
+                      : 190.0;
+                  return SizedBox(
+                    width: cardWidth,
+                    child: InkWell(
+                      onTap: () => _showEventDetails(event),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppColors.white,
+                          border: Border.all(color: const Color(0xFFE1E7EF)),
+                          borderRadius: BorderRadius.circular(8),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x0D26344F),
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${_formatEventDate(event.startDate)}${event.startTime != null && event.startTime!.trim().isNotEmpty ? ' • ${event.startTime}' : ''}${event.endTime != null && event.endTime!.trim().isNotEmpty ? ' - ${event.endTime}' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 9,
+                                fontWeight: FontWeight.w600,
+                                color: _eventTextColor(event),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              event.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryText,
+                              ),
+                            ),
+                            if (event.description.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                event.description,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 9,
+                                  color: AppColors.secondaryText,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
         ),
       ],
+    );
+  }
+
+  Widget _buildEventsCalendarHeading() {
+    return Container(
+      padding: const EdgeInsets.only(left: 10),
+      decoration: const BoxDecoration(
+        border: Border(left: BorderSide(color: Color(0xFF2BAAC8), width: 3)),
+      ),
+      child: Text(
+        'Events Calendar',
+        style: GoogleFonts.poppins(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF26344F),
+        ),
+      ),
+    );
+  }
+
+  static const _timetableDays = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+
+  int _timetableMinutes(String value) {
+    final match = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(value.trim());
+    if (match == null) return 0;
+    var hours = int.parse(match.group(1)!);
+    final minutes = int.parse(match.group(2)!);
+    final isPm = value.toUpperCase().contains('PM');
+    if (isPm && hours != 12) hours += 12;
+    if (!isPm && hours == 12) hours = 0;
+    return hours * 60 + minutes;
+  }
+
+  List<ClassTimetableEntry> _timetableEntriesForDay(String day) {
+    final entries = _timetableEntries
+        .where((entry) => entry.day.toLowerCase() == day.toLowerCase())
+        .toList();
+    entries.sort(
+      (a, b) => _timetableMinutes(
+        a.startTime,
+      ).compareTo(_timetableMinutes(b.startTime)),
+    );
+    return entries;
+  }
+
+  Widget _buildClassTimetableSection() {
+    final weekEnd = _timetableWeekStart.add(const Duration(days: 6));
+    final range =
+        '${_monthNames[_timetableWeekStart.month - 1].substring(0, 3)} ${_timetableWeekStart.day} – ${_monthNames[weekEnd.month - 1].substring(0, 3)} ${weekEnd.day}, ${weekEnd.year}';
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border.all(color: const Color(0xFFE1E7EF)),
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D26344F),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Separate Class Timetable Calendar',
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: AppColors.primaryText,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              _CompactToolbarButton(
+                label: '<',
+                onTap: () => _changeTimetableWeek(-1),
+                width: 32,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  range,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primaryText,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              _CompactToolbarButton(
+                label: '>',
+                onTap: () => _changeTimetableWeek(1),
+                width: 32,
+              ),
+              const SizedBox(width: 6),
+              _CompactToolbarButton(label: 'today', onTap: _goToTimetableToday),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (_timetableLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_timetableError != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Column(
+                children: [
+                  Text(
+                    _timetableError!,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.poppins(color: Colors.red, fontSize: 11),
+                  ),
+                  TextButton(
+                    onPressed: _loadTimetable,
+                    child: const Text('Retry'),
+                  ),
+                ],
+              ),
+            )
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final cardWidth = constraints.maxWidth >= 700
+                    ? (constraints.maxWidth - 24) / 7
+                    : 112.0;
+                return SizedBox(
+                  height: 150,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    physics: const ClampingScrollPhysics(),
+                    itemCount: _timetableDays.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 4),
+                    itemBuilder: (context, index) {
+                      final day = _timetableDays[index];
+                      final date = _timetableWeekStart.add(
+                        Duration(days: index),
+                      );
+                      final entries = _timetableEntriesForDay(day);
+                      return SizedBox(
+                        width: cardWidth,
+                        child: Container(
+                          padding: const EdgeInsets.all(5),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFBFDFE),
+                            border: Border.all(color: const Color(0xFFE4EAF1)),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${day.substring(0, 3)} ${date.day}',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.primaryText,
+                                ),
+                              ),
+                              const Divider(height: 6),
+                              if (entries.isEmpty)
+                                Expanded(
+                                  child: Center(
+                                    child: Text(
+                                      '-',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 9,
+                                        color: AppColors.hintText,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                Expanded(
+                                  child: ListView.separated(
+                                    physics: const ClampingScrollPhysics(),
+                                    itemCount: entries.length,
+                                    separatorBuilder: (_, _) =>
+                                        const SizedBox(height: 3),
+                                    itemBuilder: (context, entryIndex) {
+                                      final entry = entries[entryIndex];
+                                      return Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 4,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.blueButton
+                                              .withValues(alpha: 0.10),
+                                          borderRadius: BorderRadius.circular(
+                                            3,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${entry.startTime}-${entry.endTime}\n${entry.subject}${entry.room.isNotEmpty ? ' • ${entry.room}' : ''}',
+                                          maxLines: 3,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.poppins(
+                                            fontSize: 8,
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.primaryText,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCalendarToolbar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE3E8EF)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _CompactToolbarButton(
+            label: 'month',
+            selected: _view == _CalendarView.month,
+            onTap: () => setState(() => _view = _CalendarView.month),
+          ),
+          _CompactToolbarButton(
+            label: 'week',
+            selected: _view == _CalendarView.week,
+            onTap: () => setState(() => _view = _CalendarView.week),
+          ),
+          _CompactToolbarButton(
+            label: 'day',
+            selected: _view == _CalendarView.day,
+            onTap: () => setState(() => _view = _CalendarView.day),
+          ),
+          const Spacer(),
+          Flexible(
+            child: Text(
+              _monthTitle(_displayedMonth),
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryText,
+              ),
+            ),
+          ),
+          const Spacer(),
+          _CompactToolbarButton(label: 'today', onTap: _goToToday),
+          _CompactToolbarButton(
+            label: '<',
+            onTap: () => _changeMonth(-1),
+            width: 25,
+          ),
+          _CompactToolbarButton(
+            label: '>',
+            onTap: () => _changeMonth(1),
+            width: 25,
+          ),
+        ],
+      ),
     );
   }
 
@@ -312,9 +820,18 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
     final cellHeight = math.max(70.0, 28.0 + maxEventsPerDate * 13.0);
 
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: AppColors.white,
-        border: Border.all(color: const Color(0xFFD9D9D9)),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFFE0E6ED)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x100F2747),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -325,7 +842,7 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
                 )
                 .toList(),
           ),
-          const Divider(height: 1, color: Color(0xFFD9D9D9)),
+          const Divider(height: 1, color: Color(0xFFE3E8EF)),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -356,16 +873,23 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
       onTap: () => setState(() => _selectedDate = date),
       borderRadius: BorderRadius.circular(4),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(3, 2, 2, 2),
+        padding: const EdgeInsets.fromLTRB(5, 4, 4, 4),
         decoration: BoxDecoration(
           color: isSelected
-              ? AppColors.blueButton.withValues(alpha: 0.12)
+              ? const Color(0xFFEAF7FA)
+              : isOutsideMonth
+              ? const Color(0xFFF8FAFC)
               : AppColors.white,
-          border: Border.all(
-            color: isToday ? AppColors.orangeButton : AppColors.border,
-            width: isToday ? 2 : 1,
+          border: Border(
+            right: const BorderSide(color: Color(0xFFE7ECF2)),
+            bottom: const BorderSide(color: Color(0xFFE7ECF2)),
+            top: isToday
+                ? const BorderSide(color: Color(0xFF2BAAC8), width: 2)
+                : BorderSide.none,
+            left: isToday
+                ? const BorderSide(color: Color(0xFF2BAAC8), width: 2)
+                : BorderSide.none,
           ),
-          borderRadius: BorderRadius.zero,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -391,25 +915,27 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
   }
 
   Widget _eventChip(CalendarEvent event) {
+    final color = _eventColor(event);
     return InkWell(
       onTap: () => _showEventDetails(event),
       borderRadius: BorderRadius.circular(2),
       child: Container(
-        margin: const EdgeInsets.only(top: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+        margin: const EdgeInsets.only(top: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         decoration: BoxDecoration(
-          color: _eventColor(event).withValues(alpha: 0.28),
-          borderRadius: BorderRadius.circular(2),
+          color: color.withValues(alpha: 0.14),
+          border: Border(left: BorderSide(color: color, width: 3)),
+          borderRadius: BorderRadius.circular(4),
         ),
         child: Text(
           event.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: GoogleFonts.poppins(
-            fontSize: 7,
-            fontWeight: FontWeight.w600,
-            color: _eventTextColor(event),
-            backgroundColor: _eventColor(event),
+            fontSize: 8,
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+            color: _eventTextColor(color),
           ),
         ),
       ),
@@ -520,8 +1046,10 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
     return parsed == null ? AppColors.yellowButton : Color(0xFF000000 | parsed);
   }
 
-  Color _eventTextColor(CalendarEvent event) {
-    final color = _eventColor(event);
+  Color _eventTextColor(dynamic eventOrColor) {
+    final color = eventOrColor is CalendarEvent
+        ? _eventColor(eventOrColor)
+        : eventOrColor as Color;
     final brightness = ThemeData.estimateBrightnessForColor(color);
     return brightness == Brightness.dark ? Colors.white : Colors.black;
   }
@@ -685,9 +1213,21 @@ class _FutureEventCalendarPageState extends State<FutureEventCalendarPage> {
       '${_weekdayNames[date.weekday % 7]}, ${_monthTitle(date)} ${date.day}';
 
   Widget _weekdayLabel(String name) {
-    return Text(
-      name,
-      style: GoogleFonts.poppins(fontSize: 9, fontWeight: FontWeight.w600),
+    return Container(
+      height: 34,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: Color(0xFFF7FAFC),
+        border: Border(right: BorderSide(color: Color(0xFFE7ECF2))),
+      ),
+      child: Text(
+        name,
+        style: GoogleFonts.poppins(
+          fontSize: 9,
+          fontWeight: FontWeight.w700,
+          color: const Color(0xFF53627A),
+        ),
+      ),
     );
   }
 
@@ -1070,11 +1610,12 @@ class _CompactToolbarButton extends StatelessWidget {
           minimumSize: Size.zero,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           backgroundColor: selected
-              ? const Color(0xFFD6D6D6)
-              : const Color(0xFFEFEFEF),
-          foregroundColor: AppColors.primaryText,
-          shape: const RoundedRectangleBorder(
-            side: BorderSide(color: Color(0xFFBDBDBD)),
+              ? const Color(0xFF26344F)
+              : const Color(0xFFF7FAFC),
+          foregroundColor: selected ? Colors.white : const Color(0xFF53627A),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(6),
+            side: const BorderSide(color: Color(0xFFDDE5EE)),
           ),
         ),
         child: Text(

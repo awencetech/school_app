@@ -747,9 +747,11 @@ class _MessagesPageState extends State<MessagesPage> {
                       color: greyText,
                     ),
                     isDense: true,
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 8,
+                      vertical: 10,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10),
@@ -766,13 +768,12 @@ class _MessagesPageState extends State<MessagesPage> {
               FilledButton(
                 onPressed: isPosting ? null : () => _postComment(message.id),
                 style: FilledButton.styleFrom(
-                  backgroundColor: primaryColor,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
+                  backgroundColor: const Color(0xFF20709C),
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(72, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
                 ),
                 child: isPosting
@@ -799,7 +800,7 @@ class _MessagesPageState extends State<MessagesPage> {
       icon: Stack(
         clipBehavior: Clip.none,
         children: [
-          const Icon(Icons.notifications_none, color: Colors.white),
+          const Icon(Icons.notifications_none, color: Color(0xFF20709C)),
           if (unreadCount > 0)
             Positioned(
               right: -5,
@@ -848,16 +849,16 @@ class _MessagesPageState extends State<MessagesPage> {
           duration: Duration(milliseconds: 220 + (index * 45)),
           opacity: 1,
           child: Card(
-            margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+            margin: const EdgeInsets.fromLTRB(4, 3, 4, 8),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: Color(0xFFE7E9EF)),
+              borderRadius: BorderRadius.circular(8),
+              side: const BorderSide(color: Color(0xFFE1E8EF)),
             ),
-            elevation: 1,
+            elevation: 0,
             shadowColor: Colors.black.withValues(alpha: 0.06),
             color: Colors.white,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -865,7 +866,7 @@ class _MessagesPageState extends State<MessagesPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
-                        radius: 22,
+                        radius: 20,
                         backgroundColor: const Color(0xFFEDEFF6),
                         child:
                             message.profileImage == null ||
@@ -878,8 +879,8 @@ class _MessagesPageState extends State<MessagesPage> {
                                 child: CachedNetworkImage(
                                   imageUrl: message.profileImage!,
                                   fit: BoxFit.cover,
-                                  width: 44,
-                                  height: 44,
+                                  width: 40,
+                                  height: 40,
                                   placeholder: (_, _) => const ColoredBox(
                                     color: Color(0xFFEDEFF6),
                                   ),
@@ -901,8 +902,8 @@ class _MessagesPageState extends State<MessagesPage> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.topBar.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(6),
+                                color: const Color(0xFFEAF5F8),
+                                borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 message.category,
@@ -917,9 +918,9 @@ class _MessagesPageState extends State<MessagesPage> {
                             Text(
                               message.title,
                               style: GoogleFonts.poppins(
-                                fontSize: 16,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.primary,
+                                color: const Color(0xFF1C2D43),
                                 height: 1.25,
                               ),
                             ),
@@ -963,8 +964,8 @@ class _MessagesPageState extends State<MessagesPage> {
                   Text(
                     message.message,
                     style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      height: 1.5,
+                      fontSize: 12,
+                      height: 1.45,
                       color: const Color(0xFF414141),
                     ),
                   ),
@@ -1003,9 +1004,10 @@ class _MessagesPageState extends State<MessagesPage> {
                         label: Text(isLiked ? 'Liked' : 'Like'),
                         style: TextButton.styleFrom(
                           foregroundColor: isLiked
-                              ? AppColors.topBar
-                              : AppColors.hintText,
+                              ? const Color(0xFF20709C)
+                              : const Color(0xFF687386),
                           visualDensity: VisualDensity.compact,
+                          minimumSize: const Size(72, 36),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -1022,9 +1024,10 @@ class _MessagesPageState extends State<MessagesPage> {
                         ),
                         style: TextButton.styleFrom(
                           foregroundColor: isCommentsExpanded
-                              ? AppColors.topBar
-                              : AppColors.hintText,
+                              ? const Color(0xFF20709C)
+                              : const Color(0xFF687386),
                           visualDensity: VisualDensity.compact,
+                          minimumSize: const Size(118, 36),
                         ),
                       ),
                     ],
@@ -1056,14 +1059,13 @@ class _MessagesPageState extends State<MessagesPage> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = AppColors.topBar;
-    final bgColor = const Color(0xFFF7F8FC);
     final greyText = const Color(0xFF757575);
     final currentUserId = context.watch<AppState>().currentUserId?.trim() ?? '';
 
     return Theme(
       data: Theme.of(context),
       child: Scaffold(
-        backgroundColor: bgColor,
+        backgroundColor: const Color(0xFFF5F8FA),
         appBar: widget.quickAccessTitle != null
             ? QuickAccessAppBar(
                 title: widget.quickAccessTitle!,
@@ -1082,21 +1084,32 @@ class _MessagesPageState extends State<MessagesPage> {
                 ],
               )
             : AppBar(
-                backgroundColor: primaryColor,
+                backgroundColor: const Color(0xFFF7FAFC),
+                foregroundColor: const Color(0xFF1C2D43),
                 elevation: 0,
+                toolbarHeight: 56,
+                centerTitle: true,
+                bottom: const PreferredSize(
+                  preferredSize: Size.fromHeight(1),
+                  child: Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Color(0xFFE3EAF0),
+                  ),
+                ),
                 leading: IconButton(
                   onPressed: () => navigateBack(context),
                   icon: const Icon(
                     Icons.arrow_back_ios_new,
-                    color: Colors.white,
+                    color: Color(0xFF1C2D43),
                   ),
                 ),
                 title: Text(
                   'Messages',
                   style: GoogleFonts.poppins(
                     fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1C2D43),
                   ),
                 ),
                 actions: [
@@ -1166,19 +1179,59 @@ class _MessagesPageState extends State<MessagesPage> {
                     ],
                   ),
                 )
-              : ListView.builder(
-                  padding: const EdgeInsets.only(top: 8, bottom: 16),
-                  itemCount: _messages.length,
-                  itemBuilder: (context, index) {
-                    final message = _messages[index];
-                    final controller = _commentControllers[message.id]!;
-                    return _buildMessageCard(
-                      message: message,
-                      controller: controller,
-                      currentUserId: currentUserId,
-                      index: index,
-                    );
-                  },
+              : Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        border: Border(
+                          bottom: BorderSide(color: Color(0xFFE3EAF0)),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${_messages.length} ${_messages.length == 1 ? 'notification' : 'notifications'}',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF1C2D43),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Filter messages',
+                            onPressed: _openFilter,
+                            style: IconButton.styleFrom(
+                              backgroundColor: const Color(0xFFEAF5F8),
+                              foregroundColor: const Color(0xFF20709C),
+                              minimumSize: const Size(38, 38),
+                            ),
+                            icon: const Icon(Icons.filter_list, size: 19),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
+                        itemCount: _messages.length,
+                        itemBuilder: (context, index) {
+                          final message = _messages[index];
+                          final controller = _commentControllers[message.id]!;
+                          return _buildMessageCard(
+                            message: message,
+                            controller: controller,
+                            currentUserId: currentUserId,
+                            index: index,
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
         ),
         bottomNavigationBar: _buildBottomNavigationBar(context),

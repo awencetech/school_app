@@ -57,7 +57,7 @@ class _EventsCelebrationEditPageState extends State<EventsCelebrationEditPage> {
       event == null
           ? AppRoutes.adminKnowYourSchoolEventsCelebrationEditAddEvent
           : AppRoutes.adminKnowYourSchoolEventsCelebrationEditEditEvent,
-      arguments: event,
+      arguments: KnowYourSchoolEditContext(payload: event),
     );
     if (!mounted) return;
     await _loadEvents();
@@ -440,7 +440,13 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canEdit = canEditKnowYourSchool(context);
     final isEditing = widget.event != null;
+    final title = canEdit
+        ? isEditing
+              ? 'Edit Event'
+              : 'Add Event'
+        : 'Event Details';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -451,7 +457,7 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
         ),
-        title: Text(isEditing ? 'Edit Event' : 'Add Event'),
+        title: Text(title),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -460,7 +466,7 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                isEditing ? 'Edit Event' : 'Add Event',
+                title,
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
@@ -473,6 +479,7 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
               const SizedBox(height: 20),
               TextField(
                 controller: _headingController,
+                readOnly: !canEdit,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(labelText: 'Heading *'),
               ),
@@ -516,45 +523,48 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
                       ),
               ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _uploading ? null : _pickImage,
-                    icon: _uploading
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.add_photo_alternate_outlined),
-                    label: Text(
-                      _uploading
-                          ? 'Uploading...'
-                          : _imageUrl.isEmpty
-                          ? 'Add Image'
-                          : 'Change Image',
+              if (canEdit)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _uploading ? null : _pickImage,
+                      icon: _uploading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.add_photo_alternate_outlined),
+                      label: Text(
+                        _uploading
+                            ? 'Uploading...'
+                            : _imageUrl.isEmpty
+                            ? 'Add Image'
+                            : 'Change Image',
+                      ),
                     ),
-                  ),
-                  if (_imageUrl.isNotEmpty)
-                    TextButton.icon(
-                      onPressed: () => setState(() => _imageUrl = ''),
-                      icon: const Icon(Icons.delete_outline, size: 18),
-                      label: const Text('Remove'),
-                    ),
-                ],
-              ),
+                    if (_imageUrl.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () => setState(() => _imageUrl = ''),
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        label: const Text('Remove'),
+                      ),
+                  ],
+                ),
               const SizedBox(height: 16),
               TextField(
                 controller: _subHeadingController,
+                readOnly: !canEdit,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(labelText: 'Sub Heading *'),
               ),
               const SizedBox(height: 16),
               TextField(
                 controller: _contentController,
+                readOnly: !canEdit,
                 maxLines: 6,
                 decoration: const InputDecoration(labelText: 'Event Content *'),
               ),
@@ -562,7 +572,7 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
               TextField(
                 controller: _dateController,
                 readOnly: true,
-                onTap: _pickDate,
+                onTap: canEdit ? _pickDate : null,
                 decoration: const InputDecoration(
                   labelText: 'Event Date',
                   suffixIcon: Icon(Icons.calendar_today),
@@ -590,7 +600,9 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
                           ),
                         )
                         .toList(),
-                onChanged: (value) => setState(() => _tag = value ?? 'Event'),
+                onChanged: canEdit
+                    ? (value) => setState(() => _tag = value ?? 'Event')
+                    : null,
               ),
               const SizedBox(height: 24),
               Row(
@@ -602,28 +614,31 @@ class _EventCelebrationFormPageState extends State<EventCelebrationFormPage> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: _saving ? null : _save,
-                      icon: _saving
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.save_outlined),
-                      label: Text(
-                        _saving
-                            ? 'Saving...'
-                            : isEditing
-                            ? 'Save Changes'
-                            : 'Save Event',
+                  if (canEdit) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _saving ? null : _save,
+                        icon: _saving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined),
+                        label: Text(
+                          _saving
+                              ? 'Saving...'
+                              : isEditing
+                              ? 'Save Changes'
+                              : 'Save Event',
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ],

@@ -56,7 +56,7 @@ class SplashConfigService extends ChangeNotifier {
     if (t != null && t.isNotEmpty) title = t;
     if (s != null && s.isNotEmpty) subtitle = s;
     if (y != null) since = y;
-    if (q != null && q.isNotEmpty) quote = q;
+    if (q != null) quote = q;
     imageScale = _parseFiniteDouble(scale, imageScale);
     imageOffsetX = _parseFiniteDouble(offX, imageOffsetX);
     imageOffsetY = _parseFiniteDouble(offY, imageOffsetY);
@@ -66,22 +66,37 @@ class SplashConfigService extends ChangeNotifier {
     try {
       final saved = await _repository.getMainPageInfo();
 
-      // Server authoritative: overwrite local splash values and persist
-      title = saved.splashScreen.title;
-      await PreferencesService.setString(_titleKey, title);
+      // Backend is authoritative only for fields that contain a value.
+      // Keep cached legacy data available until the backend actually has new data.
+      if (saved.splashScreen.title.trim().isNotEmpty) {
+        title = saved.splashScreen.title.trim();
+        await PreferencesService.setString(_titleKey, title);
+      }
 
-      subtitle = saved.splashScreen.subtitle;
-      await PreferencesService.setString(_subtitleKey, subtitle);
+      if (saved.splashScreen.subtitle.trim().isNotEmpty) {
+        subtitle = saved.splashScreen.subtitle.trim();
+        await PreferencesService.setString(_subtitleKey, subtitle);
+      }
 
-      since = saved.splashScreen.sinceYear;
-      await PreferencesService.setString(_sinceKey, since);
+      if (saved.splashScreen.sinceYear.trim().isNotEmpty) {
+        since = saved.splashScreen.sinceYear.trim();
+        await PreferencesService.setString(_sinceKey, since);
+      }
 
-      quote = saved.splashScreen.quote;
-      await PreferencesService.setString(_quoteKey, quote);
+      if (saved.splashScreen.quote.trim().isNotEmpty) {
+        quote = saved.splashScreen.quote.trim();
+        await PreferencesService.setString(_quoteKey, quote);
+      } else if (saved.splashScreen.quote == '') {
+        // An explicit empty quote is allowed to clear old cache.
+        quote = '';
+        await PreferencesService.setString(_quoteKey, '');
+      }
 
-      // image may be base64 or an HTTP/HTTPS URL - store as-is and let widgets choose how to render
-      imageBase64 = saved.splashScreen.image;
-      await PreferencesService.setString(_imageKey, imageBase64!);
+      // image may be base64 or an HTTP/HTTPS URL - preserve cached image until backend provides one
+      if (saved.splashScreen.image.trim().isNotEmpty) {
+        imageBase64 = saved.splashScreen.image;
+        await PreferencesService.setString(_imageKey, imageBase64!);
+      }
 
       imageScale = saved.splashScreen.imageScale;
       await PreferencesService.setString(_imageScaleKey, imageScale.toString());
@@ -108,11 +123,19 @@ class SplashConfigService extends ChangeNotifier {
   Future<void> reloadForEditor() async {
     try {
       final saved = await _repository.getSplashScreen();
-      title = saved.splashScreen.title;
-      subtitle = saved.splashScreen.subtitle;
-      since = saved.splashScreen.sinceYear;
-      quote = saved.splashScreen.quote;
-      imageBase64 = saved.splashScreen.image;
+      if (saved.splashScreen.title.trim().isNotEmpty) {
+        title = saved.splashScreen.title.trim();
+      }
+      if (saved.splashScreen.subtitle.trim().isNotEmpty) {
+        subtitle = saved.splashScreen.subtitle.trim();
+      }
+      if (saved.splashScreen.sinceYear.trim().isNotEmpty) {
+        since = saved.splashScreen.sinceYear.trim();
+      }
+      quote = saved.splashScreen.quote.trim();
+      if (saved.splashScreen.image.trim().isNotEmpty) {
+        imageBase64 = saved.splashScreen.image;
+      }
       imageScale = saved.splashScreen.imageScale;
       imageOffsetX = saved.splashScreen.imageOffsetX;
       imageOffsetY = saved.splashScreen.imageOffsetY;
@@ -154,7 +177,7 @@ class SplashConfigService extends ChangeNotifier {
       // Build splash payload using current in-memory state overridden by arguments
       final newTitle = title ?? this.title;
       final newSubtitle = subtitle ?? this.subtitle;
-      final newQuote = quote ?? this.quote;
+      final newQuote = (quote ?? this.quote).trim();
       final newSince = (since ?? this.since).trim();
       final trimmedSince = newSince;
       if (trimmedSince.isNotEmpty) {
@@ -190,7 +213,7 @@ class SplashConfigService extends ChangeNotifier {
       final payload = {
         'title': newTitle,
         'subtitle': newSubtitle,
-        'quote': newQuote,
+        'quote': newQuote.isEmpty ? null : newQuote,
         'image': newImage,
         'sinceYear': newSince,
         'imageScale': newImageScale,
@@ -201,17 +224,23 @@ class SplashConfigService extends ChangeNotifier {
 
       final updated = await _repository.updateSplashScreen(payload);
 
+      // Re-read the saved splash document so stale response/cache values cannot win.
+      final confirmed = await _repository.getSplashScreen();
+      final confirmedSplash = confirmed.splashScreen;
+
       // Update local state and preferences only after successful backend save
-      if (updated.splashScreen.title.isNotEmpty) {
+      if (confirmedSplash.title.isNotEmpty) {
+        this.title = confirmedSplash.title;
+      } else if (updated.splashScreen.title.isNotEmpty) {
         this.title = updated.splashScreen.title;
       }
-      if (updated.splashScreen.subtitle.isNotEmpty) {
+      if (confirmedSplash.subtitle.isNotEmpty) {
+        this.subtitle = confirmedSplash.subtitle;
+      } else if (updated.splashScreen.subtitle.isNotEmpty) {
         this.subtitle = updated.splashScreen.subtitle;
       }
-      if (updated.splashScreen.quote.isNotEmpty) {
-        this.quote = updated.splashScreen.quote;
-      }
-      this.since = updated.splashScreen.sinceYear;
+      this.quote = confirmedSplash.quote.trim();
+      this.since = confirmedSplash.sinceYear;
       if (updated.splashScreen.image.isNotEmpty) {
         this.imageBase64 = updated.splashScreen.image;
       }

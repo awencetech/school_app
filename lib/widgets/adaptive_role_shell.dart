@@ -870,6 +870,11 @@ class _AdaptiveRoleShellState extends State<AdaptiveRoleShell> {
                                 ?.pushNamed(profileRoute),
                             userId: appState.currentUserId ?? '',
                             isAdmin: role == 'admin',
+                            schoolName: roleDashboardRoute
+                                ? context
+                                      .watch<SchoolConfigService>()
+                                      .schoolName
+                                : null,
                             isDashboard:
                                 role == 'admin' &&
                                 routeName == AppRoutes.adminDashboard,
@@ -1766,6 +1771,7 @@ class _RoleTopBar extends StatelessWidget {
     required this.onToggleSidebar,
     required this.sidebarCollapsed,
     required this.isAdmin,
+    this.schoolName,
     required this.isDashboard,
   });
 
@@ -1776,6 +1782,7 @@ class _RoleTopBar extends StatelessWidget {
   final VoidCallback? onToggleSidebar;
   final bool sidebarCollapsed;
   final bool isAdmin;
+  final String? schoolName;
   final bool isDashboard;
 
   @override
@@ -1812,7 +1819,9 @@ class _RoleTopBar extends StatelessWidget {
                 ),
               ),
             Text(
-              'MMHSS',
+              schoolName?.trim().isNotEmpty == true
+                  ? schoolName!.trim()
+                  : 'MMHSS',
               style: TextStyle(
                 color: foregroundColor,
                 fontSize: 17,
@@ -1903,6 +1912,7 @@ class _AdminDesktopHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final schoolName = context.watch<SchoolConfigService>().schoolName.trim();
     final trimmedName = userName.trim();
     final initial = trimmedName.isEmpty ? 'A' : trimmedName[0].toUpperCase();
     return Material(
@@ -1914,8 +1924,8 @@ class _AdminDesktopHeader extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            const Text(
-              'MMHSS',
+            Text(
+              schoolName.isEmpty ? 'MMHSS' : schoolName,
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 17,

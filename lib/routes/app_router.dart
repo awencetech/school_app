@@ -626,6 +626,11 @@ class AppRouter {
         EventCelebrationFormPage(
           event: settings.arguments is EventCelebration
               ? settings.arguments as EventCelebration
+              : settings.arguments is KnowYourSchoolEditContext &&
+                    (settings.arguments as KnowYourSchoolEditContext).payload
+                        is EventCelebration
+              ? (settings.arguments as KnowYourSchoolEditContext).payload
+                    as EventCelebration
               : null,
         ),
       AppRoutes.adminKnowYourSchoolSchoolResourcesEdit =>

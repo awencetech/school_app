@@ -20,6 +20,8 @@ class DashboardExtraQuickAccess extends StatelessWidget {
     this.appBarTitle = 'Quick Access',
     this.compactWeb = false,
     this.hoverEffects = false,
+    this.mainAxisExtent,
+    this.compactAdminGrid = false,
   });
 
   final int crossAxisCount;
@@ -33,6 +35,8 @@ class DashboardExtraQuickAccess extends StatelessWidget {
   final String appBarTitle;
   final bool compactWeb;
   final bool hoverEffects;
+  final double? mainAxisExtent;
+  final bool compactAdminGrid;
 
   static const _items = [
     _ExtraAction('Groups/class Bus', Icons.directions_bus, Color(0xffe85d4a)),
@@ -73,9 +77,11 @@ class DashboardExtraQuickAccess extends StatelessWidget {
             crossAxisSpacing: kIsWeb && compactWeb
                 ? 6
                 : DashboardIconGrid.crossAxisSpacing,
-            mainAxisSpacing: DashboardIconGrid.mainAxisSpacing,
+            mainAxisSpacing: compactAdminGrid
+                ? 4
+                : DashboardIconGrid.mainAxisSpacing,
             childAspectRatio: childAspectRatio,
-            mainAxisExtent: kIsWeb && compactWeb ? 88 : 84,
+            mainAxisExtent: mainAxisExtent ?? (kIsWeb && compactWeb ? 80 : 84),
           ),
           itemCount: leadingItems.length + extraIndexes.length,
           itemBuilder: (context, index) {
@@ -119,20 +125,36 @@ class DashboardExtraQuickAccess extends StatelessWidget {
                     child: Icon(item.icon, size: 16, color: AppColors.white),
                   ),
                   const SizedBox(height: 4),
-                  Expanded(
-                    child: DashboardShortcutLabel(
-                      label: item.label,
-                      maxLines: kIsWeb && compactWeb ? 2 : 3,
-                      overflow: kIsWeb && compactWeb
-                          ? TextOverflow.ellipsis
-                          : TextOverflow.visible,
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w400,
-                        color: const Color(0xff222222),
-                      ),
-                    ),
-                  ),
+                  compactAdminGrid
+                      ? SizedBox(
+                          width: 78,
+                          height: 36,
+                          child: DashboardShortcutLabel(
+                            label: item.label,
+                            maxLines: 3,
+                            overflow: TextOverflow.visible,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              height: 1.2,
+                              fontWeight: FontWeight.w400,
+                              color: const Color(0xff222222),
+                            ),
+                          ),
+                        )
+                      : Expanded(
+                          child: DashboardShortcutLabel(
+                            label: item.label,
+                            maxLines: kIsWeb && compactWeb ? 2 : 3,
+                            overflow: kIsWeb && compactWeb
+                                ? TextOverflow.ellipsis
+                                : TextOverflow.visible,
+                            style: GoogleFonts.poppins(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w400,
+                              color: const Color(0xff222222),
+                            ),
+                          ),
+                        ),
                 ],
               ),
             );

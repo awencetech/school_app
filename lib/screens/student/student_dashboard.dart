@@ -365,6 +365,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
     final l10n = AppLocalizations.of(context);
     final config = context.watch<SchoolConfigService>();
     final schoolName = config.schoolName.trim();
+    final headerSchoolName = schoolName.isEmpty ? 'MMHSS' : schoolName;
     final desktopDashboard =
         kIsWeb &&
         RoleDesktopMode.isEnabled(context) &&
@@ -397,7 +398,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
               toolbarHeight: 56,
               centerTitle: true,
               title: Text(
-                'MMHSS',
+                headerSchoolName,
                 style: GoogleFonts.poppins(
                   color: Colors.white,
                   fontSize: 17,
@@ -428,7 +429,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
               backgroundColor: AppColors.topBar,
               foregroundColor: Colors.white,
               centerTitle: true,
-              title: Text('MMHSS', style: AppTextStyles.appTitle),
+              title: Text(headerSchoolName, style: AppTextStyles.appTitle),
               automaticallyImplyLeading: false,
             ),
       body: Stack(
@@ -479,9 +480,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                         ),
                                         const SizedBox(height: 8),
                                         Text(
-                                          schoolName.isEmpty
-                                              ? 'MMHS'
-                                              : schoolName,
+                                          headerSchoolName,
                                           style: GoogleFonts.poppins(
                                             color: Colors.white,
                                             fontSize: 18,
@@ -497,7 +496,7 @@ class _StudentDashboardState extends State<StudentDashboard> {
                               const SizedBox.shrink(),
                             const SizedBox(height: 4),
                             Text(
-                              'MMHSS',
+                              headerSchoolName,
                               textAlign: TextAlign.center,
                               style: GoogleFonts.poppins(
                                 fontSize: 22,
@@ -838,88 +837,92 @@ class _StudentDashboardState extends State<StudentDashboard> {
                                             : double.infinity,
                                       ),
                                       child: Container(
-                                    decoration: BoxDecoration(
-                                      color: AppColors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: AppColors.border,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.primary.withValues(
-                                            alpha: 0.06,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.white,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
                                           ),
-                                          blurRadius: 12,
-                                          offset: const Offset(0, 4),
+                                          border: Border.all(
+                                            color: AppColors.border,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: AppColors.primary
+                                                  .withValues(alpha: 0.06),
+                                              blurRadius: 12,
+                                              offset: const Offset(0, 4),
+                                            ),
+                                          ],
                                         ),
-                                      ],
-                                    ),
-                                    padding: const EdgeInsets.fromLTRB(
-                                      10,
-                                      8,
-                                      10,
-                                      8,
-                                    ),
-                                    child: DashboardIconGrid(
-                                      crossAxisCount: 3,
-                                      maxWebColumns: 3,
-                                      compactWeb: desktopDashboard,
-                                      mainAxisExtent: 74,
-                                      children: [
-                                        GestureDetector(
-                                          onTap: () => _navigateStudentRoute(
-                                            context,
-                                            AppRoutes.groupClassMenu,
-                                          ),
-                                          child: const _ClassTile(
-                                            icon: Icons.group,
-                                            label: 'Group/Class',
-                                            value: 'Grade 10 C',
-                                            color: Color(0xFF3B8E3C),
-                                          ),
+                                        padding: const EdgeInsets.fromLTRB(
+                                          10,
+                                          8,
+                                          10,
+                                          8,
                                         ),
-                                        GestureDetector(
-                                          onTap: () => _pushStudentPage(
-                                            context,
-                                            (_) =>
-                                                const HomeworkTodayInClassPage(
-                                                  groupId: 'grade-10-c',
-                                                  groupName: '10 C',
-                                                  groupYear: '2026-27',
-                                                  initialTabIndex: 0,
-                                                ),
-                                          ),
-                                          child: const _ClassTile(
-                                            icon: Icons.message,
-                                            label: 'HW/CW',
-                                            value: 'Messages',
-                                            color: Color(0xFFE64A19),
-                                          ),
-                                        ),
-                                        GestureDetector(
-                                          onTap: () {
-                                            if (desktopDashboard) {
-                                              setState(
-                                                () => _showMoreOptions = true,
-                                              );
-                                            } else {
-                                              _navigateStudentRoute(
+                                        child: DashboardIconGrid(
+                                          crossAxisCount: 3,
+                                          maxWebColumns: 3,
+                                          compactWeb: desktopDashboard,
+                                          mainAxisExtent: 74,
+                                          children: [
+                                            GestureDetector(
+                                              onTap: () =>
+                                                  _navigateStudentRoute(
+                                                    context,
+                                                    AppRoutes.groupClassMenu,
+                                                  ),
+                                              child: const _ClassTile(
+                                                icon: Icons.group,
+                                                label: 'Group/Class',
+                                                value: 'Grade 10 C',
+                                                color: Color(0xFF3B8E3C),
+                                              ),
+                                            ),
+                                            GestureDetector(
+                                              onTap: () => _pushStudentPage(
                                                 context,
-                                                AppRoutes.studentMoreOptions,
-                                              );
-                                            }
-                                          },
-                                          child: const _ClassTile(
-                                            icon: Icons.more_horiz,
-                                            label: 'More',
-                                            value: 'Options',
-                                            color: Color(0xFF607D8B),
-                                          ),
+                                                (_) =>
+                                                    const HomeworkTodayInClassPage(
+                                                      groupId: 'grade-10-c',
+                                                      groupName: '10 C',
+                                                      groupYear: '2026-27',
+                                                      initialTabIndex: 0,
+                                                    ),
+                                              ),
+                                              child: const _ClassTile(
+                                                icon: Icons.message,
+                                                label: 'HW/CW',
+                                                value: 'Messages',
+                                                color: Color(0xFFE64A19),
+                                              ),
+                                            ),
+                                            GestureDetector(
+                                              onTap: () {
+                                                if (desktopDashboard) {
+                                                  setState(
+                                                    () =>
+                                                        _showMoreOptions = true,
+                                                  );
+                                                } else {
+                                                  _navigateStudentRoute(
+                                                    context,
+                                                    AppRoutes
+                                                        .studentMoreOptions,
+                                                  );
+                                                }
+                                              },
+                                              child: const _ClassTile(
+                                                icon: Icons.more_horiz,
+                                                label: 'More',
+                                                value: 'Options',
+                                                color: Color(0xFF607D8B),
+                                              ),
+                                            ),
+                                          ],
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                  ),
                                   ),
                                   const SizedBox(height: 10),
                                   _DashboardSectionTitle(

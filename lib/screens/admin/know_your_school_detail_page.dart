@@ -85,6 +85,7 @@ class _KnowYourSchoolDetailPageState extends State<KnowYourSchoolDetailPage> {
   @override
   Widget build(BuildContext context) {
     final isWebsitePage = widget.title.toLowerCase() == 'website';
+    final canEdit = canEditKnowYourSchool(context);
 
     return KnowYourSchoolEditorShell(
       title: widget.title,
@@ -109,6 +110,7 @@ class _KnowYourSchoolDetailPageState extends State<KnowYourSchoolDetailPage> {
                   const SizedBox(height: 18),
                   TextField(
                     controller: _websiteController,
+                    readOnly: !canEdit,
                     keyboardType: TextInputType.url,
                     decoration: const InputDecoration(
                       labelText: 'Website URL',
@@ -117,18 +119,19 @@ class _KnowYourSchoolDetailPageState extends State<KnowYourSchoolDetailPage> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _isSaving ? null : _saveWebsite,
-                      icon: Icon(
-                        _isSaving ? Icons.hourglass_top : Icons.save_outlined,
-                      ),
-                      label: Text(
-                        _isSaving ? 'Saving...' : 'Save website link',
+                  if (canEdit)
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _isSaving ? null : _saveWebsite,
+                        icon: Icon(
+                          _isSaving ? Icons.hourglass_top : Icons.save_outlined,
+                        ),
+                        label: Text(
+                          _isSaving ? 'Saving...' : 'Save website link',
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
             )

@@ -53,10 +53,9 @@ class _SchoolResourcesPageState extends State<SchoolResourcesPage> {
         );
         break;
       case 1:
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          AppRoutes.staffDashboard,
-          (route) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(AppRoutes.staffDashboard, (route) => false);
         break;
       case 2:
         Navigator.of(context).pushNamedAndRemoveUntil(
@@ -65,10 +64,9 @@ class _SchoolResourcesPageState extends State<SchoolResourcesPage> {
         );
         break;
       case 3:
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          AppRoutes.staffResources,
-          (route) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(AppRoutes.staffResources, (route) => false);
         break;
       case 4:
         await confirmAndLogout(context);
@@ -88,7 +86,10 @@ class _SchoolResourcesPageState extends State<SchoolResourcesPage> {
             children: [
               Text(
                 resource.heading,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 8),
               Text(resource.resourceName),
@@ -120,7 +121,10 @@ class _SchoolResourcesPageState extends State<SchoolResourcesPage> {
               _InfoRow(label: 'Title', value: resource.heading),
               _InfoRow(label: 'Resource Name', value: resource.resourceName),
               _InfoRow(label: 'Date', value: _formatDate(resource.date)),
-              _InfoRow(label: 'Image URL', value: resource.imageUrl.isNotEmpty ? resource.imageUrl : 'N/A'),
+              _InfoRow(
+                label: 'Image URL',
+                value: resource.imageUrl.isNotEmpty ? resource.imageUrl : 'N/A',
+              ),
             ],
           ),
         ),
@@ -192,17 +196,17 @@ class _SchoolResourcesPageState extends State<SchoolResourcesPage> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _resources.isEmpty
-                    ? const Center(child: Text('No resources available'))
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(2, 0, 2, 5),
-                        itemCount: _resources.length,
-                        itemBuilder: (context, index) => _SchoolResourceRow(
-                          resource: _resources[index],
-                          onView: _showPreviewDialog,
-                          onInfo: _showInfoDialog,
-                          onDownload: _downloadResource,
-                        ),
-                      ),
+                ? const Center(child: Text('No resources available'))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(2, 0, 2, 5),
+                    itemCount: _resources.length,
+                    itemBuilder: (context, index) => _SchoolResourceRow(
+                      resource: _resources[index],
+                      onView: _showPreviewDialog,
+                      onInfo: _showInfoDialog,
+                      onDownload: _downloadResource,
+                    ),
+                  ),
           ),
         ],
       ),
@@ -214,7 +218,10 @@ class _SchoolResourcesPageState extends State<SchoolResourcesPage> {
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'User'),
           BottomNavigationBarItem(icon: Icon(Icons.info), label: 'Help'),
           BottomNavigationBarItem(icon: Icon(Icons.help), label: 'Support'),
-          BottomNavigationBarItem(icon: Icon(Icons.logout), label: 'Quick Menu'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.logout),
+            label: 'Quick Menu',
+          ),
         ],
       ),
     );
@@ -234,7 +241,10 @@ class _InfoRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11)),
+          Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
+          ),
           const SizedBox(height: 2),
           SelectableText(value, style: const TextStyle(fontSize: 11)),
         ],
@@ -282,20 +292,14 @@ class _SchoolResourceRow extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4),
               child: Text(
                 resource.resourceName,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xff555555),
-                ),
+                style: const TextStyle(fontSize: 12, color: Color(0xff555555)),
               ),
             ),
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
               resource.date,
-              style: const TextStyle(
-                fontSize: 10,
-                color: Color(0xff555555),
-              ),
+              style: const TextStyle(fontSize: 10, color: Color(0xff555555)),
             ),
           ),
           const SizedBox(height: 6),
@@ -311,28 +315,6 @@ class _SchoolResourceRow extends StatelessWidget {
                 icon: Icons.info_outline,
                 size: 18,
                 onTap: () => onInfo(resource),
-              ),
-              _ResourceAction(
-                icon: Icons.delete_outline,
-                size: 18,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Delete is available in the admin editor.'),
-                    ),
-                  );
-                },
-              ),
-              _ResourceAction(
-                icon: Icons.edit_outlined,
-                size: 18,
-                onTap: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Edit is available in the admin editor.'),
-                    ),
-                  );
-                },
               ),
               _ResourceAction(
                 icon: Icons.download_outlined,

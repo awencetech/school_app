@@ -540,7 +540,7 @@ void main() {
     expect(find.text('Main Screen'), findsOneWidget);
   });
 
-  testWidgets('AdminCreateIdScreen actions wrap on narrow browser widths', (
+  testWidgets('Admin Create ID list fits narrow browser widths', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -554,11 +554,11 @@ void main() {
         home: const AdminCreateIdScreen(),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Add User'), findsOneWidget);
-    expect(find.text('Force reset of Password'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Add User'), findsOneWidget);
+    expect(find.text('No Admins'), findsOneWidget);
   });
 
   testWidgets(

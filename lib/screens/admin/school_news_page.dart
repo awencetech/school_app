@@ -17,7 +17,6 @@ class SchoolNewsPage extends StatefulWidget {
 class _SchoolNewsPageState extends State<SchoolNewsPage> {
   final _service = SchoolNewsService();
   bool _loading = true;
-  bool _submitting = false;
   String? _error;
   List<SchoolNews> _items = const [];
 
@@ -56,84 +55,6 @@ class _SchoolNewsPageState extends State<SchoolNewsPage> {
     }
   }
 
-  Future<void> _openForm({SchoolNews? existing}) async {
-    final result = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _SchoolNewsFormDialog(existing: existing),
-    );
-
-    if (result == true) {
-      await _load();
-    }
-  }
-
-  Future<void> _deleteItem(SchoolNews item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete News?'),
-        content: Text('Delete “${item.title}”?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true || item.id == null || item.id!.isEmpty) return;
-
-    try {
-      setState(() => _submitting = true);
-      await _service.delete(item.id!);
-      if (!mounted) return;
-      await _load();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('News deleted successfully.')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
-  Future<void> _togglePublish(SchoolNews item) async {
-    if (item.id == null || item.id!.isEmpty) return;
-
-    try {
-      setState(() => _submitting = true);
-      await _service.publish(item.id!, published: !item.isPublished);
-      if (!mounted) return;
-      await _load();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            item.isPublished ? 'News unpublished.' : 'News published successfully.',
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
-    } finally {
-      if (mounted) setState(() => _submitting = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -153,14 +74,6 @@ class _SchoolNewsPageState extends State<SchoolNewsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: _loading || _submitting ? null : () => _openForm(),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add News'),
-                ),
-              ),
               const SizedBox(height: 12),
               const Text(
                 'Note: News is available to a user even if they are not logged in or for open to public.',
@@ -204,86 +117,82 @@ class _SchoolNewsPageState extends State<SchoolNewsPage> {
                           color: const Color(0xFFFFF1F2),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: Color(0xFFB91C1C)),
+                        ),
                       )
                     else if (_items.isEmpty)
                       const Text(
                         'No school news available.',
-                        style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Color(0xFF6B7280),
+                        ),
                       )
                     else
-                      ..._items.map((item) => Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFDEE5EE)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    '${item.formattedDate} - ${item.title}',
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF111827),
+                      ..._items.map(
+                        (item) => Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFDEE5EE)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${item.formattedDate} - ${item.title}',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF111827),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                if (item.isPublished)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFDCFCE7),
-                                      borderRadius: BorderRadius.circular(999),
+                                  if (item.isPublished)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFDCFCE7),
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Published',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          color: Color(0xFF166534),
+                                        ),
+                                      ),
                                     ),
-                                    child: const Text(
-                                      'Published',
-                                      style: TextStyle(fontSize: 10, color: Color(0xFF166534)),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              item.news,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                height: 1.6,
-                                color: Color(0xFF374151),
+                                ],
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: _loading || _submitting ? null : () => _openForm(existing: item),
-                                  icon: const Icon(Icons.edit, size: 16),
-                                  label: const Text('Edit'),
+                              const SizedBox(height: 8),
+                              Text(
+                                item.news,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  height: 1.6,
+                                  color: Color(0xFF374151),
                                 ),
-                                TextButton.icon(
-                                  onPressed: _loading || _submitting ? null : () => _deleteItem(item),
-                                  icon: const Icon(Icons.delete, size: 16),
-                                  label: const Text('Delete'),
-                                ),
-                                FilledButton.icon(
-                                  onPressed: _loading || _submitting ? null : () => _togglePublish(item),
-                                  icon: Icon(item.isPublished ? Icons.unpublished : Icons.publish, size: 16),
-                                  label: Text(item.isPublished ? 'Unpublish' : 'Publish'),
-                                ),
-                              ],
-                            ),
-                          ],
+                              ),
+                              const SizedBox(height: 12),
+                              const SizedBox.shrink(),
+                            ],
+                          ),
                         ),
-                      )),
+                      ),
                   ],
                 ),
               ),
@@ -314,10 +223,9 @@ class _SchoolNewsPageState extends State<SchoolNewsPage> {
               Navigator.of(context).pushNamed(AppRoutes.supportQuery);
               break;
             case 4:
-              Navigator.of(context).pushNamedAndRemoveUntil(
-                AppRoutes.main,
-                (route) => false,
-              );
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
               break;
           }
         },
@@ -447,9 +355,9 @@ class _SchoolNewsFormDialogState extends State<_SchoolNewsFormDialog> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -479,7 +387,10 @@ class _SchoolNewsFormDialogState extends State<_SchoolNewsFormDialog> {
                     const Expanded(
                       child: Text(
                         'Add News',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     IconButton(
@@ -543,14 +454,18 @@ class _SchoolNewsFormDialogState extends State<_SchoolNewsFormDialog> {
                   children: [
                     FilledButton(
                       onPressed: _submitting ? null : _submit,
-                      child: Text(widget.existing?.id != null ? 'Update' : 'Insert'),
+                      child: Text(
+                        widget.existing?.id != null ? 'Update' : 'Insert',
+                      ),
                     ),
                     OutlinedButton(
                       onPressed: _submitting ? null : _reset,
                       child: const Text('Reset'),
                     ),
                     TextButton(
-                      onPressed: _submitting ? null : () => Navigator.of(context).pop(false),
+                      onPressed: _submitting
+                          ? null
+                          : () => Navigator.of(context).pop(false),
                       child: const Text('Close'),
                     ),
                   ],

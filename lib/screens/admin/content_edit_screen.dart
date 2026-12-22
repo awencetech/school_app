@@ -10,6 +10,7 @@ import '../../services/school_config_service.dart';
 import '../../models/management_member.dart';
 import '../../routes/app_routes.dart';
 import '../../utils/safe_image_helper.dart';
+import '../../utils/app_notifications.dart';
 
 class ContentEditScreen extends StatefulWidget {
   const ContentEditScreen({super.key});
@@ -209,16 +210,21 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
   }
 
   Future<void> _save() async {
+    if (_isSaving) return;
     final success = await _saveContent();
     if (!mounted) return;
 
-    final message = success
-        ? 'Content saved successfully.'
-        : 'Unable to save content. Please try again.';
-
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    if (success) {
+      AppNotifications.showSaved(
+        context,
+        message: 'Content saved successfully!',
+      );
+    } else {
+      AppNotifications.showError(
+        context,
+        'Unable to save content. Please try again.',
+      );
+    }
   }
 
   Future<void> _selectImage(int index) async {
@@ -385,8 +391,24 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
     _ensureControllers();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        title: const Text('Content Edit'),
+        backgroundColor: const Color(0xFFF7FAFC),
+        foregroundColor: const Color(0xFF26344F),
+        elevation: 0,
+        toolbarHeight: 56,
+        centerTitle: true,
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: const Text(
+          'Content Edit',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: Color(0xFFE3E8EF)),
+        ),
       ),
       body: Column(
         children: [

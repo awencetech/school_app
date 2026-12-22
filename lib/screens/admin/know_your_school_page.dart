@@ -131,8 +131,10 @@ class KnowYourSchoolPage extends StatelessWidget {
                         icon: tile.icon,
                         label: tile.label,
                         color: tile.color,
-                        onTap: () =>
-                            Navigator.of(context).pushNamed(tile.route),
+                        onTap: () => Navigator.of(context).pushNamed(
+                          tile.route,
+                          arguments: const KnowYourSchoolEditContext(),
+                        ),
                       );
                     },
                   );

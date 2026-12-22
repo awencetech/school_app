@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
@@ -8,7 +7,7 @@ import 'create_user_screen.dart';
 import '../../services/user_service.dart';
 import '../../models/user.dart';
 import 'update_user_screen.dart';
-import '../../widgets/adaptive_role_shell.dart';
+import 'user_id_list_content.dart';
 
 class AdminCreateIdScreen extends StatefulWidget {
   const AdminCreateIdScreen({super.key});
@@ -57,147 +56,21 @@ class _AdminCreateIdScreenState extends State<AdminCreateIdScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     return Scaffold(
-      appBar: desktopWeb
-          ? null
-          : AppBar(
-              backgroundColor: AppColors.topBar,
-              title: const Text('Admin Create ID'),
-            ),
-      body: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              desktopWeb ? 28 : 16,
-              14,
-              desktopWeb ? 28 : 16,
-              8,
-            ),
-            child: SizedBox(
-              width: desktopWeb ? 360 : double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _addAdmin,
-                icon: const Icon(Icons.person_add_outlined, size: 18),
-                label: const Text('Add User'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.topBar,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _admins.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.admin_panel_settings_outlined,
-                            size: 64,
-                            color: Theme.of(context).primaryColor,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'No Admins',
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'No users found.',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : desktopWeb
-                ? _buildDesktopTable()
-                : ListView.builder(
-                    itemCount: _admins.length,
-                    itemBuilder: (context, index) {
-                      final admin = _admins[index];
-                      final isSuperAdmin =
-                          admin.role.toLowerCase() == 'superadmin';
-                      return Card(
-                        elevation: 1.5,
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 6,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 8,
-                          ),
-                          leading: CircleAvatar(
-                            backgroundColor: isSuperAdmin
-                                ? Colors.deepPurple.shade50
-                                : Colors.blue.shade50,
-                            child: Icon(
-                              isSuperAdmin
-                                  ? Icons.verified_user_outlined
-                                  : Icons.admin_panel_settings_outlined,
-                              color: isSuperAdmin
-                                  ? Colors.deepPurple.shade700
-                                  : AppColors.topBar,
-                            ),
-                          ),
-                          onTap: () => _editAdmin(admin.id!),
-                          title: Text(
-                            '${index + 1}. User ID: ${admin.userId}',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 2),
-                              Text('Email: ${admin.email}'),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isSuperAdmin
-                                      ? Colors.deepPurple.shade50
-                                      : Colors.blue.shade50,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  isSuperAdmin ? 'Super Admin' : 'Admin',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: isSuperAdmin
-                                        ? Colors.deepPurple.shade700
-                                        : AppColors.topBar,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+      appBar: AppBar(
+        backgroundColor: AppColors.topBar,
+        title: const Text('Admin Create ID'),
+      ),
+      body: UserIdListContent(
+        users: _admins,
+        isLoading: _isLoading,
+        emptyTitle: 'No Admins',
+        emptyIcon: Icons.admin_panel_settings_outlined,
+        showAdminRole: true,
+        onAddUser: _addAdmin,
+        onEditUser: (admin) {
+          if (admin.id != null) _editAdmin(admin.id!);
+        },
       ),
       bottomNavigationBar: AdminBottomNavigationBar(
         currentIndex: 0,
@@ -238,48 +111,4 @@ class _AdminCreateIdScreenState extends State<AdminCreateIdScreen> {
     ).push(MaterialPageRoute(builder: (_) => UpdateUserScreen(userId: id)));
     if (updated == true) _loadAdmins();
   }
-
-  Widget _buildDesktopTable() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 28),
-    child: Card(
-      clipBehavior: Clip.antiAlias,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: DataTable(
-          columns: const [
-            DataColumn(label: Text('User ID')),
-            DataColumn(label: Text('Email')),
-            DataColumn(label: Text('Role')),
-            DataColumn(label: Text('Actions')),
-          ],
-          rows: _admins
-              .map(
-                (admin) => DataRow(
-                  cells: [
-                    DataCell(Text(admin.userId)),
-                    DataCell(Text(admin.email)),
-                    DataCell(
-                      Text(
-                        admin.role.toLowerCase() == 'superadmin'
-                            ? 'Super Admin'
-                            : 'Admin',
-                      ),
-                    ),
-                    DataCell(
-                      IconButton(
-                        tooltip: 'Edit user',
-                        onPressed: admin.id == null
-                            ? null
-                            : () => _editAdmin(admin.id!),
-                        icon: const Icon(Icons.edit_outlined),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-              .toList(),
-        ),
-      ),
-    ),
-  );
 }

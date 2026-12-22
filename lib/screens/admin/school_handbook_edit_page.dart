@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/staff_handbook.dart';
 import '../../services/staff_handbook_service.dart';
+import '../../theme/app_colors.dart';
 import '../../utils/app_notifications.dart';
 import '../../widgets/know_your_school_editor_shell.dart';
 
@@ -151,7 +152,13 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
                 children: [
                   TextField(
                     controller: headingController,
-                    decoration: const InputDecoration(labelText: 'Heading *'),
+                    decoration: InputDecoration(
+                      labelText: 'Heading *',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: AppColors.border),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   const Text(
@@ -166,7 +173,7 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
                         imageUrl,
                         height: 150,
                         width: double.infinity,
-                        fit: BoxFit.cover,
+                        fit: BoxFit.contain,
                         errorBuilder: (_, _, _) => Container(
                           height: 150,
                           alignment: Alignment.center,
@@ -258,16 +265,28 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
                           const SizedBox(height: 8),
                           TextField(
                             controller: entry.value.heading,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'Sub Heading *',
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: const BorderSide(
+                                  color: AppColors.border,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 12),
                           TextField(
                             controller: entry.value.content,
                             maxLines: 4,
-                            decoration: const InputDecoration(
+                            decoration: InputDecoration(
                               labelText: 'Content *',
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: const BorderSide(
+                                  color: AppColors.border,
+                                ),
+                              ),
                             ),
                           ),
                         ],
@@ -386,6 +405,7 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
 
   @override
   Widget build(BuildContext context) {
+    final canEdit = canEditKnowYourSchool(context);
     return KnowYourSchoolEditorShell(
       title: 'School Handbook',
       icon: Icons.menu_book_outlined,
@@ -415,26 +435,53 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
                     ),
                   ),
                 if (_sections.isEmpty)
-                  const EditorSurface(
+                  EditorSurface(
                     child: SizedBox(
                       height: 180,
                       child: Center(
-                        child: Text('No sections yet. Add your first section.'),
+                        child: Text(
+                          canEdit
+                              ? 'No sections yet. Add your first section.'
+                              : 'No handbook sections are available.',
+                        ),
                       ),
                     ),
                   ),
-                ..._sections.asMap().entries.map(
-                  (entry) => _sectionCard(entry.key, entry.value),
-                ),
+                if (_sections.isNotEmpty)
+                  LayoutBuilder(
+                    builder: (context, constraints) => GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 420,
+                            mainAxisExtent: 410,
+                            crossAxisSpacing: 14,
+                            mainAxisSpacing: 14,
+                          ),
+                      itemCount: _sections.length,
+                      itemBuilder: (context, index) =>
+                          _sectionCard(index, _sections[index], canEdit),
+                    ),
+                  ),
                 const SizedBox(height: 4),
-                OutlinedButton.icon(
-                  onPressed: _addSection,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add Section'),
-                ),
+                if (canEdit)
+                  OutlinedButton.icon(
+                    onPressed: _addSection,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add Section'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.border),
+                      minimumSize: const Size.fromHeight(46),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
               ],
             ),
-      bottomSheet: _saveBar(),
+      bottomSheet: canEdit ? _saveBar() : null,
     );
   }
 
@@ -445,13 +492,18 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
     children: [
       FilledButton.icon(
         onPressed: _saving || _loading || !_loadSucceeded ? null : _save,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
         icon: const Icon(Icons.save_outlined),
         label: Text(_saving ? 'Saving...' : 'Save Changes'),
       ),
     ],
   );
 
-  Widget _sectionCard(int index, _SectionDraft section) {
+  Widget _sectionCard(int index, _SectionDraft section, bool canEdit) {
     final heading = section.heading.text.trim();
     final summary = section.subSections.isEmpty
         ? 'No content added yet.'
@@ -460,23 +512,29 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
         : 'No content added yet.';
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 14),
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: const BorderSide(color: AppColors.border),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_hasNetworkImage(section.imageUrl))
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
+            Container(
+              height: 165,
+              width: double.infinity,
+              color: const Color(0xFFF1F4F7),
+              alignment: Alignment.center,
               child: Image.network(
                 section.imageUrl,
                 width: double.infinity,
+                height: 165,
                 fit: BoxFit.contain,
-                alignment: Alignment.center,
-                errorBuilder: (_, _, _) => const SizedBox(
-                  height: 120,
-                  child: Center(child: Text('Image unavailable')),
-                ),
+                errorBuilder: (_, _, _) =>
+                    const Center(child: Text('Image unavailable')),
               ),
             )
           else
@@ -484,51 +542,72 @@ class _SchoolHandbookEditPageState extends State<SchoolHandbookEditPage> {
               height: 165,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: Colors.grey.shade200,
-                border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+                color: const Color(0xFFF1F4F7),
+                border: Border(bottom: BorderSide(color: AppColors.border)),
               ),
               child: const Center(
-                child: Icon(Icons.image_not_supported_outlined, size: 36),
+                child: Icon(
+                  Icons.image_not_supported_outlined,
+                  size: 36,
+                  color: AppColors.hintText,
+                ),
               ),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
             child: Text(
               heading.isEmpty ? 'Section ${index + 1}' : heading,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+              style: const TextStyle(
+                color: AppColors.primaryText,
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+              ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
             child: Text(
               summary,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, height: 1.5),
+              style: const TextStyle(
+                color: AppColors.secondaryText,
+                fontSize: 13,
+                height: 1.45,
+              ),
             ),
           ),
-          const Divider(height: 1),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => _editSection(index),
-                  icon: const Icon(Icons.edit_outlined, size: 17),
-                  label: const Text('Edit'),
+          if (canEdit) ...[
+            const Divider(height: 1),
+            Row(
+              mainAxisSize: MainAxisSize.max,
+              children: [
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () => _editSection(index),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Edit'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                    ),
+                  ),
                 ),
-              ),
-              Container(width: 1, height: 18, color: Colors.grey.shade300),
-              Expanded(
-                child: TextButton.icon(
-                  onPressed: () => _deleteSection(index),
-                  icon: const Icon(Icons.delete_outline, size: 17),
-                  label: const Text('Delete'),
+                Container(width: 1, height: 18, color: Colors.grey.shade300),
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: () => _deleteSection(index),
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: const Text('Delete'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.red.shade700,
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );

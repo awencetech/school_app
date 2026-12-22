@@ -80,6 +80,7 @@ class _SchoolContentManagementScreenState
   int _headmasterOrder = 0;
   List<ManagementMember> _managementMembers = [];
   bool _hasUserEdited = false;
+  bool _isSaving = false;
   bool _isSyncing = false;
 
   @override
@@ -703,6 +704,9 @@ class _SchoolContentManagementScreenState
   }
 
   Future<void> _saveContent() async {
+    if (_isSaving) return;
+    setState(() => _isSaving = true);
+
     final founderVisionText = _founderVisionDescriptionController.text.trim();
     final secretaryVisionText = _secretaryWelcomeMessageController.text.trim();
     final headmasterVisionText = _headmasterMessageController.text.trim();
@@ -735,6 +739,7 @@ class _SchoolContentManagementScreenState
     );
 
     if (!mounted) return;
+    setState(() => _isSaving = false);
     if (saved) {
       setState(() {
         _hasUserEdited = false;
@@ -787,8 +792,8 @@ class _SchoolContentManagementScreenState
         imageSource!,
         width: width,
         height: height,
-        fit: BoxFit.cover,
-        alignment: Alignment.topCenter,
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return _profileImagePlaceholder(loading: true);
@@ -804,8 +809,8 @@ class _SchoolContentManagementScreenState
               bytes,
               width: width,
               height: height,
-              fit: BoxFit.cover,
-              alignment: Alignment.topCenter,
+              fit: BoxFit.contain,
+              alignment: Alignment.center,
               errorBuilder: (context, error, stackTrace) =>
                   _profileImagePlaceholder(),
             );
@@ -858,8 +863,8 @@ class _SchoolContentManagementScreenState
             Center(
               child: _buildProfileImage(
                 member.photoBase64,
-                width: 110,
-                height: 125,
+                width: 128,
+                height: 160,
                 key: const ValueKey('school-leadership-photo-preview'),
               ),
             ),
@@ -1112,10 +1117,18 @@ class _SchoolContentManagementScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.topBar,
+        backgroundColor: const Color(0xFFF7FAFC),
+        foregroundColor: const Color(0xFF26344F),
+        elevation: 0,
+        toolbarHeight: 56,
+        centerTitle: true,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: Color(0xFFE3E8EF)),
+        ),
         title: FittedBox(
           fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
+          alignment: Alignment.center,
           child: Text(
             'School Content Management',
             maxLines: 1,
@@ -1140,7 +1153,7 @@ class _SchoolContentManagementScreenState
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -1148,9 +1161,23 @@ class _SchoolContentManagementScreenState
             _buildLeadershipMembersGrid(),
             const SizedBox(height: 24),
             FilledButton.icon(
-              onPressed: _saveContent,
-              icon: const Icon(Icons.save),
-              label: const Text('Save Content'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF20709C),
+                foregroundColor: Colors.white,
+                minimumSize: const Size(150, 44),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              onPressed: _isSaving ? null : _saveContent,
+              icon: _isSaving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save),
+              label: Text(_isSaving ? 'Saving...' : 'Save Content'),
             ),
           ],
         ),

@@ -3,6 +3,7 @@ import '../../routes/app_routes.dart';
 
 import '../../models/student_request.dart';
 import '../../services/student_request_service.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/navigation/app_bottom_navigation.dart';
 import '../../widgets/quick_access_app_bar.dart';
 
@@ -65,9 +66,9 @@ class _StudentCheckApprovePageState extends State<StudentCheckApprovePage> {
       if (!mounted) return;
       await _loadRequests();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Request $status successfully.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Request $status successfully.')));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -79,57 +80,73 @@ class _StudentCheckApprovePageState extends State<StudentCheckApprovePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-        appBar: widget.quickAccessTitle != null
+      backgroundColor: AppColors.background,
+      appBar: widget.quickAccessTitle != null
           ? QuickAccessAppBar(title: widget.quickAccessTitle!)
           : AppBar(
-        backgroundColor: const Color(0xff34395f),
-        elevation: 0,
-        toolbarHeight: 44,
-        automaticallyImplyLeading: false,
-        leading: IconButton(
-          onPressed: () => navigateBack(context),
-          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-        ),
-        centerTitle: true,
-        title: Text(
-          widget.headerTitle,
-          style: const TextStyle(color: Colors.white, fontSize: 14),
-        ),
-      ),
+              backgroundColor: const Color(0xff34395f),
+              elevation: 0,
+              toolbarHeight: 44,
+              automaticallyImplyLeading: false,
+              leading: IconButton(
+                onPressed: () => navigateBack(context),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              centerTitle: true,
+              title: Text(
+                widget.headerTitle,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+              ),
+            ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Padding(
-            padding: EdgeInsets.fromLTRB(4, 8, 4, 7),
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 12),
             child: Text(
               'Messages to Approve',
-              style: TextStyle(fontSize: 11, color: Color(0xff1d3557)),
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryText,
+              ),
             ),
           ),
           const Divider(height: 1),
           Row(
             children: [
-              _Tab(
-                label: 'Super Approver',
-                selected: !_showMyMessages,
-                onTap: () => setState(() => _showMyMessages = false),
+              Expanded(
+                child: _Tab(
+                  label: 'Super Approver',
+                  selected: !_showMyMessages,
+                  onTap: () => setState(() => _showMyMessages = false),
+                ),
               ),
-              _Tab(
-                label: 'My Message',
-                selected: _showMyMessages,
-                onTap: () => setState(() => _showMyMessages = true),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _Tab(
+                  label: 'My Message',
+                  selected: _showMyMessages,
+                  onTap: () => setState(() => _showMyMessages = true),
+                ),
               ),
             ],
           ),
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: Text(
               _showMyMessages
                   ? 'No Messages Pending Approval'
                   : 'Messages to approve as Super Approver',
-              style: const TextStyle(fontSize: 10, color: Color(0xff1d3557)),
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.secondaryText,
+              ),
             ),
           ),
           Expanded(
@@ -140,7 +157,7 @@ class _StudentCheckApprovePageState extends State<StudentCheckApprovePage> {
                 : _pendingMessages.isEmpty
                 ? const Center(child: Text('No notices available.'))
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                     itemCount: _pendingMessages.length,
                     itemBuilder: (context, index) =>
                         _ApprovalCard(message: _pendingMessages[index]),
@@ -172,7 +189,7 @@ class _StudentCheckApprovePageState extends State<StudentCheckApprovePage> {
       return const Center(child: Text('No student requests pending approval.'));
     }
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       itemCount: _requests.length,
       itemBuilder: (context, index) {
         final request = _requests[index];
@@ -204,11 +221,12 @@ class _StudentRequestApprovalCard extends StatelessWidget {
         ? ''
         : '${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     return Container(
-      margin: const EdgeInsets.only(bottom: 5),
-      padding: const EdgeInsets.fromLTRB(4, 5, 4, 4),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
+        color: AppColors.white,
         border: Border.all(color: const Color(0xffdddddd)),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,31 +235,74 @@ class _StudentRequestApprovalCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const CircleAvatar(
-                radius: 18,
-                backgroundColor: Color(0xffeeeeee),
-                child: Icon(Icons.person_outline, size: 25, color: Color(0xffcccccc)),
+                radius: 22,
+                backgroundColor: Color(0xffeef1f6),
+                child: Icon(
+                  Icons.person_outline,
+                  size: 24,
+                  color: AppColors.primary,
+                ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Student: ${request.studentName.isEmpty ? request.studentUsername : request.studentName}\nUsername: ${request.studentUsername}\nRequest Type: ${request.requestType}\nDate: $dateText',
-                  style: const TextStyle(fontSize: 8, height: 1.25, color: Color(0xff355c8a)),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: AppColors.secondaryText,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 7),
-          Text('Request: ${request.title}', style: const TextStyle(fontSize: 10, color: Color(0xff333333))),
-          const SizedBox(height: 3),
-          Text('Details: ${request.description}', style: const TextStyle(fontSize: 9, height: 1.25, color: Color(0xff333333))),
-          const SizedBox(height: 3),
-          const Text('Status: Pending', style: TextStyle(fontSize: 9, color: Color(0xffff8c00))),
-          const SizedBox(height: 5),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          const SizedBox(height: 16),
+          Text(
+            request.title,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            request.description,
+            style: const TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: AppColors.secondaryText,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF4E5),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Text(
+              'Pending',
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFF9A5700),
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.end,
+            runAlignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              TextButton(onPressed: onApprove, style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero), child: const Text('Approve', style: TextStyle(fontSize: 8, color: Color(0xff087ff5)))),
-              TextButton(onPressed: onReject, style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero), child: const Text('Reject', style: TextStyle(fontSize: 8, color: Color(0xff087ff5)))),
+              OutlinedButton.icon(
+                onPressed: onReject,
+                icon: const Icon(Icons.close, size: 16),
+                label: const Text('Reject'),
+              ),
+              FilledButton.icon(
+                onPressed: onApprove,
+                icon: const Icon(Icons.check, size: 16),
+                label: const Text('Approve'),
+              ),
             ],
           ),
         ],
@@ -266,18 +327,22 @@ class _Tab extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        height: 26,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: 42,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? Colors.white : const Color(0xfff7f7f7),
-          border: Border.all(color: const Color(0xffdddddd)),
+          color: selected ? AppColors.white : AppColors.background,
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+          ),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 9,
-            color: selected ? const Color(0xff333333) : const Color(0xff087ff5),
+            fontSize: 14,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: selected ? AppColors.primary : AppColors.secondaryText,
           ),
         ),
       ),

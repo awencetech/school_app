@@ -707,6 +707,10 @@ class _AdaptiveRoleShellState extends State<AdaptiveRoleShell> {
                                   }
                                 },
                               ),
+                              const SizedBox(
+                                width: 1,
+                                child: ColoredBox(color: Color(0xFF667085)),
+                              ),
                               Expanded(
                                 child: ColoredBox(
                                   color: AppColors.background,
@@ -836,6 +840,10 @@ class _AdaptiveRoleShellState extends State<AdaptiveRoleShell> {
                         _confirmLogout(navigatorContext);
                       }
                     },
+                  ),
+                  const SizedBox(
+                    width: 1,
+                    child: ColoredBox(color: Color(0xFF667085)),
                   ),
                   Expanded(
                     child: Column(

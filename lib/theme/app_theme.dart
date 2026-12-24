@@ -8,16 +8,17 @@ class AppTheme {
   AppTheme._();
 
   static ThemeData get light {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: AppColors.primary,
-      secondary: AppColors.blueButton,
-      surface: AppColors.white,
-      onPrimary: AppColors.white,
-      onSurface: AppColors.primaryText,
-    );
+    final colorScheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.primary,
+          secondary: AppColors.blueButton,
+          surface: AppColors.white,
+          onPrimary: AppColors.white,
+          onSurface: AppColors.primaryText,
+        );
 
     final baseTextTheme = GoogleFonts.poppinsTextTheme().apply(
       bodyColor: AppColors.primaryText,
@@ -48,20 +49,29 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.white,
         elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.divider,
         thickness: 1,
         space: 24,
       ),
+      scrollbarTheme: const ScrollbarThemeData(
+        thumbVisibility: WidgetStatePropertyAll(true),
+        thumbColor: WidgetStatePropertyAll(Color(0xFF8A929E)),
+        thickness: WidgetStatePropertyAll(8),
+        radius: Radius.circular(4),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.white,
-        hintStyle: baseTextTheme.bodyMedium?.copyWith(color: AppColors.hintText),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        hintStyle: baseTextTheme.bodyMedium?.copyWith(
+          color: AppColors.hintText,
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         enabledBorder: OutlineInputBorder(
           borderSide: const BorderSide(color: AppColors.border),
           borderRadius: BorderRadius.circular(14),

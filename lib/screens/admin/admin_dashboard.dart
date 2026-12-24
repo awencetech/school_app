@@ -26,6 +26,7 @@ import '../../widgets/dashboard_icon_grid.dart';
 import '../../widgets/dashboard_summary_view.dart';
 import '../../widgets/help_menu_screen.dart';
 import '../../widgets/logout_confirmation_dialog.dart';
+import '../../widgets/main_page_side_separators.dart';
 import '../../widgets/user_action_menu.dart';
 import '../support/support_screen.dart';
 
@@ -131,13 +132,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final configuredSchoolName = context
+    final dashboardHeaderName = context
         .watch<SchoolConfigService>()
-        .schoolName
-        .trim();
-    final headerSchoolName = configuredSchoolName.isEmpty
-        ? 'MMHSS'
-        : configuredSchoolName;
+        .dashboardHeaderDisplayName;
     final webLayout = kIsWeb;
     final desktopWeb = kIsWeb && RoleDesktopMode.isDesktop(context);
     final splitDesktopDashboard =
@@ -176,7 +173,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           toolbarHeight: desktopWeb ? 50 : null,
           centerTitle: true,
           title: Text(
-            headerSchoolName,
+            dashboardHeaderName,
             style: desktopWeb
                 ? GoogleFonts.poppins(
                     color: Colors.white,
@@ -193,561 +190,570 @@ class _AdminDashboardState extends State<AdminDashboard> {
             final dashboardContent = Stack(
               children: [
                 // Main body content
-                _selectedBottomIndex == 2
-                    ? const HelpMenuScreen()
-                    : _selectedBottomIndex == 3
-                    ? const SupportScreen()
-                    : FutureBuilder<SchoolInfo>(
-                        future: DummyDataService.getSchoolInfo(),
-                        builder: (context, _) {
-                          final config = context.watch<SchoolConfigService>();
-                          final schoolName = config.schoolName.trim().isEmpty
-                              ? 'MMHSS'
-                              : config.schoolName.trim();
-                          final welcomeText = config.welcome.isNotEmpty
-                              ? config.welcome
-                              : 'Welcome ${context.watch<AppState>().currentUserId ?? 'Admin'}';
+                MainPageSideSeparators(
+                  child: _selectedBottomIndex == 2
+                      ? const HelpMenuScreen()
+                      : _selectedBottomIndex == 3
+                      ? const SupportScreen()
+                      : FutureBuilder<SchoolInfo>(
+                          future: DummyDataService.getSchoolInfo(),
+                          builder: (context, _) {
+                            final config = context.watch<SchoolConfigService>();
+                            final schoolName = config.schoolName.trim().isEmpty
+                                ? 'MMHSS'
+                                : config.schoolName.trim();
+                            final welcomeText = config.welcome.isNotEmpty
+                                ? config.welcome
+                                : 'Welcome ${context.watch<AppState>().currentUserId ?? 'Admin'}';
 
-                          final schoolContent = SingleChildScrollView(
-                            padding: EdgeInsets.fromLTRB(
-                              0,
-                              desktopWeb
-                                  ? 18
-                                  : webLayout
-                                  ? 12
-                                  : 0,
-                              0,
-                              webLayout ? 28 : 16,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Padding(
-                                  padding: EdgeInsets.only(
-                                    bottom: webLayout ? 16 : 12,
-                                  ),
-                                  child: SizedBox(
-                                    width: double.infinity,
-                                    height: webLayout ? 200 : 220,
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.zero,
-                                      child: SafeImageHelper.buildImage(
-                                        source: config.posterDisplaySource,
-                                        fit: BoxFit.cover,
-                                        width: double.infinity,
-                                        height: double.infinity,
-                                        placeholder: Container(
-                                          color: const Color(0xFF1AA596),
-                                        ),
-                                        fallback: Container(
+                            final schoolContent = SingleChildScrollView(
+                              padding: EdgeInsets.fromLTRB(
+                                0,
+                                desktopWeb
+                                    ? 18
+                                    : webLayout
+                                    ? 12
+                                    : 0,
+                                0,
+                                webLayout ? 28 : 16,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      bottom: webLayout ? 16 : 12,
+                                    ),
+                                    child: SizedBox(
+                                      width: double.infinity,
+                                      height: webLayout ? 200 : 220,
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.zero,
+                                        child: SafeImageHelper.buildImage(
+                                          source: config.posterDisplaySource,
+                                          fit: BoxFit.cover,
                                           width: double.infinity,
                                           height: double.infinity,
-                                          color: const Color(0xFF1AA596),
-                                          alignment: Alignment.center,
-                                          child: Text(
-                                            'School Poster\\n(W-1920 x H-1080)',
-                                            textAlign: TextAlign.center,
-                                            style: GoogleFonts.poppins(
-                                              fontSize: webLayout ? 24 : 22,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.primaryText,
+                                          placeholder: Container(
+                                            color: const Color(0xFF1AA596),
+                                          ),
+                                          fallback: Container(
+                                            width: double.infinity,
+                                            height: double.infinity,
+                                            color: const Color(0xFF1AA596),
+                                            alignment: Alignment.center,
+                                            child: Text(
+                                              'School Poster\\n(W-1920 x H-1080)',
+                                              textAlign: TextAlign.center,
+                                              style: GoogleFonts.poppins(
+                                                fontSize: webLayout ? 24 : 22,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppColors.primaryText,
+                                              ),
                                             ),
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  schoolName,
-                                  textAlign: TextAlign.center,
-                                  style: webLayout
-                                      ? GoogleFonts.poppins(
-                                          fontSize: 24,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.primaryText,
-                                        )
-                                      : AppTextStyles.sectionTitle,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  welcomeText,
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.poppins(
-                                    fontSize: webLayout ? 15 : 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColors.secondaryText,
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    schoolName,
+                                    textAlign: TextAlign.center,
+                                    style: webLayout
+                                        ? GoogleFonts.poppins(
+                                            fontSize: 24,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primaryText,
+                                          )
+                                        : AppTextStyles.sectionTitle,
                                   ),
-                                ),
-                                SizedBox(height: webLayout ? 18 : 12),
-                                Padding(
-                                  padding: EdgeInsets.zero,
-                                  child: ImportantNewsMarquee(
-                                    items: config.runningItems
-                                        .map(
-                                          (t) => NewsItem(
-                                            title: t,
-                                            description: '',
-                                          ),
-                                        )
-                                        .toList(),
-                                    height: webLayout ? 38 : 30,
-                                    horizontalPadding: 0,
-                                    seamlessLoop: true,
-                                  ),
-                                ),
-                                SizedBox(height: webLayout ? 22 : 16),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    0,
-                                  ),
-                                  child: Text(
-                                    l10n.quickAccess,
-                                    style: sectionTitleStyle,
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    2,
-                                    16,
-                                    0,
-                                  ),
-                                  child: Text(
-                                    l10n.quickAccessDescription,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    welcomeText,
+                                    textAlign: TextAlign.center,
                                     style: GoogleFonts.poppins(
-                                      fontSize: webLayout ? 13 : 11,
-                                      fontWeight: FontWeight.w400,
-                                      color: const Color(0xFF666666),
+                                      fontSize: webLayout ? 15 : 14,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.secondaryText,
                                     ),
                                   ),
-                                ),
-                                SizedBox(height: webLayout ? 14 : 8),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    0,
+                                  SizedBox(height: webLayout ? 18 : 12),
+                                  Padding(
+                                    padding: EdgeInsets.zero,
+                                    child: ImportantNewsMarquee(
+                                      items: config.runningItems
+                                          .map(
+                                            (t) => NewsItem(
+                                              title: t,
+                                              description: '',
+                                            ),
+                                          )
+                                          .toList(),
+                                      height: webLayout ? 38 : 30,
+                                      horizontalPadding: 0,
+                                      seamlessLoop: true,
+                                    ),
                                   ),
-                                  child: DashboardExtraQuickAccess(
-                                    crossAxisCount: desktopDashboard ? 7 : 8,
-                                    mainAxisExtent: desktopDashboard ? 80 : 72,
-                                    compactAdminGrid: true,
-                                    compactWeb: desktopDashboard,
-                                    appBarTitle: l10n.quickAccess,
-                                    leadingItems: [
-                                      _QuickAction(
-                                        icon: Icons.message,
-                                        label: l10n.messages,
-                                        color: const Color(0xFFFF7043),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes.adminQuickMessages,
-                                            ),
+                                  SizedBox(height: webLayout ? 22 : 16),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      0,
+                                      16,
+                                      0,
+                                    ),
+                                    child: Text(
+                                      l10n.quickAccess,
+                                      style: sectionTitleStyle,
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      2,
+                                      16,
+                                      0,
+                                    ),
+                                    child: Text(
+                                      l10n.quickAccessDescription,
+                                      style: GoogleFonts.poppins(
+                                        fontSize: webLayout ? 13 : 11,
+                                        fontWeight: FontWeight.w400,
+                                        color: const Color(0xFF666666),
                                       ),
-                                      _QuickAction(
-                                        icon: Icons.calendar_month,
-                                        label: l10n.calendar,
-                                        color: const Color(0xFFE53935),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes.adminQuickCalendar,
-                                            ),
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.dashboard,
-                                        label: l10n.dashboardSummary,
-                                        color: const Color(0xFF1E4D8F),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes
-                                                  .adminQuickDashboardSummary,
-                                            ),
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.edit,
-                                        label: l10n.writeMessage,
-                                        color: const Color(0xFFBF360C),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes.adminQuickWriteMessage,
-                                            ),
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.assignment_turned_in,
-                                        label: l10n.pta,
-                                        color: const Color(0xFF5E7D1F),
-                                        onTap: () => Navigator.of(
-                                          context,
-                                        ).pushNamed(AppRoutes.adminQuickPtm),
-                                      ),
-                                    ],
-                                    onGroupClassBusTap: () =>
-                                        Navigator.of(context).pushNamed(
-                                          AppRoutes.adminQuickGroupsClassBus,
+                                    ),
+                                  ),
+                                  SizedBox(height: webLayout ? 14 : 8),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      0,
+                                      16,
+                                      0,
+                                    ),
+                                    child: DashboardExtraQuickAccess(
+                                      crossAxisCount: desktopDashboard ? 7 : 8,
+                                      mainAxisExtent: desktopDashboard
+                                          ? 80
+                                          : 72,
+                                      compactAdminGrid: true,
+                                      compactWeb: desktopDashboard,
+                                      appBarTitle: l10n.quickAccess,
+                                      leadingItems: [
+                                        _QuickAction(
+                                          icon: Icons.message,
+                                          label: l10n.messages,
+                                          color: const Color(0xFFFF7043),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes.adminQuickMessages,
+                                              ),
                                         ),
-                                    onCheckApproveTap: () =>
-                                        Navigator.of(context).pushNamed(
-                                          AppRoutes.adminQuickCheckApproval,
+                                        _QuickAction(
+                                          icon: Icons.calendar_month,
+                                          label: l10n.calendar,
+                                          color: const Color(0xFFE53935),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes.adminQuickCalendar,
+                                              ),
                                         ),
-                                    onUniRouteZ2Tap: () =>
-                                        Navigator.of(context).pushNamed(
-                                          AppRoutes.adminQuickTrackUniRoute,
+                                        _QuickAction(
+                                          icon: Icons.dashboard,
+                                          label: l10n.dashboardSummary,
+                                          color: const Color(0xFF1E4D8F),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes
+                                                    .adminQuickDashboardSummary,
+                                              ),
                                         ),
-                                    onSp7Tap: () => Navigator.of(
-                                      context,
-                                    ).pushNamed(AppRoutes.adminQuickTrackSp),
-                                    onTrackTap: () => Navigator.of(
-                                      context,
-                                    ).pushNamed(AppRoutes.adminQuickTrack),
-                                  ),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 8),
-                                  child: Divider(
-                                    height: 1,
-                                    thickness: 1,
-                                    color: Color(0xFFE0E0E0),
-                                  ),
-                                ),
-                                SizedBox(height: webLayout ? 20 : 18),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    0,
-                                  ),
-                                  child: Text(
-                                    l10n.knowYourSchool,
-                                    style: sectionTitleStyle,
-                                  ),
-                                ),
-                                SizedBox(height: webLayout ? 14 : 10),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    0,
-                                  ),
-                                  child: DashboardIconGrid(
-                                    compactWeb: desktopDashboard,
-                                    crossAxisCount: desktopDashboard ? 7 : 5,
-                                    maxWebColumns: 5,
-                                    rowSpacing: 4,
-                                    mainAxisExtent: desktopDashboard ? 80 : 72,
-                                    children: [
-                                      _SchoolLinkChip(
-                                        icon: Icons.language,
-                                        label: l10n.website,
-                                        color: Color(0xFF4CAF50),
-                                        onTap: () => _openUrl(
-                                          context,
-                                          context
-                                              .read<SchoolConfigService>()
-                                              .websiteUrl,
-                                          'School website link is not available.',
+                                        _QuickAction(
+                                          icon: Icons.edit,
+                                          label: l10n.writeMessage,
+                                          color: const Color(0xFFBF360C),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes
+                                                    .adminQuickWriteMessage,
+                                              ),
                                         ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.school,
-                                        label: l10n.schoolHandbook,
-                                        color: Color(0xFFFFC107),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes
-                                                  .adminKnowYourSchoolSchoolHandbookEdit,
-                                            ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.event,
-                                        label: l10n.eventsCalendar,
-                                        color: Color(0xFFF44336),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes.adminQuickCalendar,
-                                            ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.folder_copy,
-                                        label: l10n.schoolResources,
-                                        color: Color(0xFF8D6E63),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes
-                                                  .adminKnowYourSchoolSchoolResourcesEdit,
-                                            ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.newspaper,
-                                        label: l10n.newsletter,
-                                        color: Color(0xFF5C84C3),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes
-                                                  .adminDashboardNewsletter,
-                                            ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.announcement,
-                                        label: 'Announce',
-                                        color: Color(0xFF43A047),
-                                        labelFontSize: 8,
-                                        maxLabelLines: 2,
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes
-                                                  .adminKnowYourSchoolAnnouncementEdit,
-                                            ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.people,
-                                        label: l10n.demography,
-                                        color: Color(0xFF388E3C),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes
-                                                  .adminDashboardDemography,
-                                            ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.facebook,
-                                        label: l10n.facebook,
-                                        color: Color(0xFF3B5998),
-                                        onTap: () => _openSocialUrl(
-                                          context,
-                                          SocialUrlService().getFacebookUrl,
-                                          'Facebook link is not available.',
-                                        ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.ondemand_video,
-                                        label: l10n.youtube,
-                                        color: Color(0xFFD32F2F),
-                                        onTap: () => _openSocialUrl(
-                                          context,
-                                          SocialUrlService().getYoutubeUrl,
-                                          'YouTube link is not available.',
-                                        ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.chat,
-                                        label: l10n.whatsapp,
-                                        color: Color(0xFF25D366),
-                                        onTap: () => _openWhatsapp(context),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.camera_alt,
-                                        label: l10n.instagram,
-                                        color: Color(0xFFE1306C),
-                                        onTap: () => _openSocialUrl(
-                                          context,
-                                          SocialUrlService().getInstagramUrl,
-                                          'Instagram link is not available.',
-                                        ),
-                                      ),
-                                      _SchoolLinkChip(
-                                        icon: Icons.library_books,
-                                        label: l10n.library,
-                                        color: Color(0xFF795548),
-                                        onTap: () =>
-                                            Navigator.of(context).pushNamed(
-                                              AppRoutes
-                                                  .adminKnowYourSchoolLibraryEdit,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 8),
-                                  child: Divider(
-                                    height: 1,
-                                    thickness: 1,
-                                    color: Color(0xFFE0E0E0),
-                                  ),
-                                ),
-                                SizedBox(height: webLayout ? 20 : 18),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    0,
-                                  ),
-                                  child: Text(
-                                    webLayout
-                                        ? l10n.otherMenu
-                                        : 'Other Options',
-                                    style: sectionTitleStyle,
-                                  ),
-                                ),
-                                SizedBox(height: webLayout ? 14 : 10),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    0,
-                                    16,
-                                    0,
-                                  ),
-                                  child: DashboardIconGrid(
-                                    maxWebColumns: 5,
-                                    rowSpacing: 4,
-                                    mainAxisExtent: desktopDashboard ? 80 : 72,
-                                    children: [
-                                      _QuickAction(
-                                        icon: Icons.menu,
-                                        label: l10n.otherMenu,
-                                        color: Color(0xFFB91C1C),
-                                        onTap: () {
-                                          Navigator.of(context).pushNamed(
-                                            AppRoutes.adminOtherOptions,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.group,
-                                        label: l10n.listStudents,
-                                        color: Color(0xFFF59E0B),
-                                        onTap: () {
-                                          Navigator.of(context).pushNamed(
-                                            AppRoutes.adminListStudents,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.person,
-                                        label: l10n.listTeachers,
-                                        color: Color(0xFFF43F5E),
-                                        onTap: () {
-                                          Navigator.of(context).pushNamed(
-                                            AppRoutes.adminListTeachers,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.class_,
-                                        label: l10n.listClasses,
-                                        color: Color(0xFF16A34A),
-                                        onTap: () {
-                                          Navigator.of(context).pushNamed(
-                                            AppRoutes.adminListClasses,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.group_work,
-                                        label: l10n.listOtherGroups,
-                                        color: Color(0xFF7C3AED),
-                                        onTap: () {
-                                          Navigator.of(context).pushNamed(
-                                            AppRoutes.adminOtherGroups,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.edit,
-                                        label: l10n.write,
-                                        color: Color(0xFFF97316),
-                                        onTap: () {
-                                          Navigator.of(
+                                        _QuickAction(
+                                          icon: Icons.assignment_turned_in,
+                                          label: l10n.pta,
+                                          color: const Color(0xFF5E7D1F),
+                                          onTap: () => Navigator.of(
                                             context,
-                                          ).pushNamed(AppRoutes.adminWrite);
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.newspaper,
-                                        label: l10n.schoolNews,
-                                        color: Color(0xFF3B82F6),
-                                        onTap: () {
+                                          ).pushNamed(AppRoutes.adminQuickPtm),
+                                        ),
+                                      ],
+                                      onGroupClassBusTap: () =>
                                           Navigator.of(context).pushNamed(
-                                            AppRoutes.adminSchoolNews,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.medical_services,
-                                        label: l10n.medicalEventList,
-                                        color: Color(0xFF92400E),
-                                        onTap: () {
+                                            AppRoutes.adminQuickGroupsClassBus,
+                                          ),
+                                      onCheckApproveTap: () =>
                                           Navigator.of(context).pushNamed(
-                                            AppRoutes.adminMedicalEventList,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.location_on,
-                                        label: l10n.trackBusGps,
-                                        color: Color(0xFF0EA5E9),
-                                        onTap: () {
+                                            AppRoutes.adminQuickCheckApproval,
+                                          ),
+                                      onUniRouteZ2Tap: () =>
                                           Navigator.of(context).pushNamed(
-                                            AppRoutes.adminTrackBusGps,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.badge,
-                                        label: l10n.employeeAttendance,
-                                        color: Color(0xFF2563EB),
-                                        onTap: () {
-                                          Navigator.of(context).pushNamed(
-                                            AppRoutes.adminEmployeeAttendance,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.approval,
-                                        label: l10n.employeeLeaveApproval,
-                                        color: Color(0xFF16A34A),
-                                        onTap: () {
-                                          Navigator.of(context).pushNamed(
-                                            AppRoutes.adminEmpLeaveApproval,
-                                          );
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.people_alt,
-                                        label: l10n.oneOnOne,
-                                        color: Color(0xFF4F46E5),
-                                        onTap: () {
-                                          Navigator.of(
+                                            AppRoutes.adminQuickTrackUniRoute,
+                                          ),
+                                      onSp7Tap: () => Navigator.of(
+                                        context,
+                                      ).pushNamed(AppRoutes.adminQuickTrackSp),
+                                      onTrackTap: () => Navigator.of(
+                                        context,
+                                      ).pushNamed(AppRoutes.adminQuickTrack),
+                                    ),
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 8),
+                                    child: Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: Color(0xFFE0E0E0),
+                                    ),
+                                  ),
+                                  SizedBox(height: webLayout ? 20 : 18),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      0,
+                                      16,
+                                      0,
+                                    ),
+                                    child: Text(
+                                      l10n.knowYourSchool,
+                                      style: sectionTitleStyle,
+                                    ),
+                                  ),
+                                  SizedBox(height: webLayout ? 14 : 10),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      0,
+                                      16,
+                                      0,
+                                    ),
+                                    child: DashboardIconGrid(
+                                      compactWeb: desktopDashboard,
+                                      crossAxisCount: desktopDashboard ? 7 : 5,
+                                      maxWebColumns: 5,
+                                      rowSpacing: 4,
+                                      mainAxisExtent: desktopDashboard
+                                          ? 80
+                                          : 72,
+                                      children: [
+                                        _SchoolLinkChip(
+                                          icon: Icons.language,
+                                          label: l10n.website,
+                                          color: Color(0xFF4CAF50),
+                                          onTap: () => _openUrl(
                                             context,
-                                          ).pushNamed(AppRoutes.adminOneOnOne);
-                                        },
-                                      ),
-                                      _QuickAction(
-                                        icon: Icons.door_front_door,
-                                        label: 'Gate\nRegister',
-                                        color: Color(0xFF10B981),
-                                        onTap: () {
-                                          Navigator.of(context).pushNamed(
-                                            AppRoutes.adminGateRegister,
-                                          );
-                                        },
-                                      ),
-                                    ],
+                                            context
+                                                .read<SchoolConfigService>()
+                                                .websiteUrl,
+                                            'School website link is not available.',
+                                          ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.school,
+                                          label: l10n.schoolHandbook,
+                                          color: Color(0xFFFFC107),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes
+                                                    .adminKnowYourSchoolSchoolHandbookEdit,
+                                              ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.event,
+                                          label: l10n.eventsCalendar,
+                                          color: Color(0xFFF44336),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes.adminQuickCalendar,
+                                              ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.folder_copy,
+                                          label: l10n.schoolResources,
+                                          color: Color(0xFF8D6E63),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes
+                                                    .adminKnowYourSchoolSchoolResourcesEdit,
+                                              ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.newspaper,
+                                          label: l10n.newsletter,
+                                          color: Color(0xFF5C84C3),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes
+                                                    .adminDashboardNewsletter,
+                                              ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.announcement,
+                                          label: 'Announce',
+                                          color: Color(0xFF43A047),
+                                          labelFontSize: 8,
+                                          maxLabelLines: 2,
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes
+                                                    .adminKnowYourSchoolAnnouncementEdit,
+                                              ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.people,
+                                          label: l10n.demography,
+                                          color: Color(0xFF388E3C),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes
+                                                    .adminDashboardDemography,
+                                              ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.facebook,
+                                          label: l10n.facebook,
+                                          color: Color(0xFF3B5998),
+                                          onTap: () => _openSocialUrl(
+                                            context,
+                                            SocialUrlService().getFacebookUrl,
+                                            'Facebook link is not available.',
+                                          ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.ondemand_video,
+                                          label: l10n.youtube,
+                                          color: Color(0xFFD32F2F),
+                                          onTap: () => _openSocialUrl(
+                                            context,
+                                            SocialUrlService().getYoutubeUrl,
+                                            'YouTube link is not available.',
+                                          ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.chat,
+                                          label: l10n.whatsapp,
+                                          color: Color(0xFF25D366),
+                                          onTap: () => _openWhatsapp(context),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.camera_alt,
+                                          label: l10n.instagram,
+                                          color: Color(0xFFE1306C),
+                                          onTap: () => _openSocialUrl(
+                                            context,
+                                            SocialUrlService().getInstagramUrl,
+                                            'Instagram link is not available.',
+                                          ),
+                                        ),
+                                        _SchoolLinkChip(
+                                          icon: Icons.library_books,
+                                          label: l10n.library,
+                                          color: Color(0xFF795548),
+                                          onTap: () =>
+                                              Navigator.of(context).pushNamed(
+                                                AppRoutes
+                                                    .adminKnowYourSchoolLibraryEdit,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(vertical: 8),
-                                  child: Divider(
-                                    height: 1,
-                                    thickness: 1,
-                                    color: Color(0xFFE0E0E0),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 8),
+                                    child: Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: Color(0xFFE0E0E0),
+                                    ),
                                   ),
-                                ),
-                              ],
-                            ),
-                          );
-                          return schoolContent;
-                        },
-                      ),
+                                  SizedBox(height: webLayout ? 20 : 18),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      0,
+                                      16,
+                                      0,
+                                    ),
+                                    child: Text(
+                                      webLayout
+                                          ? l10n.otherMenu
+                                          : 'Other Options',
+                                      style: sectionTitleStyle,
+                                    ),
+                                  ),
+                                  SizedBox(height: webLayout ? 14 : 10),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      0,
+                                      16,
+                                      0,
+                                    ),
+                                    child: DashboardIconGrid(
+                                      maxWebColumns: 5,
+                                      rowSpacing: 4,
+                                      mainAxisExtent: desktopDashboard
+                                          ? 80
+                                          : 72,
+                                      children: [
+                                        _QuickAction(
+                                          icon: Icons.menu,
+                                          label: l10n.otherMenu,
+                                          color: Color(0xFFB91C1C),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminOtherOptions,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.group,
+                                          label: l10n.listStudents,
+                                          color: Color(0xFFF59E0B),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminListStudents,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.person,
+                                          label: l10n.listTeachers,
+                                          color: Color(0xFFF43F5E),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminListTeachers,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.class_,
+                                          label: l10n.listClasses,
+                                          color: Color(0xFF16A34A),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminListClasses,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.group_work,
+                                          label: l10n.listOtherGroups,
+                                          color: Color(0xFF7C3AED),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminOtherGroups,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.edit,
+                                          label: l10n.write,
+                                          color: Color(0xFFF97316),
+                                          onTap: () {
+                                            Navigator.of(
+                                              context,
+                                            ).pushNamed(AppRoutes.adminWrite);
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.newspaper,
+                                          label: l10n.schoolNews,
+                                          color: Color(0xFF3B82F6),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminSchoolNews,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.medical_services,
+                                          label: l10n.medicalEventList,
+                                          color: Color(0xFF92400E),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminMedicalEventList,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.location_on,
+                                          label: l10n.trackBusGps,
+                                          color: Color(0xFF0EA5E9),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminTrackBusGps,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.badge,
+                                          label: l10n.employeeAttendance,
+                                          color: Color(0xFF2563EB),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminEmployeeAttendance,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.approval,
+                                          label: l10n.employeeLeaveApproval,
+                                          color: Color(0xFF16A34A),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminEmpLeaveApproval,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.people_alt,
+                                          label: l10n.oneOnOne,
+                                          color: Color(0xFF4F46E5),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminOneOnOne,
+                                            );
+                                          },
+                                        ),
+                                        _QuickAction(
+                                          icon: Icons.door_front_door,
+                                          label: 'Gate\nRegister',
+                                          color: Color(0xFF10B981),
+                                          onTap: () {
+                                            Navigator.of(context).pushNamed(
+                                              AppRoutes.adminGateRegister,
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 8),
+                                    child: Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      color: Color(0xFFE0E0E0),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                            return schoolContent;
+                          },
+                        ),
+                ),
 
                 // Transparent overlay to close menu when tapping outside
                 if (context.watch<UserMenuState>().isOpen)
@@ -869,11 +875,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           Expanded(
                             child: KeyedSubtree(
                               key: const ValueKey('admin-dashboard-content'),
-                              child: _selectedBottomIndex == 2
-                                  ? const HelpMenuScreen()
-                                  : _selectedBottomIndex == 3
-                                  ? const SupportScreen()
-                                  : _buildDesktopRightPanel(),
+                              child: MainPageSideSeparators(
+                                enabled:
+                                    _selectedBottomIndex == 2 ||
+                                    _selectedBottomIndex == 3,
+                                child: _selectedBottomIndex == 2
+                                    ? const HelpMenuScreen()
+                                    : _selectedBottomIndex == 3
+                                    ? const SupportScreen()
+                                    : _buildDesktopRightPanel(),
+                              ),
                             ),
                           ),
                         ],
@@ -953,7 +964,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _buildDesktopHeader() {
-    final schoolName = context.watch<SchoolConfigService>().schoolName.trim();
+    final headerName = context
+        .watch<SchoolConfigService>()
+        .dashboardHeaderDisplayName;
     return SizedBox(
       key: const ValueKey('admin-dashboard-header'),
       width: double.infinity,
@@ -966,7 +979,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 300),
               child: Text(
-                schoolName.isEmpty ? 'MMHSS' : schoolName,
+                headerName,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.poppins(
@@ -1575,7 +1588,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _buildDesktopRightDashboard() {
-    return const DashboardSummaryView(initialRole: 'admin');
+    return const MainPageSideSeparators(
+      child: DashboardSummaryView(initialRole: 'admin'),
+    );
   }
 }
 

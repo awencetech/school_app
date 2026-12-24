@@ -36,29 +36,26 @@ class StaffProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 380;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final imageSize = screenWidth < 380 ? 128.0 : 156.0;
     final paragraphs = description
         .split('\n\n')
         .map((paragraph) => paragraph.trim())
         .where((paragraph) => paragraph.isNotEmpty)
         .toList(growable: false);
 
-    final imageWidget = Container(
-      width: compact ? 88 : 100,
-      height: compact ? 88 : 100,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border.all(color: const Color(0xFFBDBDBD), width: 1),
-        borderRadius: BorderRadius.zero,
-      ),
+    final imageWidget = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: imageSize, maxHeight: imageSize),
       child: ClipRRect(
         borderRadius: BorderRadius.zero,
         child: SafeImageHelper.buildImage(
           source: image,
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-          placeholder: Container(color: AppColors.divider),
+          fit: BoxFit.contain,
+          placeholder: SizedBox(
+            width: imageSize,
+            height: imageSize,
+            child: const ColoredBox(color: AppColors.divider),
+          ),
           fallback: _emptyProfileImage(),
         ),
       ),

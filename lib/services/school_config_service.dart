@@ -13,6 +13,7 @@ import 'preferences_service.dart';
 
 class SchoolConfigService extends ChangeNotifier {
   static const _nameKey = 'school_name';
+  static const _dashboardHeaderNameKey = 'dashboard_header_name';
   static const _quoteKey = 'school_quote';
   static const _welcomeKey = 'school_welcome';
   static const _websiteKey = 'school_website_url';
@@ -66,6 +67,7 @@ class SchoolConfigService extends ChangeNotifier {
   MainPageInfoRepository get repository => _repository;
 
   String schoolName = '';
+  String dashboardHeaderName = '';
   String quote = '';
   String _welcome = '';
   String websiteUrl = '';
@@ -120,6 +122,13 @@ class SchoolConfigService extends ChangeNotifier {
 
   String get welcome =>
       _welcome.isNotEmpty ? _welcome : 'Welcome To $schoolName';
+
+  String get dashboardHeaderDisplayName {
+    final configuredName = dashboardHeaderName.trim();
+    if (configuredName.isNotEmpty) return configuredName;
+    final configuredSchoolName = schoolName.trim();
+    return configuredSchoolName.isNotEmpty ? configuredSchoolName : 'MMHSS';
+  }
 
   String? get posterDisplaySource => posterUrl ?? posterBase64;
   bool get isRunningContentLoading => _isRemoteLoading && runningItems.isEmpty;
@@ -247,6 +256,7 @@ class SchoolConfigService extends ChangeNotifier {
     _gradePageUnavailable = false;
     final cached = await PreferencesService.getStrings([
       _nameKey,
+      _dashboardHeaderNameKey,
       _quoteKey,
       _welcomeKey,
       _websiteKey,
@@ -290,6 +300,7 @@ class SchoolConfigService extends ChangeNotifier {
     ]);
 
     final name = cached[_nameKey];
+    final dashboardHeaderNameValue = cached[_dashboardHeaderNameKey];
     final quoteValue = cached[_quoteKey];
     final welcomeValue = cached[_welcomeKey];
     final websiteValue = cached[_websiteKey];
@@ -333,6 +344,9 @@ class SchoolConfigService extends ChangeNotifier {
     final linkedInValue = cached[_linkedInKey];
 
     if (name != null && name.isNotEmpty) schoolName = name;
+    if (dashboardHeaderNameValue != null) {
+      dashboardHeaderName = dashboardHeaderNameValue;
+    }
     if (quoteValue != null && quoteValue.isNotEmpty) quote = quoteValue;
     if (welcomeValue != null) _welcome = welcomeValue;
     if (websiteValue != null && websiteValue.isNotEmpty) {
@@ -450,6 +464,16 @@ class SchoolConfigService extends ChangeNotifier {
       if (serverSchoolName.isNotEmpty) {
         schoolName = serverSchoolName;
         await PreferencesService.setString(_nameKey, schoolName);
+      }
+
+      final serverDashboardHeaderName =
+          saved.schoolSettings.dashboardHeaderName;
+      if (serverDashboardHeaderName.isNotEmpty) {
+        dashboardHeaderName = serverDashboardHeaderName;
+        await PreferencesService.setString(
+          _dashboardHeaderNameKey,
+          dashboardHeaderName,
+        );
       }
 
       quote = saved.schoolSettings.schoolQuote;
@@ -780,6 +804,7 @@ class SchoolConfigService extends ChangeNotifier {
 
   Future<bool> save({
     String? schoolName,
+    String? dashboardHeaderName,
     String? quote,
     String? welcome,
     String? website,
@@ -836,6 +861,13 @@ class SchoolConfigService extends ChangeNotifier {
     final requestedWebsite = website ?? websiteUrl;
 
     final requestedSchoolName = schoolName?.trim();
+    if (dashboardHeaderName != null) {
+      this.dashboardHeaderName = dashboardHeaderName;
+      await PreferencesService.setString(
+        _dashboardHeaderNameKey,
+        dashboardHeaderName,
+      );
+    }
     if (quote != null) {
       this.quote = quote;
       await PreferencesService.setString(_quoteKey, quote);
@@ -1089,6 +1121,7 @@ class SchoolConfigService extends ChangeNotifier {
           schoolName: requestedSchoolName?.isNotEmpty == true
               ? requestedSchoolName!
               : this.schoolName,
+          dashboardHeaderName: this.dashboardHeaderName,
           schoolLogo: this.logoBase64 ?? '',
           schoolPoster: this.posterUrl ?? this.posterBase64 ?? '',
           selectedLanguage: '',
@@ -1187,6 +1220,14 @@ class SchoolConfigService extends ChangeNotifier {
         this.schoolName = updated.schoolSettings.schoolName.trim();
       }
       await PreferencesService.setString(_nameKey, this.schoolName);
+
+      if (updated.schoolSettings.dashboardHeaderName.isNotEmpty) {
+        dashboardHeaderName = updated.schoolSettings.dashboardHeaderName;
+        await PreferencesService.setString(
+          _dashboardHeaderNameKey,
+          dashboardHeaderName,
+        );
+      }
 
       if (website != null) {
         websiteUrl = website;

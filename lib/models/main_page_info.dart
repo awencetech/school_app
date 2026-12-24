@@ -118,6 +118,7 @@ class SplashScreenModel {
 class SchoolSettingsModel {
   const SchoolSettingsModel({
     this.schoolName = '',
+    this.dashboardHeaderName = '',
     this.schoolLogo = '',
     this.schoolPoster = '',
     this.selectedLanguage = '',
@@ -129,6 +130,7 @@ class SchoolSettingsModel {
   });
 
   final String schoolName;
+  final String dashboardHeaderName;
   final String schoolLogo;
   final String schoolPoster;
   final String selectedLanguage;
@@ -141,6 +143,7 @@ class SchoolSettingsModel {
   factory SchoolSettingsModel.fromJson(Map<String, dynamic> json) {
     return SchoolSettingsModel(
       schoolName: json['schoolName']?.toString() ?? '',
+      dashboardHeaderName: json['dashboardHeaderName']?.toString() ?? '',
       schoolLogo: json['schoolLogo']?.toString() ?? '',
       schoolPoster: json['schoolPoster']?.toString() ?? '',
       selectedLanguage: json['selectedLanguage']?.toString() ?? '',
@@ -158,6 +161,7 @@ class SchoolSettingsModel {
 
   Map<String, dynamic> toJson() => {
     'schoolName': schoolName,
+    'dashboardHeaderName': dashboardHeaderName,
     'schoolLogo': schoolLogo,
     'schoolPoster': schoolPoster,
     'selectedLanguage': selectedLanguage,

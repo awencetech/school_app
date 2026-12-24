@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -39,28 +40,28 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final webLayout = kIsWeb;
+    final poster = ClipRRect(
+      borderRadius: BorderRadius.zero,
+      child: SafeImageHelper.buildImage(
+        source: context.watch<SchoolConfigService>().posterDisplaySource,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        placeholder: Container(
+          color: AppColors.divider,
+          child: const Center(child: CircularProgressIndicator()),
+        ),
+        fallback: _posterUnavailable(),
+      ),
+    );
+
     return CustomScrollView(
       slivers: [
         SliverToBoxAdapter(
-          child: SizedBox(
-            width: double.infinity,
-            height: 220,
-            child: SafeImageHelper.buildImage(
-              source: context.watch<SchoolConfigService>().posterDisplaySource,
-              fit: BoxFit.cover,
-              cacheWidth:
-                  (MediaQuery.sizeOf(context).width *
-                          MediaQuery.devicePixelRatioOf(context))
-                      .round(),
-              cacheHeight: (220 * MediaQuery.devicePixelRatioOf(context))
-                  .round(),
-              placeholder: Container(
-                color: AppColors.divider,
-                child: const Center(child: CircularProgressIndicator()),
-              ),
-              fallback: _posterUnavailable(),
-            ),
-          ),
+          child: webLayout
+              ? AspectRatio(aspectRatio: 2.05, child: poster)
+              : SizedBox(width: double.infinity, height: 220, child: poster),
         ),
         const SliverToBoxAdapter(child: SizedBox(height: 16)),
         SliverToBoxAdapter(
@@ -206,8 +207,12 @@ class _NewsNote extends StatelessWidget {
 
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     final imageWidth = (MediaQuery.sizeOf(context).width * pixelRatio).round();
+    final imageHeight = (MediaQuery.sizeOf(context).width * 0.62).clamp(
+      220.0,
+      320.0,
+    );
     return Container(
-      height: 180,
+      height: imageHeight,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppColors.divider),
@@ -215,9 +220,9 @@ class _NewsNote extends StatelessWidget {
       clipBehavior: Clip.hardEdge,
       child: SafeImageHelper.buildImage(
         source: trimmed,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         cacheWidth: imageWidth,
-        cacheHeight: (180 * pixelRatio).round(),
+        cacheHeight: (imageHeight * pixelRatio).round(),
         placeholder: Container(color: AppColors.divider),
         fallback: Container(
           color: AppColors.divider,

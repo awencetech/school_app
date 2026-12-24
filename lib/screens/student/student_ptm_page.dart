@@ -232,10 +232,12 @@ class _StudentPtmPageState extends State<StudentPtmPage> {
               onRefresh: _load,
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 960),
+                  constraints: const BoxConstraints(maxWidth: 1080),
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: MediaQuery.sizeOf(context).width < 600
+                          ? 16
+                          : 28,
                       vertical: 20,
                     ),
                     children: [
@@ -456,9 +458,20 @@ class _PtmCard extends StatelessWidget {
   const _PtmCard({required this.ptm});
   final StudentPtm ptm;
 
+  void _showDetails(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        child: _PtmDetails(ptm: ptm),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(top: 10),
+    margin: const EdgeInsets.only(top: 12),
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(8),
@@ -466,46 +479,70 @@ class _PtmCard extends StatelessWidget {
     ),
     child: InkWell(
       borderRadius: BorderRadius.circular(8),
-      onTap: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        builder: (_) => _PtmDetails(ptm: ptm),
-      ),
+      onTap: () => _showDetails(context),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              ptm.title,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    ptm.title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: AppColors.primaryText,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    'Status: ${ptm.status}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 5),
-            Text(
-              'Class: ${ptm.classSection}\nDate: ${ptm.date}\nTime: ${ptm.time}\nVenue: ${ptm.venue}',
-              style: const TextStyle(fontSize: 12, height: 1.4),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _PtmInfoChip(label: 'Class', value: ptm.classSection),
+                _PtmInfoChip(label: 'Date', value: ptm.date),
+                _PtmInfoChip(label: 'Time', value: ptm.time),
+                _PtmInfoChip(label: 'Venue', value: ptm.venue),
+              ],
             ),
-            const SizedBox(height: 5),
-            Text(
-              'Status: ${ptm.status}',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 5),
+            const SizedBox(height: 12),
             Text(
               ptm.message,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12),
+              style: const TextStyle(fontSize: 13, height: 1.45),
             ),
-            const Align(
+            Align(
               alignment: Alignment.centerRight,
-              child: Text(
-                'View Details',
-                style: TextStyle(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
+              child: TextButton.icon(
+                onPressed: () => _showDetails(context),
+                icon: const Icon(Icons.open_in_new, size: 16),
+                label: const Text('View Details'),
               ),
             ),
           ],
@@ -520,64 +557,114 @@ class _PtmDetails extends StatelessWidget {
   final StudentPtm ptm;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: SizedBox(
-          width: double.infinity,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        ptm.title,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(ptm.message),
-                const SizedBox(height: 10),
-                Text(
-                  'Class: ${ptm.classSection}\nDate: ${ptm.date}\nTime: ${ptm.time}\nVenue: ${ptm.venue}',
-                ),
-                const SizedBox(height: 8),
-                Text('Status: ${ptm.status}'),
-                if (ptm.instructions.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  Text('Instructions: ${ptm.instructions}'),
-                ],
-                if (ptm.imageUrl.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: Image.network(
-                        ptm.imageUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxWidth: 420,
+      maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+    ),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  ptm.title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(ptm.message, style: const TextStyle(fontSize: 14, height: 1.5)),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _PtmInfoChip(label: 'Class', value: ptm.classSection),
+              _PtmInfoChip(label: 'Date', value: ptm.date),
+              _PtmInfoChip(label: 'Time', value: ptm.time),
+              _PtmInfoChip(label: 'Venue', value: ptm.venue),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  'Status: ${ptm.status}',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (ptm.instructions.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text('Instructions: ${ptm.instructions}'),
+          ],
+          if (ptm.imageUrl.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Image.network(
+                  ptm.imageUrl,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+class _PtmInfoChip extends StatelessWidget {
+  const _PtmInfoChip({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(6),
+    ),
+    child: Text.rich(
+      TextSpan(
+        style: const TextStyle(fontSize: 12, color: AppColors.secondaryText),
+        children: [
+          TextSpan(
+            text: '$label  ',
+            style: const TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryText,
             ),
           ),
-        ),
+          TextSpan(text: value),
+        ],
       ),
     ),
   );

@@ -425,18 +425,20 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
                     itemCount: _items.length,
                     itemBuilder: (context, index) {
                       final item = _items[index];
                       return Card(
                         key: ValueKey('content_${item.id}'),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
+                          borderRadius: BorderRadius.circular(8),
+                          side: const BorderSide(color: AppColors.divider),
                         ),
-                        margin: const EdgeInsets.only(bottom: 16),
+                        elevation: 0,
+                        margin: const EdgeInsets.only(bottom: 20),
                         child: Padding(
-                          padding: const EdgeInsets.all(16.0),
+                          padding: const EdgeInsets.all(20.0),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -447,36 +449,38 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                                   Text(
                                     'Content ${index + 1}',
                                     style: const TextStyle(
+                                      fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                   IconButton(
+                                    tooltip: 'Delete content',
                                     icon: const Icon(Icons.delete),
                                     onPressed: () => _confirmDelete(item.id),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 16),
                               Container(
-                                height: 180,
+                                height: 200,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: AppColors.white,
+                                  borderRadius: BorderRadius.circular(8),
                                   border: Border.all(color: AppColors.divider),
                                 ),
                                 clipBehavior: Clip.hardEdge,
                                 child: _buildImagePreview(item.photoBase64),
                               ),
                               const SizedBox(height: 12),
-                              Row(
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 8,
                                 children: [
-                                  Expanded(
-                                    child: ElevatedButton.icon(
-                                      onPressed: () => _selectImage(index),
-                                      icon: const Icon(Icons.upload_file),
-                                      label: const Text('Choose Image'),
-                                    ),
+                                  ElevatedButton.icon(
+                                    onPressed: () => _selectImage(index),
+                                    icon: const Icon(Icons.upload_file),
+                                    label: const Text('Choose Image'),
                                   ),
-                                  const SizedBox(width: 8),
                                   OutlinedButton.icon(
                                     onPressed: item.photoBase64.isNotEmpty
                                         ? () => _clearImage(index)
@@ -492,7 +496,7 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(color: AppColors.hintText),
                               ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 20),
                               TextField(
                                 controller: _titleControllers[index],
                                 decoration: const InputDecoration(
@@ -513,7 +517,7 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                                   });
                                 },
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 16),
                               TextField(
                                 controller: _descControllers[index],
                                 decoration: const InputDecoration(
@@ -543,7 +547,7 @@ class _ContentEditScreenState extends State<ContentEditScreen> {
                   ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

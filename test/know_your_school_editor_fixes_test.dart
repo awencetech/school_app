@@ -30,6 +30,7 @@ class _FakeSchoolConfigService extends ChangeNotifier
   @override
   Future<bool> save({
     String? schoolName,
+    String? dashboardHeaderName,
     String? quote,
     String? welcome,
     String? website,

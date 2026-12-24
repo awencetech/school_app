@@ -34,7 +34,7 @@ class AppBottomNavigation extends StatelessWidget {
     }
     final homeLabel = l10n?.home ?? 'Home';
     final schoolLabel = l10n?.school ?? 'School';
-    final dashboardLabel = 'Explore';
+    final dashboardLabel = 'Exploit';
     final supportLabel = l10n?.support ?? 'Support';
     final loginLabel = l10n?.login ?? 'Login';
     final logoutLabel = l10n?.logout ?? 'Logout';

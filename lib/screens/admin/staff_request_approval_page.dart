@@ -3,6 +3,7 @@ import '../../models/staff_leave.dart';
 import '../../services/staff_leave_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/quick_access_app_bar.dart';
 
 class StaffRequestApprovalPage extends StatefulWidget {
   const StaffRequestApprovalPage({super.key});
@@ -57,19 +58,9 @@ class _StaffRequestApprovalPageState extends State<StaffRequestApprovalPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        toolbarHeight: 58,
-        title: const Text(
-          'Check Approval',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: const Icon(Icons.arrow_back),
-        ),
+      appBar: QuickAccessAppBar(
+        title: 'Check Approval',
+        onBack: () => Navigator.of(context).maybePop(),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
@@ -78,25 +69,26 @@ class _StaffRequestApprovalPageState extends State<StaffRequestApprovalPage> {
             final horizontalPadding = constraints.maxWidth < 600 ? 16.0 : 28.0;
             return Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 960),
+                constraints: const BoxConstraints(maxWidth: 1080),
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(
                     horizontalPadding,
-                    20,
+                    16,
                     horizontalPadding,
-                    24,
+                    20,
                   ),
                   children: [
-                    const Text(
-                      'Staff Leave Requests',
-                      style: TextStyle(
-                        fontSize: 19,
-                        color: AppColors.primaryText,
-                        fontWeight: FontWeight.w700,
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        'Staff Leave Requests',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppColors.primaryText,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    const Divider(),
+                    const SizedBox(height: 8),
                     if (_loading)
                       const Padding(
                         padding: EdgeInsets.all(24),
@@ -137,68 +129,104 @@ class _StaffRequestApprovalPageState extends State<StaffRequestApprovalPage> {
       borderRadius: BorderRadius.circular(8),
     ),
     child: Padding(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Leave Request',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'From: ${request.staffName.isEmpty ? request.staffId : request.staffName}',
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          Text(
-            'Type: ${request.leaveType}',
-            style: const TextStyle(fontSize: 14),
-          ),
-          Text(
-            '${_date(request.startDate)} → ${_date(request.endDate)}',
-            style: const TextStyle(fontSize: 14),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Reason: ${request.reason}',
-            style: const TextStyle(fontSize: 14),
-          ),
-          if (request.status.isNotEmpty)
-            Text(
-              'Status: ${request.status}',
-              style: const TextStyle(
-                fontSize: 14,
-                color: Colors.orange,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              FilledButton(
-                onPressed: () => _decide(request, 'Approved'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+              const Expanded(
+                child: Text(
+                  'Leave Request',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
-                child: const Text('Accept'),
               ),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: () => _decide(request, 'Rejected'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.border),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(8),
+              if (request.status.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    request.status,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.deepOrange,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                child: const Text('Reject'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 20,
+            runSpacing: 8,
+            children: [
+              _RequestDetail(
+                label: 'From',
+                value: request.staffName.isEmpty
+                    ? request.staffId
+                    : request.staffName,
+              ),
+              _RequestDetail(label: 'Leave type', value: request.leaveType),
+              _RequestDetail(
+                label: 'Dates',
+                value:
+                    '${_date(request.startDate)} - ${_date(request.endDate)}',
               ),
             ],
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Reason',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.hintText,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            request.reason,
+            style: const TextStyle(fontSize: 14, height: 1.45),
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => _decide(request, 'Approved'),
+                  icon: const Icon(Icons.check, size: 18),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF287A52),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  label: const Text('Accept'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _decide(request, 'Rejected'),
+                  icon: const Icon(Icons.close, size: 18),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFB23B3B),
+                    side: const BorderSide(color: Color(0xFFE3B7B7)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  label: const Text('Reject'),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -221,4 +249,35 @@ class _StaffRequestApprovalPageState extends State<StaffRequestApprovalPage> {
     'Nov',
     'Dec',
   ][month - 1];
+}
+
+class _RequestDetail extends StatelessWidget {
+  const _RequestDetail({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        style: const TextStyle(
+          fontSize: 12,
+          color: AppColors.hintText,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        value,
+        style: const TextStyle(
+          fontSize: 14,
+          color: AppColors.primaryText,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    ],
+  );
 }

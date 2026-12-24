@@ -13,10 +13,12 @@ class StaffCampaignsPage extends StatefulWidget {
     super.key,
     this.headerTitle = 'MMHS',
     this.quickAccessTitle,
+    this.showQuickAccessHeader = false,
   });
 
   final String headerTitle;
   final String? quickAccessTitle;
+  final bool showQuickAccessHeader;
 
   @override
   State<StaffCampaignsPage> createState() => _StaffCampaignsPageState();
@@ -101,7 +103,11 @@ class _StaffCampaignsPageState extends State<StaffCampaignsPage> {
     final title = _titleController.text.trim();
     final description = _descriptionController.text.trim();
     final className = _classController.text.trim();
-    if (title.isEmpty || description.isEmpty || className.isEmpty || _startDate == null || _endDate == null) {
+    if (title.isEmpty ||
+        description.isEmpty ||
+        className.isEmpty ||
+        _startDate == null ||
+        _endDate == null) {
       setState(() => _error = 'Complete all required campaign fields.');
       return;
     }
@@ -151,8 +157,10 @@ class _StaffCampaignsPageState extends State<StaffCampaignsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: widget.quickAccessTitle != null
-          ? QuickAccessAppBar(title: widget.quickAccessTitle!)
+      appBar: widget.quickAccessTitle != null || widget.showQuickAccessHeader
+          ? QuickAccessAppBar(
+              title: widget.quickAccessTitle ?? widget.headerTitle,
+            )
           : AppBar(
               backgroundColor: const Color(0xff34395f),
               elevation: 0,
@@ -160,10 +168,17 @@ class _StaffCampaignsPageState extends State<StaffCampaignsPage> {
               automaticallyImplyLeading: false,
               leading: IconButton(
                 onPressed: () => navigateBack(context),
-                icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: Colors.white,
+                  size: 20,
+                ),
               ),
               centerTitle: true,
-              title: Text(widget.headerTitle, style: const TextStyle(color: Colors.white, fontSize: 14)),
+              title: Text(
+                widget.headerTitle,
+                style: const TextStyle(color: Colors.white, fontSize: 14),
+              ),
             ),
       body: _staffMode ? _staffForm() : _studentList(),
       bottomNavigationBar: _bottomNavigation(context),
@@ -176,13 +191,19 @@ class _StaffCampaignsPageState extends State<StaffCampaignsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Campaign / Survey Form', style: TextStyle(fontSize: 12, color: Color(0xff1d3557))),
+          const Text(
+            'Campaign / Survey Form',
+            style: TextStyle(fontSize: 12, color: Color(0xff1d3557)),
+          ),
           const SizedBox(height: 8),
           _field(_titleController, 'Campaign / Survey Title'),
           _field(_descriptionController, 'Description', maxLines: 3),
           DropdownButtonFormField<String>(
             initialValue: _type,
-            decoration: const InputDecoration(labelText: 'Campaign / Survey Type', border: OutlineInputBorder()),
+            decoration: const InputDecoration(
+              labelText: 'Campaign / Survey Type',
+              border: OutlineInputBorder(),
+            ),
             items: const [
               DropdownMenuItem(value: 'Campaign', child: Text('Campaign')),
               DropdownMenuItem(value: 'Survey', child: Text('Survey')),
@@ -192,36 +213,86 @@ class _StaffCampaignsPageState extends State<StaffCampaignsPage> {
           _field(_classController, 'Class / Section'),
           _dateButton('Start Date', _startDate, () => _pickDate(start: true)),
           _dateButton('End Date', _endDate, () => _pickDate(start: false)),
-          _field(_instructionsController, 'Instructions / Additional Information', maxLines: 3),
-          OutlinedButton.icon(onPressed: _pickPoster, icon: const Icon(Icons.image_outlined), label: Text(_poster?.name ?? 'Choose Image')),
-          if (_error != null) Text(_error!, style: const TextStyle(fontSize: 10, color: Colors.red)),
-          if (_success != null) Text(_success!, style: const TextStyle(fontSize: 10, color: Colors.green)),
+          _field(
+            _instructionsController,
+            'Instructions / Additional Information',
+            maxLines: 3,
+          ),
+          OutlinedButton.icon(
+            onPressed: _pickPoster,
+            icon: const Icon(Icons.image_outlined),
+            label: Text(_poster?.name ?? 'Choose Image'),
+          ),
+          if (_error != null)
+            Text(
+              _error!,
+              style: const TextStyle(fontSize: 10, color: Colors.red),
+            ),
+          if (_success != null)
+            Text(
+              _success!,
+              style: const TextStyle(fontSize: 10, color: Colors.green),
+            ),
           const SizedBox(height: 8),
-          ElevatedButton.icon(onPressed: _saving ? null : _saveCampaign, icon: const Icon(Icons.upload), label: Text(_saving ? 'Uploading...' : 'Upload Campaign')),
+          ElevatedButton.icon(
+            onPressed: _saving ? null : _saveCampaign,
+            icon: const Icon(Icons.upload),
+            label: Text(_saving ? 'Uploading...' : 'Upload Campaign'),
+          ),
           const SizedBox(height: 14),
-          const Text('Uploaded Campaigns', style: TextStyle(fontSize: 11, color: Color(0xff1d3557))),
-          if (_loading) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(strokeWidth: 2))),
+          const Text(
+            'Uploaded Campaigns',
+            style: TextStyle(fontSize: 11, color: Color(0xff1d3557)),
+          ),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
           ..._campaigns.map(_campaignCard),
         ],
       ),
     );
   }
 
-  Widget _field(TextEditingController controller, String label, {int maxLines = 1}) => Padding(
+  Widget _field(
+    TextEditingController controller,
+    String label, {
+    int maxLines = 1,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: TextField(controller: controller, maxLines: maxLines, decoration: InputDecoration(labelText: label, border: const OutlineInputBorder())),
+    child: TextField(
+      controller: controller,
+      maxLines: maxLines,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+      ),
+    ),
   );
 
-  Widget _dateButton(String label, DateTime? value, VoidCallback onTap) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: OutlinedButton.icon(onPressed: onTap, icon: const Icon(Icons.calendar_today, size: 16), label: Text('$label: ${value == null ? 'Select Date' : _date(value)}')),
-  );
+  Widget _dateButton(String label, DateTime? value, VoidCallback onTap) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: OutlinedButton.icon(
+          onPressed: onTap,
+          icon: const Icon(Icons.calendar_today, size: 16),
+          label: Text(
+            '$label: ${value == null ? 'Select Date' : _date(value)}',
+          ),
+        ),
+      );
 
   Widget _studentList() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) return Center(child: Text(_error!));
-    if (_campaigns.isEmpty) return const Center(child: Text('No campaigns available.'));
-    return ListView(padding: const EdgeInsets.all(6), children: _campaigns.map(_campaignCard).toList());
+    if (_campaigns.isEmpty) {
+      return const Center(child: Text('No campaigns available.'));
+    }
+    return ListView(
+      padding: const EdgeInsets.all(6),
+      children: _campaigns.map(_campaignCard).toList(),
+    );
   }
 
   Widget _campaignCard(StudentCampaign campaign) {
@@ -232,21 +303,33 @@ class _StaffCampaignsPageState extends State<StaffCampaignsPage> {
         children: [
           ListTile(
             leading: _image(campaign.imageUrl, width: 48, height: 48),
-            title: Text(campaign.title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-            subtitle: Text('${campaign.description}\n${campaign.type} | ${campaign.className}\n${_date(campaign.startDate)} - ${_date(campaign.endDate)}', style: const TextStyle(fontSize: 8)),
+            title: Text(
+              campaign.title,
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              '${campaign.description}\n${campaign.type} | ${campaign.className}\n${_date(campaign.startDate)} - ${_date(campaign.endDate)}',
+              style: const TextStyle(fontSize: 8),
+            ),
             trailing: TextButton(
               onPressed: () {
                 if (!_staffMode) {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => _StudentCampaignDetailPage(campaign: campaign),
+                      builder: (_) =>
+                          _StudentCampaignDetailPage(campaign: campaign),
                     ),
                   );
                   return;
                 }
-                setState(() => _selectedCampaignId = selected ? null : campaign.id);
+                setState(
+                  () => _selectedCampaignId = selected ? null : campaign.id,
+                );
               },
-              child: Text(selected ? 'Hide' : 'Select', style: const TextStyle(fontSize: 9)),
+              child: Text(
+                selected ? 'Hide' : 'Select',
+                style: const TextStyle(fontSize: 9),
+              ),
             ),
           ),
           if (selected)
@@ -272,7 +355,11 @@ class _StaffCampaignsPageState extends State<StaffCampaignsPage> {
     );
   }
 
-  Widget _image(String source, {required double width, required double height}) {
+  Widget _image(
+    String source, {
+    required double width,
+    required double height,
+  }) {
     return SafeImageHelper.buildImage(
       source: source,
       width: width,
@@ -286,12 +373,18 @@ class _StaffCampaignsPageState extends State<StaffCampaignsPage> {
     );
   }
 
-  String _date(DateTime? value) => value == null ? 'Not set' : '${value.day.toString().padLeft(2, '0')}-${value.month.toString().padLeft(2, '0')}-${value.year}';
+  String _date(DateTime? value) => value == null
+      ? 'Not set'
+      : '${value.day.toString().padLeft(2, '0')}-${value.month.toString().padLeft(2, '0')}-${value.year}';
 
   Widget _bottomNavigation(BuildContext context) => ReusableBottomNavigationBar(
     currentIndex: 2,
     onItemSelected: (index) {
-      if (index == 4) Navigator.of(context).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+      if (index == 4) {
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
+      }
     },
     items: const [
       BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
@@ -375,10 +468,9 @@ class _StudentCampaignDetailPage extends StatelessWidget {
         currentIndex: 2,
         onItemSelected: (index) {
           if (index == 4) {
-            Navigator.of(context).pushNamedAndRemoveUntil(
-              AppRoutes.main,
-              (route) => false,
-            );
+            Navigator.of(
+              context,
+            ).pushNamedAndRemoveUntil(AppRoutes.main, (route) => false);
           }
         },
         items: const [
@@ -386,7 +478,10 @@ class _StudentCampaignDetailPage extends StatelessWidget {
           BottomNavigationBarItem(icon: Icon(Icons.person), label: 'User'),
           BottomNavigationBarItem(icon: Icon(Icons.info), label: 'Help'),
           BottomNavigationBarItem(icon: Icon(Icons.help), label: 'Support'),
-          BottomNavigationBarItem(icon: Icon(Icons.logout), label: 'Quick Menu'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.logout),
+            label: 'Quick Menu',
+          ),
         ],
       ),
     );
@@ -402,7 +497,11 @@ class _StudentCampaignDetailPage extends StatelessWidget {
         height: 190,
         color: const Color(0xffeeeeee),
         alignment: Alignment.center,
-        child: const Icon(Icons.image_outlined, size: 48, color: Color(0xff999999)),
+        child: const Icon(
+          Icons.image_outlined,
+          size: 48,
+          color: Color(0xff999999),
+        ),
       ),
     );
   }

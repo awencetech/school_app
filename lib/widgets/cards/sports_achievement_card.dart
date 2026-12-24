@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/app_colors.dart';
+import 'achievement_image_size.dart';
 
 /// Compact sports achievement row used on the exploit screen.
 class SportsAchievementCard extends StatelessWidget {
@@ -23,27 +24,23 @@ class SportsAchievementCard extends StatelessWidget {
     final trimmed = image.trim();
     if (trimmed.isEmpty) {
       return const Center(
-        child: Icon(
-          Icons.image_outlined,
-          color: AppColors.hintText,
-        ),
+        child: Icon(Icons.image_outlined, color: AppColors.hintText),
       );
     }
 
     final uri = Uri.tryParse(trimmed);
-    if (uri != null && uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https')) {
+    if (uri != null &&
+        uri.hasScheme &&
+        (uri.scheme == 'http' || uri.scheme == 'https')) {
       return CachedNetworkImage(
         imageUrl: trimmed,
         width: double.infinity,
         height: double.infinity,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         placeholder: (context, url) => Container(color: AppColors.divider),
         errorWidget: (context, url, error) {
           return const Center(
-            child: Icon(
-              Icons.image_outlined,
-              color: AppColors.hintText,
-            ),
+            child: Icon(Icons.image_outlined, color: AppColors.hintText),
           );
         },
       );
@@ -60,12 +57,14 @@ class SportsAchievementCard extends StatelessWidget {
         uriData.contentAsBytes(),
         width: double.infinity,
         height: double.infinity,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
       );
     }
 
     final normalized = trimmed.toLowerCase().startsWith('data:')
-        ? trimmed.substring(trimmed.indexOf(',') + 1).replaceAll(RegExp(r'\s+'), '')
+        ? trimmed
+              .substring(trimmed.indexOf(',') + 1)
+              .replaceAll(RegExp(r'\s+'), '')
         : trimmed.replaceAll(RegExp(r'\s+'), '');
 
     try {
@@ -74,31 +73,28 @@ class SportsAchievementCard extends StatelessWidget {
         bytes,
         width: double.infinity,
         height: double.infinity,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
       );
     } catch (_) {
       return const Center(
-        child: Icon(
-          Icons.image_outlined,
-          color: AppColors.hintText,
-        ),
+        child: Icon(Icons.image_outlined, color: AppColors.hintText),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        SizedBox(
-          width: 80,
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: Container(
-                color: AppColors.white,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final imageSize = achievementImageSideForGrid(constraints.maxWidth);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: imageSize,
+              height: imageSize,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
                 child: image.isEmpty
                     ? const Center(
                         child: Icon(
@@ -109,34 +105,34 @@ class SportsAchievementCard extends StatelessWidget {
                     : _buildImage(image),
               ),
             ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: const Color(0xFF222222),
-                ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF222222),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    description,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFF616161),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                description,
-                style: GoogleFonts.poppins(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  color: const Color(0xFF616161),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 }

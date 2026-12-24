@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../generated/l10n/app_localizations.dart';
 import '../theme/app_colors.dart';
 import 'dashboard_icon_grid.dart';
+import 'quick_access_app_bar.dart';
 
 class DashboardExtraQuickAccess extends StatelessWidget {
   const DashboardExtraQuickAccess({
@@ -209,12 +210,7 @@ class _ExtraQuickAccessDetailsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: const Color(0xff34395f),
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        title: Text(appBarTitle, style: const TextStyle(fontSize: 14)),
-      ),
+      appBar: QuickAccessAppBar(title: appBarTitle),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

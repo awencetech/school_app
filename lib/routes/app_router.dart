@@ -461,7 +461,9 @@ class AppRouter {
       AppRoutes.groupClassMenu => const GroupClassMenuScreen(),
       AppRoutes.studentMenu => const StudentMenuScreen(),
       AppRoutes.staffDashboard => const StaffDashboard(),
-      AppRoutes.staffDashboardMessages => const MessagesPage(),
+      AppRoutes.staffDashboardMessages => const MessagesPage(
+        quickAccessTitle: 'Messages',
+      ),
       AppRoutes.staffUploadHomework => const StaffUploadHomeworkPage(),
       AppRoutes.staffWriteMessage => const StaffWriteMessagePage(),
       AppRoutes.staffRequest => const StaffLeaveRequestPage(),
@@ -474,30 +476,42 @@ class AppRouter {
       AppRoutes.staffWriteGroupMessageClasses => const StaffMessageTargetsPage(
         targetType: StaffMessageTargetType.classes,
       ),
-      AppRoutes.staffCampaignSurvey => const StaffCampaignsPage(),
+      AppRoutes.staffCampaignSurvey => const StaffCampaignsPage(
+        headerTitle: 'Campaign Survey',
+        showQuickAccessHeader: true,
+      ),
       AppRoutes.staffPtm => const StudentPtmPage(
         headerTitle: 'PTM',
+        quickAccessTitle: 'PTM',
         staffMode: true,
       ),
       AppRoutes.staffGroupsBuses => const StudentGroupClassBusPage(
         headerTitle: 'Groups/Class Buses',
+        quickAccessTitle: 'Groups/Class Buses',
       ),
       AppRoutes.staffCheckApprove => const StudentCheckApprovePage(
         headerTitle: 'Check Approve',
+        quickAccessTitle: 'Check Approve',
         approvalMode: true,
       ),
       AppRoutes.staffTrackUniRoute => const StudentUniRoutePage(
         headerTitle: 'Track UNI Route',
+        quickAccessTitle: 'Track UNI Route',
       ),
       AppRoutes.staffTrackSp7 => const StudentUniRoutePage(
         headerTitle: 'Track SP7',
+        quickAccessTitle: 'Track SP7',
       ),
-      AppRoutes.staffTrack => const StudentUniRoutePage(headerTitle: 'Track'),
+      AppRoutes.staffTrack => const StudentUniRoutePage(
+        headerTitle: 'Track',
+        quickAccessTitle: 'Track',
+      ),
       AppRoutes.staffOverviewDashboard => const StaffOverviewDashboardPage(),
       AppRoutes.staffEventCalendar => const FutureEventCalendarPage(
         groupId: 'grade-10-c',
         groupName: 'Grade 10 C',
         isStaffView: true,
+        quickAccessTitle: 'Future Events',
       ),
       AppRoutes.staffInfo => (() {
         final staff = settings.arguments;
@@ -540,35 +554,47 @@ class AppRouter {
             employeeName: (values['employeeName'] ?? pathEmployee).toString(),
           );
         })(),
-      AppRoutes.adminQuickMessages => const MessagesPage(),
+      AppRoutes.adminQuickMessages => const MessagesPage(
+        quickAccessTitle: 'Messages',
+      ),
       AppRoutes.adminQuickCalendar => const FutureEventCalendarPage(
         groupId: 'grade-10-c',
         groupName: 'Grade 10 C',
         isStaffView: true,
+        quickAccessTitle: 'Future Events',
       ),
       AppRoutes.adminQuickDashboardSummary =>
         const StaffOverviewDashboardPage(),
       AppRoutes.adminQuickWriteMessage => const AdminWriteMessagePage(),
       AppRoutes.adminQuickRequest => const StaffRequestMessagePage(
         headerTitle: 'Request List',
+        quickAccessTitle: 'Request List',
       ),
       AppRoutes.adminQuickGroupClass => const StaffCampaignsPage(
         headerTitle: 'Group Class',
+        quickAccessTitle: 'Group Class',
       ),
-      AppRoutes.adminQuickPtm => const StudentPtmPage(headerTitle: 'PTM'),
+      AppRoutes.adminQuickPtm => const StudentPtmPage(
+        headerTitle: 'PTM',
+        quickAccessTitle: 'PTM',
+      ),
       AppRoutes.adminQuickGroupsClassBus => const StudentGroupClassBusPage(
         headerTitle: 'Groups/Class Bus',
         comingSoon: true,
+        quickAccessTitle: 'Groups/Class Bus',
       ),
       AppRoutes.adminQuickCheckApproval => const StaffRequestApprovalPage(),
       AppRoutes.adminQuickTrackUniRoute => const StudentUniRoutePage(
         headerTitle: 'UNI Route',
+        quickAccessTitle: 'UNI Route',
       ),
       AppRoutes.adminQuickTrackSp => const StudentUniRoutePage(
         headerTitle: 'SP Route',
+        quickAccessTitle: 'SP Route',
       ),
       AppRoutes.adminQuickTrack => const StudentUniRoutePage(
         headerTitle: 'Track',
+        quickAccessTitle: 'Track',
       ),
       AppRoutes.adminMedicalEventList => const AdminMedicalEventListPage(),
       AppRoutes.adminMedicalEventListView => AdminMedicalEventViewPage(

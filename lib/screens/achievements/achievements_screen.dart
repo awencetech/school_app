@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../services/school_config_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../../widgets/cards/achievement_image_size.dart';
 import '../../widgets/cards/student_achievement_card.dart';
 import '../../widgets/cards/sports_achievement_card.dart';
 
@@ -89,15 +90,7 @@ class _AchievementsBody extends StatelessWidget {
                     )
                   : const SizedBox.shrink()
             else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 0.68,
-                ),
+              _studentGrid(
                 itemCount: gradeXStudents.length,
                 itemBuilder: (context, index) {
                   final student = gradeXStudents[index];
@@ -105,7 +98,7 @@ class _AchievementsBody extends StatelessWidget {
                     image: student.photoBase64,
                     studentName: student.studentName,
                     marks: student.marks,
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                   );
                 },
               ),
@@ -135,15 +128,7 @@ class _AchievementsBody extends StatelessWidget {
                     )
                   : const SizedBox.shrink()
             else
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 3,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 16,
-                  childAspectRatio: 0.68,
-                ),
+              _studentGrid(
                 itemCount: gradeXIIStudents.length,
                 itemBuilder: (context, index) {
                   final student = gradeXIIStudents[index];
@@ -151,7 +136,7 @@ class _AchievementsBody extends StatelessWidget {
                     image: student.photoBase64,
                     studentName: student.studentName,
                     marks: student.marks,
-                    fit: BoxFit.cover,
+                    fit: BoxFit.contain,
                   );
                 },
               ),
@@ -190,4 +175,25 @@ class _AchievementsBody extends StatelessWidget {
       ],
     );
   }
+
+  Widget _studentGrid({
+    required int itemCount,
+    required IndexedWidgetBuilder itemBuilder,
+  }) => LayoutBuilder(
+    builder: (context, constraints) {
+      final imageSide = achievementImageSideForGrid(constraints.maxWidth);
+      return GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 16,
+          mainAxisExtent: imageSide + 68,
+        ),
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+      );
+    },
+  );
 }

@@ -92,10 +92,7 @@ class _HelpMenuScreenState extends State<HelpMenuScreen> {
     );
   }
 
-  Widget _checkIn({
-    required int index,
-    required String healthQuestion,
-  }) {
+  Widget _checkIn({required int index, required String healthQuestion}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -338,7 +335,7 @@ class HelpContentScreen extends StatelessWidget {
       'Write Msg!, Communicate',
       Icons.edit,
       Color(0xffff1515),
-      'From here write messages. A parent can write message to the Teacher or School Management.',
+      'From here write messages. A parent can write message to the Teacher or School Management. All messages may need to go through approval before it reaches the recipient.',
     ),
     _HelpItem(
       'Class Demography',
@@ -406,6 +403,99 @@ class HelpContentScreen extends StatelessWidget {
       Color(0xffff6b12),
       'Facility available only for teachers. Use this to give badges to student to appreciate and recognise them.',
     ),
+    _HelpItem(
+      'Write Msg!, Communicate',
+      Icons.edit,
+      Color(0xffff1515),
+      'From here write messages. A parent can write message to the Teacher or School Management. All messages may need to go through approval before it reaches the recipient.',
+    ),
+    _HelpItem(
+      'Leave, Approval',
+      Icons.thumb_up,
+      Color(0xff37aba8),
+      'Approve and Manage Leave requests.',
+    ),
+    _HelpItem(
+      'Online Assignments',
+      Icons.insert_drive_file,
+      Color(0xffe28256),
+      'Takes you to Online Assignments menu',
+    ),
+    _HelpItem(
+      'Video Conference',
+      Icons.videocam,
+      Color(0xff5084b4),
+      'Takes you to video conference menu.',
+    ),
+  ];
+
+  static const _studentItems = [
+    _HelpItem(
+      'Achievements Awards',
+      Icons.emoji_events,
+      Color(0xff9a165a),
+      'Find reviews about the student here from the teachers. Available only when entered by teachers. Also, find digital Recognition/Certificate/Awards/Prize given by Teachers to Students here. It can also be scanned copies of certificates loaded by the school. Available only when entered by the school. And Find record of all the badges given by school or teacher to the student. Only badges that were given in the last 30 days are shown on student tile or student info.',
+    ),
+    _HelpItem(
+      'Results Scores',
+      Icons.show_chart,
+      Color(0xff035807),
+      'Find the results published by the school for the student. Here you can also find analytics where you can find where the student stands in the class, the class max marks, class average, class minimum marks, etc',
+    ),
+    _HelpItem(
+      'Attendance Apply Leave',
+      Icons.check_box,
+      Color(0xfff66a00),
+      'Know the Attendance details of the student. You can find details of absence every month in data and graphical format. Students can also apply or inform about leaves beforehand to the teacher from here.',
+    ),
+    _HelpItem(
+      'Student Info',
+      Icons.info,
+      Color(0xff37aba8),
+      'Information about student as stored in school records can be found here. If the school allows, the parents and students can edit information and load photos. Parents can also contact school to update the correct information. It also shows emergency contact details for the students. And you can see photos related to the student loaded here by the school. It only will appear when school loads the data. Also details about medical test results conducted by school can be found here.',
+    ),
+    _HelpItem(
+      'Fee Info',
+      Icons.attach_money,
+      Color(0xffa6c500),
+      'Fee information is shown here - Total to pay, Outstanding amount to be paid, fee paid details, you can even download receipts of fee paid.',
+    ),
+    _HelpItem(
+      'Pickup Info',
+      Icons.directions_bus,
+      Color(0xffd60f53),
+      'Parents can find the pickup and drop information for the student here. This can be bus pickup or drop if the student is going by bus or it can be pickup information from school. Parents can also share details of those who are allowed to pickup student from school here.',
+    ),
+    _HelpItem(
+      'Student Diary',
+      Icons.book,
+      Color(0xff0fd6bf),
+      'View feedback given from teachers about the student. Also, given inputs/feedback.',
+    ),
+    _HelpItem(
+      'Size & Uniform ordering',
+      Icons.school,
+      Color(0xff03a9f4),
+      "Let's you to measure and add sizes. You can also order uniform, accessories from here.",
+    ),
+    _HelpItem(
+      'Resources files',
+      Icons.description,
+      Color(0xff647588),
+      'Find information of resources pertaining to the student. It could be soft copy historical records of student.',
+    ),
+    _HelpItem(
+      'Reviews, Feedback',
+      Icons.description,
+      Color(0xff647588),
+      'Find information about Reviews and Feedbacks',
+    ),
+    _HelpItem(
+      'Medical',
+      Icons.medical_services,
+      Color(0xff647588),
+      'Find information about medical reviews',
+    ),
   ];
 
   @override
@@ -441,6 +531,157 @@ class HelpContentScreen extends StatelessWidget {
             ),
           ),
           for (final item in _classItems) _HelpTile(item: item),
+        ],
+      ),
+    );
+  }
+}
+
+class SupportHelpContent extends StatelessWidget {
+  const SupportHelpContent({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: const [
+        _SupportHelpSection(
+          title: 'Home Menu',
+          intro:
+              'Please find below information about the tiles shown at Home menu.\nFor more detailed help you can go to our help site at\nhttp://help.stppeity.com.',
+          items: HelpContentScreen._homeItems,
+        ),
+        SizedBox(height: 24),
+        _SupportHelpSection(
+          title: 'Class Menu',
+          intro:
+              'Please find below information about the tiles shown at Class menu.\nFor more detailed help you can go to our help site at\nhttp://help.stppeity.com.',
+          items: HelpContentScreen._classItems,
+        ),
+        SizedBox(height: 24),
+        _SupportHelpSection(
+          title: 'Student Menu',
+          intro:
+              'Please find below information about the tiles shown at Student menu. For more detailed help you can go to our help site at http://help.stppeify.com. Some tiles may not be visible to users based on roles and school configuration!',
+          items: HelpContentScreen._studentItems,
+        ),
+      ],
+    );
+  }
+}
+
+class _SupportHelpSection extends StatelessWidget {
+  const _SupportHelpSection({
+    required this.title,
+    required this.intro,
+    required this.items,
+  });
+
+  final String title;
+  final String intro;
+  final List<_HelpItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+            color: Color(0xff333333),
+          ),
+        ),
+        const Divider(height: 16, thickness: 1, color: Color(0xffd9d9d9)),
+        Text(
+          intro,
+          style: const TextStyle(
+            fontSize: 13,
+            height: 1.45,
+            color: Color(0xff555555),
+          ),
+        ),
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 1100
+                ? 3
+                : constraints.maxWidth >= 700
+                ? 2
+                : 1;
+            const spacing = 12.0;
+            final cardWidth =
+                (constraints.maxWidth - (spacing * (columns - 1))) / columns;
+
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                for (final item in items)
+                  SizedBox(
+                    width: cardWidth,
+                    child: _SupportHelpCard(item: item),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _SupportHelpCard extends StatelessWidget {
+  const _SupportHelpCard({required this.item});
+
+  final _HelpItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xffd9d9d9)),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 19,
+            backgroundColor: item.color,
+            child: Icon(item.icon, size: 21, color: Colors.white),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                    color: Color(0xff333333),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  item.description,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: Color(0xff555555),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
         ],
       ),
     );

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../routes/app_routes.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/group.dart';
@@ -8,6 +7,7 @@ import '../../services/app_state.dart';
 import '../../theme/app_colors.dart';
 import '../../utils/app_notifications.dart';
 import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/quick_access_app_bar.dart';
 
 class AdminWriteMessagePage extends StatefulWidget {
   const AdminWriteMessagePage({super.key});
@@ -120,33 +120,119 @@ class _AdminWriteMessagePageState extends State<AdminWriteMessagePage> {
     }
   }
 
+  List<Widget> _messageFields() => [
+    const _Heading('Message Subject'),
+    TextFormField(
+      controller: _subjectController,
+      decoration: _decoration('Enter message subject'),
+      validator: (value) => value == null || value.trim().isEmpty
+          ? 'Subject cannot be empty.'
+          : null,
+    ),
+    const SizedBox(height: 18),
+    const _Heading('Message Content'),
+    TextFormField(
+      controller: _messageController,
+      maxLines: 8,
+      decoration: _decoration('Type your message here...'),
+      validator: (value) => value == null || value.trim().isEmpty
+          ? 'Message content cannot be empty.'
+          : null,
+    ),
+  ];
+
+  List<Widget> _recipientFields() => [
+    const _Heading('Recipient Username (optional)'),
+    TextFormField(
+      controller: _recipientController,
+      decoration: _decoration('Leave empty for selected role/group'),
+    ),
+    const SizedBox(height: 18),
+    const _Heading('Message Type'),
+    const SizedBox(height: 8),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: _types
+          .map(
+            (value) => ChoiceChip(
+              label: Text(value),
+              selected: _type == value,
+              onSelected: (_) => setState(() => _type = value),
+            ),
+          )
+          .toList(),
+    ),
+    const SizedBox(height: 18),
+    const _Heading('Send To'),
+    const SizedBox(height: 8),
+    _recipient(
+      'Students',
+      _students,
+      (value) => setState(() => _students = value),
+    ),
+    _recipient(
+      'Staff / Teachers',
+      _staff,
+      (value) => setState(() => _staff = value),
+    ),
+    const SizedBox(height: 10),
+    const _Heading('Send To Group / Class'),
+    const SizedBox(height: 8),
+    DropdownButtonFormField<Group?>(
+      initialValue: _selectedGroup,
+      isExpanded: true,
+      decoration: _decoration('All Groups'),
+      items: [
+        const DropdownMenuItem<Group?>(value: null, child: Text('All Groups')),
+        ..._groups.map(
+          (group) => DropdownMenuItem<Group?>(
+            value: group,
+            child: Text(
+              group.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      ],
+      onChanged: (value) => setState(() => _selectedGroup = value),
+    ),
+    const SizedBox(height: 18),
+    _preview(),
+  ];
+
+  Widget _formSection(List<Widget> fields) => Container(
+    padding: const EdgeInsets.all(24),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: fields,
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final adminName = (context.read<AppState>().currentUserId ?? '').trim();
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.topBar,
-        foregroundColor: AppColors.white,
-        centerTitle: true,
-        toolbarHeight: 58,
-        title: const Text(
-          'Write Message',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => navigateBack(context),
-        ),
-      ),
+      appBar: const QuickAccessAppBar(title: 'Write Message'),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final horizontalPadding = constraints.maxWidth < 600 ? 16.0 : 28.0;
+          final horizontalPadding = constraints.maxWidth < 600
+              ? 16.0
+              : constraints.maxWidth < 1200
+              ? 24.0
+              : 40.0;
           return Form(
             key: _formKey,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
+                constraints: const BoxConstraints(maxWidth: 1560),
                 child: ListView(
                   padding: EdgeInsets.symmetric(
                     horizontal: horizontalPadding,
@@ -158,91 +244,27 @@ class _AdminWriteMessagePageState extends State<AdminWriteMessagePage> {
                       'From',
                       '${adminName.isEmpty ? 'Admin' : adminName}  •  Administrator',
                     ),
-                    const SizedBox(height: 18),
-                    const _Heading('Message Subject'),
-                    TextFormField(
-                      controller: _subjectController,
-                      decoration: _decoration('Enter message subject'),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Subject cannot be empty.'
-                          : null,
-                    ),
                     const SizedBox(height: 16),
-                    const _Heading('Message Content'),
-                    TextFormField(
-                      controller: _messageController,
-                      maxLines: 6,
-                      decoration: _decoration('Type your message here...'),
-                      validator: (value) =>
-                          value == null || value.trim().isEmpty
-                          ? 'Message content cannot be empty.'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    const _Heading('Recipient Username (optional)'),
-                    TextFormField(
-                      controller: _recipientController,
-                      decoration: _decoration(
-                        'Leave empty for selected role/group',
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const _Heading('Message Type'),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      children: _types
-                          .map(
-                            (value) => ChoiceChip(
-                              label: Text(value),
-                              selected: _type == value,
-                              onSelected: (_) => setState(() => _type = value),
-                            ),
-                          )
-                          .toList(),
-                    ),
-                    const SizedBox(height: 18),
-                    const _Heading('Send To'),
-                    const SizedBox(height: 8),
-                    _recipient(
-                      'Students',
-                      _students,
-                      (value) => setState(() => _students = value),
-                    ),
-                    _recipient(
-                      'Staff / Teachers',
-                      _staff,
-                      (value) => setState(() => _staff = value),
-                    ),
-                    const SizedBox(height: 12),
-                    const _Heading('Send To Group / Class'),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<Group?>(
-                      initialValue: _selectedGroup,
-                      isExpanded: true,
-                      decoration: _decoration('All Groups'),
-                      items: [
-                        const DropdownMenuItem<Group?>(
-                          value: null,
-                          child: Text('All Groups'),
-                        ),
-                        ..._groups.map(
-                          (group) => DropdownMenuItem<Group?>(
-                            value: group,
-                            child: Text(
-                              group.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                    if (constraints.maxWidth >= 900)
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 6,
+                            child: _formSection(_messageFields()),
                           ),
-                        ),
-                      ],
-                      onChanged: (value) =>
-                          setState(() => _selectedGroup = value),
-                    ),
-                    const SizedBox(height: 18),
-                    _preview(),
+                          const SizedBox(width: 20),
+                          Expanded(
+                            flex: 5,
+                            child: _formSection(_recipientFields()),
+                          ),
+                        ],
+                      )
+                    else ...[
+                      _formSection(_messageFields()),
+                      const SizedBox(height: 16),
+                      _formSection(_recipientFields()),
+                    ],
                     if (_error != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 12),
@@ -252,21 +274,29 @@ class _AdminWriteMessagePageState extends State<AdminWriteMessagePage> {
                         ),
                       ),
                     const SizedBox(height: 18),
-                    SizedBox(
-                      height: 52,
-                      child: FilledButton.icon(
-                        onPressed: _sending ? null : _submit,
-                        icon: _sending
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.send),
-                        label: Text(_sending ? 'Sending...' : 'Send Message'),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 460),
+                        child: SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: FilledButton.icon(
+                            onPressed: _sending ? null : _submit,
+                            icon: _sending
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.send),
+                            label: Text(
+                              _sending ? 'Sending...' : 'Send Message',
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -403,7 +433,7 @@ class _AdminWriteMessagePageState extends State<AdminWriteMessagePage> {
       borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(8),
       borderSide: const BorderSide(color: AppColors.border),
     ),
   );
@@ -418,6 +448,7 @@ class _Heading extends StatelessWidget {
     child: Text(
       text,
       style: const TextStyle(
+        fontSize: 15,
         fontWeight: FontWeight.w600,
         color: AppColors.primaryText,
       ),

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../theme/app_colors.dart';
 import '../../utils/safe_image_helper.dart';
+import 'achievement_image_size.dart';
 
 /// Compact student achievement card used in the 3-per-row achievements grid.
 class StudentAchievementCard extends StatelessWidget {
@@ -42,11 +43,21 @@ class StudentAchievementCard extends StatelessWidget {
       children: [
         Flexible(
           fit: FlexFit.loose,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: AspectRatio(
-              aspectRatio: 4 / 5,
-              child: Container(color: AppColors.white, child: _buildImage()),
+          child: Center(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final imageSize = achievementImageSideForCell(
+                  constraints.maxWidth,
+                );
+                return SizedBox(
+                  width: imageSize,
+                  height: imageSize,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: _buildImage(),
+                  ),
+                );
+              },
             ),
           ),
         ),

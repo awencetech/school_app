@@ -18,6 +18,8 @@ class SchoolSettingsEditor extends StatefulWidget {
 
 class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
   final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _dashboardHeaderNameController =
+      TextEditingController();
   final TextEditingController _quoteController = TextEditingController();
   final TextEditingController _welcomeController = TextEditingController();
   final TextEditingController _websiteController = TextEditingController();
@@ -41,6 +43,7 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
   void dispose() {
     _config.removeListener(_syncControllersFromConfig);
     _nameController.dispose();
+    _dashboardHeaderNameController.dispose();
     _quoteController.dispose();
     _welcomeController.dispose();
     _websiteController.dispose();
@@ -51,6 +54,7 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
   void _addUserEditListeners() {
     for (final controller in [
       _nameController,
+      _dashboardHeaderNameController,
       _quoteController,
       _welcomeController,
       _websiteController,
@@ -68,6 +72,7 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
     if (!mounted || _hasUserEdited) return;
     _isSyncing = true;
     _nameController.text = _config.schoolName;
+    _dashboardHeaderNameController.text = _config.dashboardHeaderName;
     _quoteController.text = _config.quote;
     _welcomeController.text = _config.welcome;
     _websiteController.text = _config.websiteUrl;
@@ -113,6 +118,7 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
 
     final saved = await config.save(
       schoolName: _nameController.text.trim(),
+      dashboardHeaderName: _dashboardHeaderNameController.text,
       quote: _quoteController.text.trim(),
       welcome: _welcomeController.text.trim(),
       website: _websiteController.text.trim(),
@@ -170,6 +176,14 @@ class _SchoolSettingsEditorState extends State<SchoolSettingsEditor> {
               controller: _nameController,
               decoration: const InputDecoration(
                 labelText: 'School Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _dashboardHeaderNameController,
+              decoration: const InputDecoration(
+                labelText: 'Dashboard Header Name',
                 border: OutlineInputBorder(),
               ),
             ),

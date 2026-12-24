@@ -29,7 +29,7 @@ class MainShell extends StatelessWidget {
         final appBarTitle = isDesktopWeb
             ? 'MMHSS'
             : state.bottomNavIndex == 2
-            ? 'Explore'
+            ? 'Exploit'
             : schoolConfig.schoolName;
 
         final pages = IndexedStack(
@@ -41,6 +41,23 @@ class MainShell extends StatelessWidget {
             const SupportScreen(),
             LoginScreen(showHeader: !isDesktopWeb),
           ],
+        );
+        final mainPageContent = DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: const BoxDecoration(
+            borderRadius: BorderRadius.only(
+              topRight: Radius.circular(3),
+              bottomRight: Radius.circular(3),
+            ),
+            border: Border(
+              right: BorderSide(
+                color: Color(0xFF707070),
+                width: 6,
+                strokeAlign: BorderSide.strokeAlignInside,
+              ),
+            ),
+          ),
+          child: pages,
         );
 
         return Scaffold(
@@ -62,8 +79,8 @@ class MainShell extends StatelessWidget {
                   desktop: true,
                   leftPanel: SafeArea(
                     child: state.bottomNavIndex == 4
-                        ? SizedBox.expand(child: pages)
-                        : pages,
+                        ? SizedBox.expand(child: mainPageContent)
+                        : mainPageContent,
                   ),
                   rightPanel: state.bottomNavIndex == 4
                       ? const SizedBox.expand(
@@ -74,7 +91,7 @@ class MainShell extends StatelessWidget {
               : SafeArea(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [Expanded(child: pages)],
+                    children: [Expanded(child: mainPageContent)],
                   ),
                 ),
           bottomNavigationBar: const AppBottomNavigation(

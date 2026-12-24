@@ -270,9 +270,9 @@ class _SectionCard extends StatelessWidget {
 }
 
 class _SchoolNewsFormDialog extends StatefulWidget {
-  const _SchoolNewsFormDialog({this.existing});
+  const _SchoolNewsFormDialog();
 
-  final SchoolNews? existing;
+  final SchoolNews? existing = null;
 
   @override
   State<_SchoolNewsFormDialog> createState() => _SchoolNewsFormDialogState();

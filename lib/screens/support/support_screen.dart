@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
@@ -26,6 +27,18 @@ class SupportScreen extends StatelessWidget {
                 style: AppTextStyles.sectionTitle.copyWith(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: () => _openHelpGuide(context),
+                child: Text(
+                  'Click here for the help guide for application related information.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body.copyWith(
+                    color: AppColors.blueButton,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -58,7 +71,8 @@ class SupportScreen extends StatelessWidget {
                     onPressed: () => openOfficialSupportRequest(
                       context,
                       subject: 'MMHS account deletion request',
-                      body: 'I am requesting review of deletion of my MMHS app account. '
+                      body:
+                          'I am requesting review of deletion of my MMHS app account. '
                           'I will identify the account using a school-approved identifier. '
                           'I understand that school records may be retained separately '
                           'under school requirements. I will not include passwords or '
@@ -71,7 +85,8 @@ class SupportScreen extends StatelessWidget {
                     onPressed: () => openOfficialSupportRequest(
                       context,
                       subject: 'MMHS password assistance request',
-                      body: 'Please contact me about resetting my MMHS account password. '
+                      body:
+                          'Please contact me about resetting my MMHS account password. '
                           'I will identify my account using a school-approved identifier. '
                           'I will not include passwords or sign-in tokens.',
                     ),
@@ -124,11 +139,26 @@ class SupportScreen extends StatelessWidget {
               const SizedBox(height: 20),
               const Divider(color: AppColors.divider, thickness: 1),
               const SizedBox(height: 20),
-              const HelpContentScreen(),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1200),
+                child: const SupportHelpContent(),
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+Future<void> _openHelpGuide(BuildContext context) async {
+  final opened = await launchUrl(
+    Uri.parse('http://help.stppeify.com'),
+    mode: LaunchMode.externalApplication,
+  );
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Unable to open the help guide.')),
     );
   }
 }

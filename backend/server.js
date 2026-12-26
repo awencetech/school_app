@@ -2029,6 +2029,7 @@ let employeeAttendanceCollection;
 let studentAttendanceCollection;
 let staffResourcesCollection;
 let staffAccessCollection;
+let supportPageCollection;
 
 async function safeCreateIndex(collection, spec, options = {}) {
   try {
@@ -2210,6 +2211,7 @@ async function initializeMongo() {
     studentAttendanceCollection = db.collection('student-attendance');
     staffResourcesCollection = db.collection('staff-resources');
     staffAccessCollection = db.collection('stf-access');
+    supportPageCollection = db.collection('support-page');
     imageBucket = new GridFSBucket(db, { bucketName: 'images' });
     console.log('MongoDB collections ready, including student-attendance');
     const migrationsEnabled = await runStartupDatabaseSetup(runStartupMigrations, {
@@ -6370,6 +6372,92 @@ app.delete('/api/schoolnews/:id', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('DELETE /api/schoolnews/:id failed:', error);
     return res.status(400).json({ message: 'Unable to delete school news.' });
+  }
+});
+
+// Support page CRUD
+function sanitizeSupportPageItem(item) {
+  return {
+    id: String(item._id),
+    title: String(item.title || ''),
+    description: String(item.description || ''),
+    category: String(item.category || ''),
+    contactInfo: String(item.contactInfo || ''),
+    helpInfo: String(item.helpInfo || ''),
+    createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : null,
+    updatedAt: item.updatedAt ? new Date(item.updatedAt).toISOString() : null,
+  };
+}
+
+app.get('/api/support-page', requireRecipientRole(['admin', 'staff', 'student']), async (req, res) => {
+  try {
+    await connectMongo();
+    const items = await supportPageCollection.find({}).sort({ createdAt: -1, _id: -1 }).toArray();
+    res.setHeader('Cache-Control', 'private, no-store');
+    return res.json(items.map(sanitizeSupportPageItem));
+  } catch (error) {
+    console.error('GET /api/support-page failed:', error);
+    return res.status(500).json({ message: 'Unable to load support page content.' });
+  }
+});
+
+app.post('/api/support-page', requireAdmin, async (req, res) => {
+  try {
+    await connectMongo();
+    const body = req.body || {};
+    const title = String(body.title || '').trim();
+    const description = String(body.description || '').trim();
+    const category = String(body.category || '').trim();
+    const contactInfo = String(body.contactInfo || '').trim();
+    const helpInfo = String(body.helpInfo || '').trim();
+    if (!title || !description || !category) {
+      return res.status(422).json({ message: 'Title, description, and category are required.' });
+    }
+    const now = new Date();
+    const payload = { title, description, category, contactInfo, helpInfo, createdAt: now, updatedAt: now };
+    const result = await supportPageCollection.insertOne(payload);
+    return res.status(201).json(sanitizeSupportPageItem({ _id: result.insertedId, ...payload }));
+  } catch (error) {
+    console.error('POST /api/support-page failed:', error);
+    return res.status(500).json({ message: 'Unable to create support page content.' });
+  }
+});
+
+app.put('/api/support-page/:id', requireAdmin, async (req, res) => {
+  try {
+    await connectMongo();
+    const body = req.body || {};
+    const title = String(body.title || '').trim();
+    const description = String(body.description || '').trim();
+    const category = String(body.category || '').trim();
+    const contactInfo = String(body.contactInfo || '').trim();
+    const helpInfo = String(body.helpInfo || '').trim();
+    if (!title || !description || !category) {
+      return res.status(422).json({ message: 'Title, description, and category are required.' });
+    }
+    const result = await supportPageCollection.findOneAndUpdate(
+      { _id: new ObjectId(req.params.id) },
+      { $set: { title, description, category, contactInfo, helpInfo, updatedAt: new Date() } },
+      { returnDocument: 'after', includeResultMetadata: true },
+    );
+    const updated = result.value;
+    if (!updated) return res.status(404).json({ message: 'Support page content not found.' });
+    return res.json(sanitizeSupportPageItem(updated));
+  } catch (error) {
+    console.error('PUT /api/support-page/:id failed:', error);
+    return res.status(400).json({ message: 'Unable to update support page content.' });
+  }
+});
+
+app.delete('/api/support-page/:id', requireAdmin, async (req, res) => {
+  try {
+    await connectMongo();
+    const result = await supportPageCollection.deleteOne({ _id: new ObjectId(req.params.id) });
+    if (result.deletedCount === 0) return res.status(404).json({ message: 'Support page content not found.' });
+    return res.json({ success: true });
+  } catch (error) {
+    console.error('DELETE /api/support-page/:id failed:', error);
+    return res.status(400).json({ message: 'Unable to delete support page content.' });
   }
 });
 

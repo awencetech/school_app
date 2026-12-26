@@ -213,6 +213,7 @@ class AppRoutes {
       '$adminMainEdit/school-content-management';
   static const adminMainEditGradePage = '$adminMainEdit/grade-page';
   static const adminMainEditContentEdit = '$adminMainEdit/content-edit';
+  static const adminMainEditSupportPage = '$adminMainEdit/support-page';
   static const adminAddStudent = '$adminAdd/student-create-id';
   static const adminAddStaff = '$adminAdd/staff-create-id';
   static const adminAddAdmin = '$adminAdd/admin-create-id';

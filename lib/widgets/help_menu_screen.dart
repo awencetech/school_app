@@ -225,6 +225,30 @@ class _AnswerRadio extends StatelessWidget {
 class HelpContentScreen extends StatelessWidget {
   const HelpContentScreen({super.key});
 
+  static List<Map<String, String>> get supportRestoreItems => [
+    for (final item in _homeItems)
+      {
+        'title': item.title,
+        'description': item.description,
+        'category': 'Home Menu',
+        'helpInfo': '',
+      },
+    for (final item in _classItems)
+      {
+        'title': item.title,
+        'description': item.description,
+        'category': 'Class Menu',
+        'helpInfo': '',
+      },
+    for (final item in _studentItems)
+      {
+        'title': item.title,
+        'description': item.description,
+        'category': 'Student Menu',
+        'helpInfo': '',
+      },
+  ];
+
   static const _homeItems = [
     _HelpItem(
       'Website',
@@ -686,6 +710,159 @@ class _SupportHelpCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class SupportIconStyle {
+  const SupportIconStyle({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+}
+
+SupportIconStyle supportIconStyleFor(
+  String title,
+  String category,
+  String iconKey,
+) {
+  if (iconKey.isNotEmpty) {
+    IconData icon = Icons.support_agent;
+    switch (iconKey) {
+      case 'home':
+        icon = Icons.home_outlined;
+        break;
+      case 'school':
+        icon = Icons.school_outlined;
+        break;
+      case 'person':
+        icon = Icons.person_outline;
+        break;
+      case 'calendar':
+        icon = Icons.calendar_month_outlined;
+        break;
+      case 'message':
+        icon = Icons.mail_outline;
+        break;
+      case 'groups':
+        icon = Icons.groups_outlined;
+        break;
+      case 'assignment':
+        icon = Icons.assignment_outlined;
+        break;
+      case 'folder':
+        icon = Icons.folder_outlined;
+        break;
+      case 'medical':
+        icon = Icons.medical_services_outlined;
+        break;
+    }
+    return SupportIconStyle(icon: icon, color: const Color(0xff2457a7));
+  }
+  for (final item in [
+    ...HelpContentScreen._homeItems,
+    ...HelpContentScreen._classItems,
+    ...HelpContentScreen._studentItems,
+  ]) {
+    if (iconKey.isEmpty &&
+        item.title.trim().toLowerCase() == title.trim().toLowerCase()) {
+      return SupportIconStyle(icon: item.icon, color: item.color);
+    }
+  }
+
+  final lowerCategory = category.toLowerCase();
+  if (lowerCategory.contains('home') &&
+      HelpContentScreen._homeItems.isNotEmpty) {
+    final item = HelpContentScreen._homeItems.first;
+    return SupportIconStyle(icon: item.icon, color: item.color);
+  }
+  if (lowerCategory.contains('class') &&
+      HelpContentScreen._classItems.isNotEmpty) {
+    final item = HelpContentScreen._classItems.first;
+    return SupportIconStyle(icon: item.icon, color: item.color);
+  }
+  if (lowerCategory.contains('student') &&
+      HelpContentScreen._studentItems.isNotEmpty) {
+    final item = HelpContentScreen._studentItems.first;
+    return SupportIconStyle(icon: item.icon, color: item.color);
+  }
+
+  IconData fallbackIcon = Icons.support_agent;
+  switch (iconKey) {
+    case 'home':
+      fallbackIcon = Icons.home_outlined;
+      break;
+    case 'school':
+      fallbackIcon = Icons.school_outlined;
+      break;
+    case 'person':
+      fallbackIcon = Icons.person_outline;
+      break;
+    case 'calendar':
+      fallbackIcon = Icons.calendar_month_outlined;
+      break;
+    case 'message':
+      fallbackIcon = Icons.mail_outline;
+      break;
+    case 'groups':
+      fallbackIcon = Icons.groups_outlined;
+      break;
+    case 'assignment':
+      fallbackIcon = Icons.assignment_outlined;
+      break;
+    case 'folder':
+      fallbackIcon = Icons.folder_outlined;
+      break;
+    case 'medical':
+      fallbackIcon = Icons.medical_services_outlined;
+      break;
+  }
+  return SupportIconStyle(icon: fallbackIcon, color: const Color(0xff2457a7));
+}
+
+SupportIconStyle supportCategoryIconStyle(String category, String iconKey) {
+  if (iconKey.isNotEmpty) {
+    IconData icon = Icons.support_agent;
+    switch (iconKey) {
+      case 'home':
+        icon = Icons.home_outlined;
+        break;
+      case 'school':
+        icon = Icons.school_outlined;
+        break;
+      case 'person':
+        icon = Icons.person_outline;
+        break;
+      case 'calendar':
+        icon = Icons.calendar_month_outlined;
+        break;
+      case 'groups':
+        icon = Icons.groups_outlined;
+        break;
+      case 'support':
+        icon = Icons.support_agent;
+        break;
+    }
+    return SupportIconStyle(icon: icon, color: const Color(0xff2457a7));
+  }
+  final lowerCategory = category.toLowerCase();
+  if (lowerCategory.contains('home') &&
+      HelpContentScreen._homeItems.isNotEmpty) {
+    final item = HelpContentScreen._homeItems.first;
+    return SupportIconStyle(icon: item.icon, color: item.color);
+  }
+  if (lowerCategory.contains('class') &&
+      HelpContentScreen._classItems.isNotEmpty) {
+    final item = HelpContentScreen._classItems.first;
+    return SupportIconStyle(icon: item.icon, color: item.color);
+  }
+  if (lowerCategory.contains('student') &&
+      HelpContentScreen._studentItems.isNotEmpty) {
+    final item = HelpContentScreen._studentItems.first;
+    return SupportIconStyle(icon: item.icon, color: item.color);
+  }
+  return const SupportIconStyle(
+    icon: Icons.support_agent,
+    color: Color(0xff2457a7),
+  );
 }
 
 class _HelpItem {

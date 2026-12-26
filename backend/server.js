@@ -6384,16 +6384,17 @@ function sanitizeSupportPageItem(item) {
     category: String(item.category || ''),
     contactInfo: String(item.contactInfo || ''),
     helpInfo: String(item.helpInfo || ''),
-    createdAt: item.createdAt ? new Date(item.createdAt).toISOString() : null,
-    updatedAt: item.updatedAt ? new Date(item.updatedAt).toISOString() : null,
+    iconKey: String(item.iconKey || ''),
+    categoryIconKey: String(item.categoryIconKey || ''),
+    order: Number.isFinite(Number(item.order)) ? Number(item.order) : 0,
   };
 }
 
-app.get('/api/support-page', requireRecipientRole(['admin', 'staff', 'student']), async (req, res) => {
+app.get('/api/support-page', async (req, res) => {
   try {
     await connectMongo();
     const items = await supportPageCollection.find({}).sort({ createdAt: -1, _id: -1 }).toArray();
-    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Cache-Control', 'public, no-store');
     return res.json(items.map(sanitizeSupportPageItem));
   } catch (error) {
     console.error('GET /api/support-page failed:', error);
@@ -6410,11 +6411,22 @@ app.post('/api/support-page', requireAdmin, async (req, res) => {
     const category = String(body.category || '').trim();
     const contactInfo = String(body.contactInfo || '').trim();
     const helpInfo = String(body.helpInfo || '').trim();
+    const iconKey = String(body.iconKey || '').trim();
+    const categoryIconKey = String(body.categoryIconKey || '').trim();
+    const order = Number.isFinite(Number(body.order)) ? Number(body.order) : 0;
     if (!title || !description || !category) {
       return res.status(422).json({ message: 'Title, description, and category are required.' });
     }
+    const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const existing = await supportPageCollection.findOne({
+      title: { $regex: `^${escapeRegex(title)}$`, $options: 'i' },
+      category: { $regex: `^${escapeRegex(category)}$`, $options: 'i' },
+    });
+    if (existing) {
+      return res.status(409).json({ message: 'Support page content with this title and category already exists.' });
+    }
     const now = new Date();
-    const payload = { title, description, category, contactInfo, helpInfo, createdAt: now, updatedAt: now };
+    const payload = { title, description, category, contactInfo, helpInfo, iconKey, categoryIconKey, order, createdAt: now, updatedAt: now };
     const result = await supportPageCollection.insertOne(payload);
     return res.status(201).json(sanitizeSupportPageItem({ _id: result.insertedId, ...payload }));
   } catch (error) {
@@ -6432,12 +6444,15 @@ app.put('/api/support-page/:id', requireAdmin, async (req, res) => {
     const category = String(body.category || '').trim();
     const contactInfo = String(body.contactInfo || '').trim();
     const helpInfo = String(body.helpInfo || '').trim();
+    const iconKey = String(body.iconKey || '').trim();
+    const categoryIconKey = String(body.categoryIconKey || '').trim();
+    const order = Number.isFinite(Number(body.order)) ? Number(body.order) : 0;
     if (!title || !description || !category) {
       return res.status(422).json({ message: 'Title, description, and category are required.' });
     }
     const result = await supportPageCollection.findOneAndUpdate(
       { _id: new ObjectId(req.params.id) },
-      { $set: { title, description, category, contactInfo, helpInfo, updatedAt: new Date() } },
+      { $set: { title, description, category, contactInfo, helpInfo, iconKey, categoryIconKey, order, updatedAt: new Date() } },
       { returnDocument: 'after', includeResultMetadata: true },
     );
     const updated = result.value;

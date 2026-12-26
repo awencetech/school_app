@@ -42,6 +42,7 @@ import '../screens/support/support_query_screen.dart';
 import '../screens/support/privacy_policy_screen.dart';
 import '../screens/admin/admin_other_options.dart';
 import '../screens/admin/admin_detail_page.dart';
+import '../screens/admin/support_page_management_page.dart';
 import '../screens/admin/know_your_school_page.dart';
 import '../screens/admin/know_your_school_detail_page.dart';
 import '../screens/admin/demography_edit_page.dart';
@@ -704,6 +705,7 @@ class AppRouter {
       AppRoutes.adminAddClasses => const CreateClassesScreen(),
       AppRoutes.adminMainEditGradePage => const GradeContentManagementScreen(),
       AppRoutes.adminMainEditContentEdit => const ContentEditScreen(),
+      AppRoutes.adminMainEditSupportPage => const SupportPageManagementPage(),
       _
           when settings.name != null &&
               RegExp(
